@@ -167,7 +167,8 @@ module.exports = function mount(app, db, auth, admin, { gest: G, notify, inbox, 
     return db.prepare("SELECT id FROM users WHERE stage = 'formation' AND active = 1 AND deleted_at IS NULL ORDER BY stage_at").all().map(u => { const s = state(u.id);
       const open = db.prepare("SELECT kind FROM form_alerts WHERE user_id = ? AND done_at IS NULL AND kind <> 'ready'").all(u.id);
       return { id: u.id, username: s.user.username, day: s.day, since: s.since, done: s.done, total: s.total, typing: s.typing, typingGoal: TYPING_GOAL, ready: s.ready, blocked: open.length > 0,
-        cur: (s.mods.find(m => !m.complete) || {}).title || null, nextSup: s.sups.find(x => x.end_at > now()) || null, sups: s.sups.length }; }); }
+        cur: (s.mods.find(m => !m.complete) || {}).title || null,
+        exLive: (r => r ? { id: r.id, ex: (G.EXO.EXOS[r.ex] || {}).title || r.ex } : null)(db.prepare("SELECT id, ex FROM ex_runs WHERE user_id = ? AND status = 'active' AND COALESCE(updated_at, started_at) > ? ORDER BY id DESC LIMIT 1").get(u.id, now() - 10 * 60e3)), nextSup: s.sups.find(x => x.end_at > now()) || null, sups: s.sups.length }; }); }
   const alerts = () => db.prepare("SELECT a.*, u.username FROM form_alerts a JOIN users u ON u.id = a.user_id WHERE a.done_at IS NULL AND u.active = 1 AND u.stage = 'formation' ORDER BY a.at DESC LIMIT 30").all();
   app.get("/api/admin/formation", auth, admin, mgr, (req, res) => res.json({ selection: selection(), trainees: trainees(), alerts: alerts(), prime: prime(), models: db.prepare("SELECT id, name FROM models ORDER BY name").all(),
     chatters: db.prepare("SELECT id, username FROM users WHERE role = 'chatter' AND active = 1 AND deleted_at IS NULL AND COALESCE(stage, '') = '' ORDER BY username").all() }));
@@ -185,8 +186,21 @@ module.exports = function mount(app, db, auth, admin, { gest: G, notify, inbox, 
       const fanLinks = x.cid ? F.slice(0, 20).map(f => ({ name: f.name || "Fan", href: `/messagerie?cr=${encodeURIComponent(x.cid)}&conv=${encodeURIComponent(f.conv || "")}&fan=${encodeURIComponent(f.fan)}&name=${encodeURIComponent(f.name || "Fan")}` })) : [];
       return { ...v, sales: Math.round(sales * 100) / 100, nSales: n, fanLinks }; });
     res.json({ ...s, mods: s.mods.map(m => ({ id: m.id, n: m.n, title: m.title, complete: m.complete, locked: m.locked, cap: m.cap, exOk: m.exOk, trainOk: m.trainOk, trainNeed: m.trainNeed, doneAt: m.doneAt, tries: m.tries, watched: m.video.done || m.video.pos })),
-      fails: fails.slice(0, 6), missed: Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, n })), sups,
+      runs: runsOf(u.id, s.since), fails: fails.slice(0, 6), missed: Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, n })), sups,
       alerts: db.prepare("SELECT * FROM form_alerts WHERE user_id = ? AND done_at IS NULL ORDER BY at DESC").all(u.id), prime: prime() }); });
+  // exercices de l'élève : la liste (en cours en premier) et chaque conversation en entier, à suivre en direct
+  const LIVE_MS = 10 * 60e3;
+  const titleOf = vid => { const v = [WELCOME, ...G.COURSE, ...G.ADV].find(x => x.id === vid); return v ? v.title : vid; };
+  const runRow = r => { const R = J(r.result, null), X = G.EXO.EXOS[r.ex] || {}, log = J(r.log, []);
+    return { id: r.id, module: titleOf(r.video_id), ex: X.title || r.ex, train: r.part === "train", status: r.status, live: r.status === "active" && now() - (r.updated_at || r.started_at) < LIVE_MS,
+      passed: r.passed == null ? null : !!r.passed, score: R ? R.score : null, total: R ? R.total : null, started_at: r.started_at, ended_at: r.ended_at, updated_at: r.updated_at || r.started_at,
+      msgs: G.EXO.mine(r.ex, J(r.state, {}), log) }; };
+  const runsOf = (uid, since) => db.prepare("SELECT * FROM ex_runs WHERE user_id = ? AND started_at >= ? ORDER BY COALESCE(updated_at, started_at) DESC LIMIT 40").all(uid, since || 0).map(runRow)
+    .filter(r => r.status !== "abandoned" || r.msgs > 0);
+  app.get("/api/admin/formation/:uid/runs", auth, admin, mgr, (req, res) => { const u = user(+req.params.uid); if (!u) return res.status(404).json({ error: "Compte introuvable" });
+    res.json(runsOf(u.id, u.stage === "formation" ? u.stage_at : 0)); });
+  app.get("/api/admin/formation/run/:rid", auth, admin, mgr, (req, res) => { const r = G.EXO.load(+req.params.rid); if (!r) return res.status(404).json({ error: "Exercice introuvable" });
+    const u = user(r.user_id); res.json({ ...G.EXO.watch(r), username: u ? u.username : "?", module: titleOf(r.video_id), live: r.status === "active" && now() - (r.updated_at || r.started_at) < LIVE_MS }); });
   const okUser = (req, res, role) => { const u = user(+req.params.uid); if (!u) { res.status(404).json({ error: "Compte introuvable" }); return null; } return u; };
   // sélection : retenu après l'entretien → chatter en formation ; refusé → compte fermé
   app.post("/api/admin/formation/:uid/retain", auth, admin, mgr, (req, res) => { const u = okUser(req, res); if (!u) return; if (u.role !== "trainee") return res.status(400).json({ error: "Ce compte n'est pas en sélection" });

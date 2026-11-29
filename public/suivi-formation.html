@@ -105,6 +105,30 @@ tbody tr.ck{cursor:pointer;transition:background .2s}tbody tr.ck:hover{backgroun
 .seg{display:inline-flex;gap:3px;padding:3px;border-radius:11px;background:#0b0b0b;border:1px solid #2a2a2a}.seg button{height:30px;padding:0 11px;border:0;border-radius:8px;background:transparent;color:#8a8a8a;font:800 12.5px Inter;cursor:pointer}.seg button.on{background:#ededed;color:#0a0a0a}
 .er{font:700 12px Inter;color:#ff9a9a;width:100%}
 .ld{padding:60px 0;text-align:center;color:#6a6a6a;font:700 13px Inter}
+/* exercices de l'élève, suivis en direct */
+.xr{display:flex;align-items:center;gap:12px;margin-top:8px;padding:11px 13px;border-radius:13px;background:#111;border:1px solid #1a1a1a;cursor:pointer;transition:background .2s}
+.xr:hover{background:#151515}.xr.live{border-color:rgba(212,175,55,.4);background:linear-gradient(135deg,rgba(212,175,55,.08),transparent 60%),#111}
+.xr .t{flex:1;min-width:0}.xr .t b{display:block;font:800 13px Inter;color:#f2f2f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xr .t small{display:block;font:600 11.5px Inter;color:#6a6a6a;margin-top:2px}
+.xr .sc{font:800 12.5px Inter;white-space:nowrap;color:#8a8a8a}.xr .sc.ok{color:#5fd3a2}.xr .sc.no{color:#ff9a9a}
+.ev{position:fixed;inset:0;z-index:9100;background:rgba(4,4,4,.55);display:flex;justify-content:center;align-items:stretch;padding:24px;opacity:0;transition:opacity .25s;font-family:Inter,system-ui,sans-serif;color:#f2f2f2}
+.ev.on{opacity:1}
+.ev .bx{width:min(720px,100%);display:flex;flex-direction:column;background:#0d0d0d;border:1px solid #222;border-radius:22px;overflow:hidden;box-shadow:0 40px 120px -30px #000}
+.ev .eh{display:flex;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid #1c1c1c}
+.ev .eh h3{margin:4px 0 0;font:900 20px Inter;letter-spacing:-.03em}.ev .eh .x{margin-left:auto;width:34px;height:34px;border-radius:10px;border:1px solid #262626;background:#141414;color:#bbb;cursor:pointer;flex:none}
+.ev .es{padding:12px 20px;border-bottom:1px solid #1c1c1c;font:600 12.5px/1.5 Inter;color:#9a9a9a}.ev .es b{color:#e6e6e6}
+.ev .es .kp{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font:700 12px Inter;color:#7a7a7a}.ev .es .kp b{font-weight:900}
+.ev .cv{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:6px}
+.ev .m{max-width:78%;padding:9px 12px;border-radius:15px;font:600 13.5px/1.45 Inter;white-space:pre-wrap;word-wrap:break-word}
+.ev .m.fan{align-self:flex-start;background:#1b1b1b;border-bottom-left-radius:5px}
+.ev .m.me{align-self:flex-end;background:#f2f2f2;color:#0a0a0a;border-bottom-right-radius:5px}
+.ev .m.old{opacity:.5}
+.ev .m.ppv{align-self:flex-end;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.35);color:#f0d98a}
+.ev .ev2{align-self:center;font:700 11.5px Inter;color:#6a6a6a;padding:3px 10px;border-radius:999px;background:#141414}
+.ev .ev2.buy{color:#5fd3a2;background:rgba(95,211,162,.1)}
+.ev .sep{align-self:center;font:800 10px Inter;letter-spacing:.16em;text-transform:uppercase;color:#4a4a4a;margin:6px 0}
+.ev .rs{padding:14px 20px;border-top:1px solid #1c1c1c;max-height:40%;overflow-y:auto}
+.ev .rs .c{display:flex;gap:8px;font:600 12.5px/1.45 Inter;color:#bdbdbd;margin-top:6px}.ev .rs .c i{font-style:normal;flex:none}
+@media(max-width:900px){.ev{padding:0}.ev .bx{border-radius:0}}
 @media(max-width:900px){.tg-w{padding:22px 16px 110px}.hd h1{font-size:30px}.fk{grid-template-columns:1fr 1fr}.mr{grid-template-columns:30px minmax(0,1fr) 80px}.mr .hm{display:none}.fv .pn{padding:20px 16px 80px}}
 @media (prefers-reduced-motion:reduce){.up,.atc{animation:none}}
 </style>
@@ -168,7 +192,7 @@ function drawForm() {
     <div class="pp">Remettre en formation <select id="rs"><option value="">Choisis un chatter…</option>${D.chatters.map(c => `<option value="${c.id}">${esc(c.username)}</option>`).join("")}</select><button class="btn2 s" id="rsGo">Remettre</button></div></div>`;
   const PILL = t => t.ready ? ["Prêt pour l'entretien", "#5fd3a2"] : t.blocked ? ["Bloqué", "#ff6b6b"] : ["OK", "#7db4ff"];
   const rows = T.length ? `<div class="tw up" style="animation-delay:.1s"><table><thead><tr><th>Chatter</th><th>Jour</th><th>Modules</th><th>Frappe</th><th>Prochain shift accompagné</th><th>État</th></tr></thead><tbody>${T.map(t => { const p = PILL(t), ty = t.typing ? Math.round(t.typing) : null;
-    return `<tr class="ck" data-open="${t.id}"><td><div class="nm"><span class="av">${esc(t.username[0])}</span><div><b>${esc(t.username)}</b><small>depuis le ${dShort(t.since)}</small></div></div></td>
+    return `<tr class="ck" data-open="${t.id}"><td><div class="nm"><span class="av">${esc(t.username[0])}</span><div><b>${esc(t.username)}</b><small>depuis le ${dShort(t.since)}</small>${t.exLive ? `<span class="stp" data-run="${t.exLive.id}" style="--c:#d4af37;margin-top:5px;cursor:pointer" title="Voir l'exercice en direct"><i></i>En exercice · ${esc(t.exLive.ex)}</span>` : ""}</div></div></td>
       <td><span class="cd ${t.day > 14 ? "hot" : ""}">${t.day}<small>sur 14</small></span></td>
       <td><div class="mb"><div class="row">Module ${Math.min(t.done + 1, t.total)} / ${t.total}<span>${t.done} validé${t.done > 1 ? "s" : ""}</span></div><div class="bar">${Array.from({ length: t.total }, (_, i) => `<i class="${i < t.done ? "ok" : i === t.done ? "c" : ""}"></i>`).join("")}</div>${t.cur ? `<small>${esc(t.cur)}</small>` : ""}</div></td>
       <td><span class="ty ${ty != null && ty >= t.typingGoal ? "ok" : "no"}">${ty == null ? "—" : ty}<small> / ${t.typingGoal}</small></span></td>
@@ -184,6 +208,7 @@ function draw() {
   B.querySelectorAll("[data-ret]").forEach(b => arm(b, "Confirmer : retenu", async () => { await api(`/api/admin/formation/${b.dataset.ret}/retain`, { body: {} }); toast("Retenu : il passe en formation 🎓"); await load(); }));
   B.querySelectorAll("[data-ref]").forEach(b => arm(b, "Confirmer : refusé", async () => { await api(`/api/admin/formation/${b.dataset.ref}/refuse`, { body: {} }); toast("Candidat refusé, compte fermé"); await load(); }));
   B.querySelectorAll("[data-open]").forEach(b => b.onclick = e => { e.stopPropagation(); fiche(+b.dataset.open); });
+  B.querySelectorAll("[data-run]").forEach(b => b.onclick = e => { e.stopPropagation(); watchRun(+b.dataset.run); });
   B.querySelectorAll("[data-done]").forEach(b => b.onclick = async e => { e.stopPropagation(); b.disabled = true; await api(`/api/admin/formation/alerts/${b.dataset.done}/done`, { body: {} }).catch(() => {}); await load(); });
   const pr = $("prime"); if (pr) { let t = 0; pr.oninput = () => { clearTimeout(t); t = setTimeout(async () => { try { const r = await api("/api/admin/formation/prime", { method: "PUT", body: { amount: +pr.value } }); D.prime = r.prime; $("primeOk").classList.add("on"); setTimeout(() => $("primeOk").classList.remove("on"), 1400); tabs(); } catch (e) { toast(e.message); } }, 600); }; }
   const rs = $("rsGo"); if (rs) arm(rs, "Confirmer", async () => { const id = +$("rs").value; if (!id) throw new Error("Choisis d'abord un chatter"); await api(`/api/admin/formation/${id}/restart`, { body: {} }); toast("Remis en formation : son parcours repart du jour 1"); await load(); });
@@ -220,10 +245,12 @@ async function fiche(uid) {
       <label>Durée<div class="seg" id="plDur"><button data-d="45">45 min</button><button data-d="60" class="on">1 h</button></div></label><button class="btn2 w" id="plGo">Planifier</button><div class="er" id="plEr"></div></div>
     ${F.alerts.filter(a => a.kind !== "ready").length ? `<div class="fs"><div class="cap" style="color:#ff9a9a">Alertes</div>${F.alerts.filter(a => a.kind !== "ready").map(a => `<div class="cs" style="border-color:rgba(255,107,107,.25)">${esc(a.text)} <small style="display:inline;margin-left:6px">${ago(a.at)}</small></div>`).join("")}</div>` : ""}
     <div class="fs"><div class="cap">Shifts accompagnés <span>· ${F.supOpen ? "débloqués" : "après le module 6"}</span></div>${shifts || `<div class="cs" style="color:#7a7a7a">Aucun shift planifié.${F.supOpen ? " Il attend : planifie-lui un shift." : ""}</div>`}</div>
+    <div class="fs"><div class="cap">Exercices <span>· clique pour voir ce qu'il a écrit</span></div>${exRuns(F.runs || [])}</div>
     <div class="fs"><div class="cap">Modules <span>· essais et entraînements</span></div><div class="ml">${mods}</div></div>
     ${grok}`;
   const P = ov.querySelector(".pn");
   P.querySelector(".x").onclick = shut;
+  P.querySelectorAll("[data-run]").forEach(b => b.onclick = () => watchRun(+b.dataset.run));
   P.querySelector("#plOpen").onclick = () => P.querySelector("#pl").classList.toggle("on");
   let dur = 60; P.querySelectorAll("#plDur button").forEach(b => b.onclick = () => { dur = +b.dataset.d; P.querySelectorAll("#plDur button").forEach(x => x.classList.toggle("on", x === b)); });
   P.querySelector("#plGo").onclick = async () => { const d = P.querySelector("#plD").value, h = P.querySelector("#plH").value; P.querySelector("#plEr").textContent = "";
@@ -235,6 +262,53 @@ async function fiche(uid) {
     const ok = P.querySelector(`[data-nok="${ta.dataset.note}"]`); ok.classList.add("on"); setTimeout(() => ok.classList.remove("on"), 1400); }, 700); }; });
   arm(P.querySelector("#hire"), `Confirmer : passer chatter${D.prime ? ` (+${D.prime} €)` : ""}`, async () => { const r = await api(`/api/admin/formation/${uid}/hire`, { body: {} }); toast(`${F.user.username} est chatter 🎉${r.prime ? ` Prime de ${r.prime} € ajoutée à sa paie.` : ""}`); shut(); await load(); });
   arm(P.querySelector("#stop"), "Confirmer : arrêter", async () => { await api(`/api/admin/formation/${uid}/stop`, { body: {} }); toast("Formation arrêtée, compte fermé"); shut(); await load(); });
+}
+// ---------- exercices : la liste et la conversation, en direct ----------
+const hhmm = ms => new Date(ms).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+function exRuns(R) {
+  if (!R.length) return `<div class="cs" style="color:#7a7a7a">Aucun exercice commencé pour l'instant.</div>`;
+  return R.slice(0, 15).map(r => `<div class="xr ${r.live ? "live" : ""}" data-run="${r.id}">${r.live ? '<span class="stp" style="--c:#d4af37"><i></i>En direct</span>' : ""}
+    <div class="t"><b>${esc(r.ex)}</b><small>${r.train ? "Entraînement" : "Exercice de fin"} · ${esc(r.module)} · ${dShort(r.started_at)} ${hhmm(r.started_at)} · ${r.msgs} message${r.msgs > 1 ? "s" : ""}</small></div>
+    <span class="sc ${r.passed === true ? "ok" : r.passed === false ? "no" : ""}">${r.status === "done" ? `${r.passed ? "Réussi" : "Raté"} ${r.score}/${r.total}` : r.live ? "en cours" : r.status === "abandoned" ? "abandonné" : "laissé en plan"}</span></div>`).join("");
+}
+let EV = null;   // { id, timer }
+function evShut() { const el = document.querySelector(".ev"); if (EV) clearTimeout(EV.timer); EV = null; if (!el) return; el.classList.remove("on"); setTimeout(() => el.remove(), 250); document.removeEventListener("keydown", evKey, true); }
+function evKey(e) { if (e.key === "Escape") { e.stopPropagation(); evShut(); } }
+function evLine(l, X, old) {
+  const o = old ? " old" : "";
+  switch (l.who) {
+    case "fan": return `<div class="m fan${o}">${esc(l.text)}</div>`;
+    case "fanpic": return `<div class="m fan${o}">📷 photo</div>`;
+    case "me": return `<div class="m me${o}">${esc(l.text)}</div>`;
+    case "ppv": return `<div class="m ppv${o}">💰 ${l.label ? `Média n°${(l.i || 0) + 1} « ${esc(l.label)} »` : "Média payant"} · ${l.price} €<br><small>${esc(l.status || "")}</small></div>`;
+    case "gift": return `<div class="ev2">🎁 Cadeau offert : ${esc(l.text)}</div>`;
+    case "price": return `<div class="ev2">Prix changé : ${l.from} € → ${l.to} €</div>`;
+    case "buy": return `<div class="ev2 buy">✅ ${esc(X.fan)} achète à ${l.price} €</div>`;
+    case "seen": return `<div class="ev2">Vu</div>`;
+    case "time": return `<div class="ev2">⏱ ${esc(l.label || `${l.min} min plus tard`)}</div>`;
+    default: return "";
+  }
+}
+async function watchRun(rid) {
+  if (EV && EV.id !== rid) clearTimeout(EV.timer);
+  let X; try { X = await api(`/api/admin/formation/run/${rid}`); } catch (e) { return toast(e.message); }
+  let el = document.querySelector(".ev");
+  if (!el) { el = document.createElement("div"); el.className = "ev"; el.innerHTML = `<div class="bx"></div>`; document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+    el.onclick = e => { if (e.target === el) evShut(); }; document.addEventListener("keydown", evKey, true); }
+  const cv0 = el.querySelector(".cv"), stick = !cv0 || cv0.scrollHeight - cv0.scrollTop - cv0.clientHeight < 60;
+  const R = X.result, hot = X.price || X.script ? "Envie du fan" : "Intérêt du fan";
+  const lines = X.log.map((l, i) => (i === X.start && X.start ? `<div class="sep">${esc(X.username)} commence ici</div>` : "") + evLine(l, X, i < X.start)).join("");
+  el.querySelector(".bx").innerHTML = `<div class="eh"><div><div class="cap">${esc(X.username)} · ${X.part === "train" ? "entraînement" : "exercice de fin"} · ${esc(X.module)}</div><h3>${esc(X.title)}</h3>
+      <div style="margin-top:8px">${X.live ? '<span class="stp" style="--c:#d4af37"><i></i>En direct · se met à jour seul</span>' : X.status === "done" ? `<span class="stp" style="--c:${X.passed ? "#5fd3a2" : "#ff6b6b"}"><i></i>${X.passed ? "Réussi" : "Raté"} · ${R.score}/${R.total}</span>` : `<span class="stp" style="--c:#8a8a8a"><i></i>${X.status === "abandoned" ? "Abandonné" : "Pas terminé"}</span>`}</div></div><button class="x" aria-label="Fermer">✕</button></div>
+    <div class="es"><b>Situation :</b> ${esc(X.brief.join(" "))}<div class="kp"><span>Fan <b>${esc(X.fan)}</b></span><span>Créatrice <b>${esc(X.creator)}</b></span><span>${hot} <b>${X.envie}/100</b></span>${X.price ? `<span>Prix <b>${X.price} €</b></span>` : ""}${X.price || X.script ? `<span>Acheté <b>${X.bought ? "oui" : "non"}</b></span>` : ""}<span>Commencé <b>${hhmm(X.started_at)}</b></span><span>Dernière action <b>${hhmm(X.updated_at)}</b></span></div>
+      ${X.notes ? `<div style="margin-top:8px"><b>Sa fiche du fan :</b> ${esc(X.notes)}</div>` : ""}</div>
+    <div class="cv">${lines}</div>
+    ${R ? `<div class="rs"><div class="cap">Correction de Grok</div>${R.criteria.map(c => `<div class="c"><i>${c.ok ? "✅" : "❌"}</i><div><b style="color:#e6e6e6">${esc(c.name)}</b> — ${esc(c.why)}</div></div>`).join("")}
+      ${R.bravo ? `<div class="c"><i>👍</i><div>${esc(R.bravo)}</div></div>` : ""}${R.conseil ? `<div class="c"><i>💡</i><div>${esc(R.conseil)}</div></div>` : ""}
+      ${R.exemple ? `<div class="c"><i>✍️</i><div>« ${esc(R.exemple.original)} » → « ${esc(R.exemple.mieux)} »</div></div>` : ""}</div>` : ""}`;
+  el.querySelector(".x").onclick = evShut;
+  const cv = el.querySelector(".cv"); if (stick) cv.scrollTop = cv.scrollHeight;
+  EV = { id: rid, timer: X.live || X.status === "active" ? setTimeout(() => { if (EV && EV.id === rid) { if (document.hidden) EV.timer = setTimeout(() => watchRun(rid), 4000); else watchRun(rid); } }, 4000) : null };
 }
 function esc2(e) { if (e.key === "Escape") shut(); }
 function shut() { const ov = document.querySelector(".fv"); if (!ov) return; ov.classList.remove("on"); setTimeout(() => ov.remove(), 350); document.removeEventListener("keydown", esc2); FICHE = null; history.replaceState(null, "", TAB === "sel" ? "?t=sel" : location.pathname); }

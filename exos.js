@@ -499,8 +499,9 @@ function merged(exId, st) {
 module.exports = function (db) {
   db.exec(`CREATE TABLE IF NOT EXISTS ex_runs (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, video_id TEXT NOT NULL, part TEXT NOT NULL, ex TEXT NOT NULL,
     log TEXT NOT NULL DEFAULT '[]', state TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'active', passed INTEGER, result TEXT, started_at INTEGER NOT NULL, ended_at INTEGER)`);
+  try { db.exec("ALTER TABLE ex_runs ADD COLUMN updated_at INTEGER"); } catch (e) {}   // dernière action : le manager voit qui est en plein exercice
   const load = id => { const r = db.prepare("SELECT * FROM ex_runs WHERE id = ?").get(id); if (!r) return null; r.log = JSON.parse(r.log || "[]"); r.state = JSON.parse(r.state || "{}"); r.result = r.result ? JSON.parse(r.result) : null; return r; };
-  const save = r => db.prepare("UPDATE ex_runs SET log = ?, state = ?, status = ?, passed = ?, result = ?, ended_at = ? WHERE id = ?").run(JSON.stringify(r.log), JSON.stringify(r.state), r.status, r.passed == null ? null : r.passed ? 1 : 0, r.result ? JSON.stringify(r.result) : null, r.ended_at || null, r.id);
+  const save = r => db.prepare("UPDATE ex_runs SET log = ?, state = ?, status = ?, passed = ?, result = ?, ended_at = ?, updated_at = ? WHERE id = ?").run(JSON.stringify(r.log), JSON.stringify(r.state), r.status, r.passed == null ? null : r.passed ? 1 : 0, r.result ? JSON.stringify(r.result) : null, r.ended_at || null, Date.now(), r.id);
 
   async function grok(system, user, model, max) {
     if (!XKEY()) throw Object.assign(new Error("Grok n'est pas branché"), { status: 503 });
@@ -526,7 +527,7 @@ module.exports = function (db) {
     db.prepare("UPDATE ex_runs SET status = 'abandoned' WHERE user_id = ? AND video_id = ? AND part = ? AND status = 'active'").run(uid, videoId, part);
     const log = X.start.map(l => l.who === "ppv" && !l.price ? { who: "ppv", price: X.price, status: "vue, pas achetée" } : { ...l });
     if (X.seen) log.push({ who: "seen" });
-    const id = db.prepare("INSERT INTO ex_runs (user_id, video_id, part, ex, log, state, started_at) VALUES (?,?,?,?,?,?,?)").run(uid, videoId, part, exId, JSON.stringify(log), JSON.stringify({ ...st0, envie: X.envie0 || (X.price ? 45 : 50), price: X.price || 0, bought: false, burst: 0, n: 0, notes: "", phase: 1 }), Date.now()).lastInsertRowid;
+    const id = db.prepare("INSERT INTO ex_runs (user_id, video_id, part, ex, log, state, started_at, updated_at) VALUES (?,?,?,?,?,?,?,?)").run(uid, videoId, part, exId, JSON.stringify(log), JSON.stringify({ ...st0, envie: X.envie0 || (X.price ? 45 : 50), price: X.price || 0, bought: false, burst: 0, n: 0, notes: "", phase: 1 }), Date.now(), Date.now()).lastInsertRowid;
     return load(id);
   }
   const pub = r => { const X = ex(r); return { id: r.id, status: r.status, passed: r.passed == null ? null : !!r.passed, result: r.result, log: r.log, price: r.state.price, bought: !!r.state.bought,
@@ -606,5 +607,10 @@ ${transcript(r, X)}`;
       exemple: o.exemple && str(o.exemple.mieux).trim() ? { original: str(o.exemple.original).slice(0, 300), mieux: str(o.exemple.mieux).slice(0, 300) } : null, bought: !!r.state.bought };
     r.status = "done"; r.passed = passed; r.ended_at = Date.now(); save(r); return r.result;
   }
-  return { EXOS, VARIANTS, start, load, pub, act, grade, todayCount: uid => db.prepare("SELECT COUNT(*) n FROM ex_runs WHERE user_id = ? AND started_at > ?").get(uid, Date.now() - 864e5).n };
+  // vue manager : la conversation telle que l'élève la voit, plus l'état caché du fan et la correction
+  const watch = r => ({ ...pub(r), status: r.status, fanStatus: ex(r).status || "", user_id: r.user_id, video_id: r.video_id, part: r.part, ex: r.ex, started_at: r.started_at, ended_at: r.ended_at || null, updated_at: r.updated_at || r.started_at,
+    envie: r.state.envie, start: (ex(r).start || []).length, actions: r.state.n || 0 });
+  // messages écrits par l'élève (sans ceux de la situation de départ)
+  const mine = (exId, state, log) => { if (!EXOS[exId]) return 0; const n0 = (merged(exId, state && state.var != null ? state : null).start || []).length; return log.slice(n0).filter(l => l.who === "me").length; };
+  return { EXOS, VARIANTS, start, load, pub, watch, mine, act, grade, todayCount: uid => db.prepare("SELECT COUNT(*) n FROM ex_runs WHERE user_id = ? AND started_at > ?").get(uid, Date.now() - 864e5).n };
 };
