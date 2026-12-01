@@ -79,14 +79,21 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   const isBlocked = r => !r.json && (r.status === 403 || r.status === 503) && /cloudflare|just a moment|attention required|cf-ray|challenge/i.test(r.text);
   async function login() {
     if (!configured()) throw fail("Identifiants Twizz absents : ajoute TWIZZ_EMAIL et TWIZZ_PASSWORD dans les variables Railway");
-    sess = { cookies: {}, deviceId: sess.deviceId || null, bearer: false };
+    const keep = {}; Object.keys(sess.cookies || {}).forEach(k => { if (!/^(token|refreshToken)$/i.test(k)) keep[k] = sess.cookies[k]; });   // garde le cookie « appareil de confiance »
+    sess = { cookies: keep, deviceId: sess.deviceId || null, bearer: false };
     const r = await raw("POST", "/auth/login", { usernameOrEmail: EMAIL(), password: PASS(),
       device: { userAgent: UA, platform: "MacIntel", language: "fr-FR", browser: "Chrome", os: "MacOS" }, isBusiness: true });
     if (isBlocked(r)) throw fail("Twizz bloque les requêtes du serveur (protection Cloudflare)");
-    const d = r.json && r.json.data, tok = d && d.token;
+    const d = (r.json && (r.json.data || r.json)) || null, tok = d && d.token;
+    // Twizz demande un code reçu par mail (nouvel appareil) : on garde la demande et on attend que le fondateur entre le code dans Réglages
+    if (!tok && d && d.step === "device-code" && d.challengeId) {
+      CH = { id: String(d.challengeId), email: String(d.maskedEmail || ""), at: Date.now(), exp: Date.now() + (+d.codeExpiresIn || 600) * 1e3 }; S.set("twizz_challenge", CH);
+      throw fail(`Twizz demande un code de sécurité envoyé par mail${CH.email ? " à " + CH.email : ""} : entre-le dans Réglages → Connexion Twizz`); }
+    if (!tok && r.json && r.json.message === "security-code-send-limit") { const ra = +((r.json.details || {}).retryAfter) || 1800; loginHold = Date.now() + ra * 1e3;
+      throw fail(`Twizz a envoyé trop de codes de sécurité : nouvel essai possible dans ${Math.ceil(ra / 60)} min`); }
     if (!tok) { if (!r.json) console.error("Twizz login refusé", r.status, String(r.text || "").replace(/\s+/g, " ").slice(0, 300));
       throw fail(r.json && r.json.message ? "Connexion refusée par Twizz : " + r.json.message : `Connexion refusée par Twizz (code ${r.status})`); }
-    if (!sess.cookies.token) sess.cookies.token = tok;
+    if (!sess.cookies.token) sess.cookies.token = tok; CH = null; S.set("twizz_challenge", null);
     if (d.deviceId) sess.deviceId = d.deviceId;
     saveSess(); console.log("Twizz : connecté");
   }
@@ -100,10 +107,12 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   let authP = null;
   // connexion refusée : on ne réessaie pas à chaque requête (sinon Twizz voit des dizaines de connexions par minute et bloque encore plus) ;
   // on attend 3 min, puis 10, puis 20 avant de retenter, et on renvoie la même erreur en attendant
-  let loginErr = null, loginUntil = 0, loginFails = 0;
+  let loginErr = null, loginUntil = 0, loginFails = 0, loginHold = 0, CH = S.get("twizz_challenge", null);
   function reauth(fresh) {
     if (!authP) authP = (async () => { const ok = !fresh && await refresh().catch(() => false); if (ok) return;
-      if (loginErr && Date.now() < loginUntil) throw loginErr;
+      if (loginErr && Date.now() < Math.max(loginUntil, loginHold)) throw loginErr;
+      // un code a déjà été envoyé et n'est pas expiré : on n'en redemande pas un autre (sinon Twizz bloque l'envoi)
+      if (CH && Date.now() < CH.exp) throw fail(`Twizz attend le code de sécurité envoyé par mail${CH.email ? " à " + CH.email : ""} : entre-le dans Réglages → Connexion Twizz`);
       try { await login(); loginErr = null; loginFails = 0; }
       catch (e) { loginFails++; loginErr = e; loginUntil = Date.now() + [3, 10, 20][Math.min(loginFails, 3) - 1] * 60e3; throw e; } })().finally(() => { authP = null; });
     return authP; }
@@ -301,7 +310,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     const tx = db.prepare(`SELECT t.*, u.username, m.name model FROM twizz_tx t LEFT JOIN users u ON u.id = t.user_id LEFT JOIN models m ON m.id = t.model_id ORDER BY t.at DESC LIMIT 25`).all();
     const today = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(net), 0) net FROM twizz_tx WHERE at >= ? AND refund = 0 AND net > 0").get(d0.getTime());
     const noChatter = db.prepare(`SELECT t.*, m.name model FROM twizz_tx t LEFT JOIN models m ON m.id = t.model_id WHERE t.state = 'no_chatter' ORDER BY t.at DESC LIMIT 50`).all();
-    return { configured: configured(), ...C, status, syncMin: SYNC_MIN, types: C.types, typeLabels: TYPES, models, creators, tx, today, noChatter,
+    return { configured: configured(), ...C, status, challenge: CH && Date.now() < CH.exp ? { email: CH.email, exp: CH.exp } : null, hold: loginHold > Date.now() ? loginHold : null, syncMin: SYNC_MIN, types: C.types, typeLabels: TYPES, models, creators, tx, today, noChatter,
       chatters: db.prepare("SELECT id, username FROM users WHERE active = 1 AND (role = 'chatter' OR (role = 'admin' AND sells = 1)) ORDER BY username COLLATE NOCASE").all() };
   }
   app.get("/api/admin/twizz", auth, admin, (req, res) => res.json(overview()));
@@ -329,24 +338,33 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     const sent = db.prepare("SELECT s.user_id, u.username, s.price, s.msg_id, s.via, s.at FROM twizz_sent s LEFT JOIN users u ON u.id = s.user_id WHERE s.conv_id = ? AND s.price > 0 AND s.at <= ? AND s.at > ? ORDER BY s.at DESC LIMIT 1"), un = db.prepare("SELECT username FROM users WHERE id = ?");
     res.json({ items: rows.map(r => { const x = r.conv_id ? sent.get(r.conv_id, r.at + 60e3, r.at - 7 * 864e5) : null; return { ...r, by: x ? (x.via === "ia" ? "IA" : x.username) : r.sale_user ? (un.get(r.sale_user) || {}).username : null, sentAt: x ? x.at : null, msgId: x ? x.msg_id : null, price: x ? x.price : null }; }) }); });
   // tester la connexion : se connecte et lit le compte + la liste des créatrices (2 requêtes)
-  // diagnostic (fondateur) : ce que Twizz répond à une connexion depuis le serveur, sans aucun jeton dans la réponse
-  app.get("/api/admin/twizz/diag", auth, admin, founder, async (req, res) => {
-    const H = {}; let out = {};
-    try { const r = await fetch(BASE + "/auth/login", { method: "POST", headers: { Accept: "application/json, text/plain, */*", "Content-Type": "application/json", "User-Agent": UA, Origin: "https://business.twizz.com", Referer: "https://business.twizz.com/" },
-        body: JSON.stringify({ usernameOrEmail: EMAIL(), password: PASS(), device: { userAgent: UA, platform: "MacIntel", language: "fr-FR", browser: "Chrome", os: "MacOS" }, isBusiness: true }), signal: AbortSignal.timeout(20000) });
-      r.headers.forEach((v, k) => { if (/^(server|cf-|x-|retry|content-type|via)/i.test(k) && !/token|cookie/i.test(k)) H[k] = v.slice(0, 120); });
-      const t = await r.text(); out = { status: r.status, headers: H, body: t.replace(/"(token|refreshToken|accessToken)"\s*:\s*"[^"]*"/g, '"$1":"…"').replace(/\s+/g, " ").slice(0, 600) };
-    } catch (e) { out = { error: e.message }; }
-    let ip = null; try { ip = (await (await fetch("https://api.ipify.org", { signal: AbortSignal.timeout(8000) })).text()).slice(0, 60); } catch (e) {}
-    res.json({ ...out, serverIp: ip, pauseUntil: loginUntil ? new Date(loginUntil).toISOString() : null, fails: loginFails });
+  // code de sécurité Twizz (nouvel appareil) : le fondateur entre le code reçu par mail ; l'appareil est mémorisé ensuite
+  app.post("/api/admin/twizz/code", auth, admin, founder, async (req, res) => {
+    const code = String((req.body || {}).code || "").replace(/\D/g, "");
+    if (!CH) return res.status(400).json({ error: "Aucun code en attente : clique d'abord sur « Tester la connexion »" });
+    if (code.length < 4) return res.status(400).json({ error: "Entre le code à 6 chiffres reçu par mail" });
+    const r = await raw("POST", "/auth/login/verify-code", { challengeId: CH.id, code, rememberDevice: true, device: { userAgent: UA, platform: "MacIntel", language: "fr-FR", browser: "Chrome", os: "MacOS" } });
+    const d = (r.json && (r.json.data || r.json)) || {}, tok = d.token;
+    if (!tok) { const m = (r.json && r.json.message) || ""; if (/expired|challenge/.test(m) || r.status === 404 || r.status === 410) { CH = null; S.set("twizz_challenge", null); }
+      return res.status(400).json({ error: m === "security-code-invalid" ? `Code incorrect${r.json.attemptsLeft != null ? ` (${r.json.attemptsLeft} essai(s) restant(s))` : ""}` : /expired|challenge/.test(m) ? "Code expiré : clique sur « Tester la connexion » pour en recevoir un nouveau" : "Twizz refuse le code" + (m ? " : " + m : ` (code ${r.status})`) }); }
+    sess.cookies.token = tok; if (d.deviceId) sess.deviceId = d.deviceId; sess.bearer = false; saveSess();
+    CH = null; S.set("twizz_challenge", null); loginErr = null; loginFails = 0; loginUntil = 0; loginHold = 0; console.log("Twizz : connecté (code de sécurité)");
+    res.json({ ok: true });
+  });
+  app.post("/api/admin/twizz/resend", auth, admin, founder, async (req, res) => {
+    if (!CH) return res.status(400).json({ error: "Aucun code en attente" });
+    const r = await raw("POST", "/auth/login/resend-code", { challengeId: CH.id }); const d = (r.json && (r.json.data || r.json)) || {};
+    if (r.status >= 400) return res.status(400).json({ error: r.json && r.json.message === "security-code-resend-too-early" ? "Attends encore un peu avant de redemander un code" : "Twizz n'a pas renvoyé le code" + (r.json && r.json.message ? " : " + r.json.message : "") });
+    CH.exp = Date.now() + (+d.codeExpiresIn || 600) * 1e3; S.set("twizz_challenge", CH); res.json({ ok: true });
   });
   app.post("/api/admin/twizz/test", auth, admin, founder, async (req, res) => {
+    loginUntil = 0;   // essai manuel : on ne garde pas la pause automatique (le code en attente et la limite de Twizz restent respectés)
     try {
       const me = await get("/users/me"), list = await loadCreators();
       const u = (me && (me.data || me.user)) || me || {};
       Object.assign(status, { ok: true, error: null, at: now() }); saveStatus();
       res.json({ ok: true, account: u.username || u.email || [u.firstName, u.lastName].filter(Boolean).join(" ") || "compte agence", creators: list.length, ...overview() });
-    } catch (e) { status.ok = false; status.error = e.message; status.at = now(); saveStatus(); res.status(e.twizz ? 502 : 500).json({ error: e.message }); }
+    } catch (e) { status.ok = false; status.error = e.message; status.at = now(); saveStatus(); res.status(e.twizz ? 502 : 500).json({ error: e.message, ...overview() }); }
   });
   app.post("/api/admin/twizz/map", auth, admin, founder, (req, res) => {
     const id = String(req.body?.twizz_id || ""), mid = req.body?.model_id ? +req.body.model_id : null;
