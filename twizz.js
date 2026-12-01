@@ -84,7 +84,8 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
       device: { userAgent: UA, platform: "MacIntel", language: "fr-FR", browser: "Chrome", os: "MacOS" }, isBusiness: true });
     if (isBlocked(r)) throw fail("Twizz bloque les requêtes du serveur (protection Cloudflare)");
     const d = r.json && r.json.data, tok = d && d.token;
-    if (!tok) throw fail(r.json && r.json.message ? "Connexion refusée par Twizz : " + r.json.message : `Connexion refusée par Twizz (code ${r.status})`);
+    if (!tok) { if (!r.json) console.error("Twizz login refusé", r.status, String(r.text || "").replace(/\s+/g, " ").slice(0, 300));
+      throw fail(r.json && r.json.message ? "Connexion refusée par Twizz : " + r.json.message : `Connexion refusée par Twizz (code ${r.status})`); }
     if (!sess.cookies.token) sess.cookies.token = tok;
     if (d.deviceId) sess.deviceId = d.deviceId;
     saveSess(); console.log("Twizz : connecté");
@@ -97,7 +98,15 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   }
   // une seule (re)connexion à la fois, même si plusieurs requêtes trouvent le badge expiré en même temps
   let authP = null;
-  function reauth(fresh) { if (!authP) authP = (async () => { const ok = !fresh && await refresh().catch(() => false); if (!ok) await login(); })().finally(() => { authP = null; }); return authP; }
+  // connexion refusée : on ne réessaie pas à chaque requête (sinon Twizz voit des dizaines de connexions par minute et bloque encore plus) ;
+  // on attend 3 min, puis 10, puis 20 avant de retenter, et on renvoie la même erreur en attendant
+  let loginErr = null, loginUntil = 0, loginFails = 0;
+  function reauth(fresh) {
+    if (!authP) authP = (async () => { const ok = !fresh && await refresh().catch(() => false); if (ok) return;
+      if (loginErr && Date.now() < loginUntil) throw loginErr;
+      try { await login(); loginErr = null; loginFails = 0; }
+      catch (e) { loginFails++; loginErr = e; loginUntil = Date.now() + [3, 10, 20][Math.min(loginFails, 3) - 1] * 60e3; throw e; } })().finally(() => { authP = null; });
+    return authP; }
   // la synchro des ventes ne fait que des GET ; les envois passent par call() depuis la messagerie (fondateur)
   const get = (path, fast) => call("GET", path, null, fast);
   function call(method, path, body, fast) {
