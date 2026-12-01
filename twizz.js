@@ -329,6 +329,17 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     const sent = db.prepare("SELECT s.user_id, u.username, s.price, s.msg_id, s.via, s.at FROM twizz_sent s LEFT JOIN users u ON u.id = s.user_id WHERE s.conv_id = ? AND s.price > 0 AND s.at <= ? AND s.at > ? ORDER BY s.at DESC LIMIT 1"), un = db.prepare("SELECT username FROM users WHERE id = ?");
     res.json({ items: rows.map(r => { const x = r.conv_id ? sent.get(r.conv_id, r.at + 60e3, r.at - 7 * 864e5) : null; return { ...r, by: x ? (x.via === "ia" ? "IA" : x.username) : r.sale_user ? (un.get(r.sale_user) || {}).username : null, sentAt: x ? x.at : null, msgId: x ? x.msg_id : null, price: x ? x.price : null }; }) }); });
   // tester la connexion : se connecte et lit le compte + la liste des créatrices (2 requêtes)
+  // diagnostic (fondateur) : ce que Twizz répond à une connexion depuis le serveur, sans aucun jeton dans la réponse
+  app.get("/api/admin/twizz/diag", auth, admin, founder, async (req, res) => {
+    const H = {}; let out = {};
+    try { const r = await fetch(BASE + "/auth/login", { method: "POST", headers: { Accept: "application/json, text/plain, */*", "Content-Type": "application/json", "User-Agent": UA, Origin: "https://business.twizz.com", Referer: "https://business.twizz.com/" },
+        body: JSON.stringify({ usernameOrEmail: EMAIL(), password: PASS(), device: { userAgent: UA, platform: "MacIntel", language: "fr-FR", browser: "Chrome", os: "MacOS" }, isBusiness: true }), signal: AbortSignal.timeout(20000) });
+      r.headers.forEach((v, k) => { if (/^(server|cf-|x-|retry|content-type|via)/i.test(k) && !/token|cookie/i.test(k)) H[k] = v.slice(0, 120); });
+      const t = await r.text(); out = { status: r.status, headers: H, body: t.replace(/"(token|refreshToken|accessToken)"\s*:\s*"[^"]*"/g, '"$1":"…"').replace(/\s+/g, " ").slice(0, 600) };
+    } catch (e) { out = { error: e.message }; }
+    let ip = null; try { ip = (await (await fetch("https://api.ipify.org", { signal: AbortSignal.timeout(8000) })).text()).slice(0, 60); } catch (e) {}
+    res.json({ ...out, serverIp: ip, pauseUntil: loginUntil ? new Date(loginUntil).toISOString() : null, fails: loginFails });
+  });
   app.post("/api/admin/twizz/test", auth, admin, founder, async (req, res) => {
     try {
       const me = await get("/users/me"), list = await loadCreators();
