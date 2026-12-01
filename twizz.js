@@ -90,7 +90,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
       CH = { id: String(d.challengeId), email: String(d.maskedEmail || ""), at: Date.now(), exp: Date.now() + (+d.codeExpiresIn || 600) * 1e3 }; S.set("twizz_challenge", CH);
       throw fail(`Twizz demande un code de sécurité envoyé par mail${CH.email ? " à " + CH.email : ""} : entre-le dans Réglages → Connexion Twizz`); }
     if (!tok && r.json && r.json.message === "security-code-send-limit") { const ra = +((r.json.details || {}).retryAfter) || 1800; loginHold = Date.now() + ra * 1e3;
-      throw fail(`Twizz a envoyé trop de codes de sécurité : nouvel essai possible dans ${Math.ceil(ra / 60)} min`); }
+      throw fail(`Twizz a envoyé trop de codes de sécurité : nouvel essai possible à ${new Date(loginHold).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).replace(":", " h ")}`); }
     if (!tok) { if (!r.json) console.error("Twizz login refusé", r.status, String(r.text || "").replace(/\s+/g, " ").slice(0, 300));
       throw fail(r.json && r.json.message ? "Connexion refusée par Twizz : " + r.json.message : `Connexion refusée par Twizz (code ${r.status})`); }
     if (!sess.cookies.token) sess.cookies.token = tok; CH = null; S.set("twizz_challenge", null);
