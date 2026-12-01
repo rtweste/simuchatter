@@ -115,7 +115,7 @@ details.pf-j1 summary .chev{transition:transform .25s;color:#6a6a6a}details.pf-j
     open();
   }
   // ---------- page ----------
-  const stateTxt = m => m.complete ? "Validé · revoir la vidéo" : m.cap ? "Se débloque demain (2 modules par jour)" : m.locked ? "Valide le module précédent" :
+  const stateTxt = m => m.complete ? "Validé · revoir la vidéo" : m.cap ? "Se débloque demain (3 modules par jour)" : m.locked ? "Valide le module précédent" :
     !m.exOk ? (m.video.pos > 3 ? `Vidéo en cours · reprendre à ${fmt(m.video.pos)}` : "Vidéo puis exercice au simulateur") : `Exercice ✓ · entraînement ${m.trainOk + 1} sur ${m.trainNeed}`;
   function draw() {
     const s = S, cur = s.mods.find(m => !m.complete && !m.locked), N = s.next, j1 = s.j1;

@@ -1,5 +1,5 @@
 // Chatters en formation (après la sélection de 24 h et l'entretien) :
-// jour 1 (bienvenue + vidéos de la messagerie), 9 modules débloqués selon la réussite (vidéo + exercice + 3 entraînements, 2 par jour au maximum),
+// jour 1 (bienvenue + vidéos de la messagerie), 9 modules débloqués selon la réussite (vidéo + exercice + 3 entraînements, 3 par jour au maximum),
 // shifts accompagnés avec une inbox réservée de 15 à 20 fans, alertes au manager, onglet « Formation » (sélection + formation) et prime de formation.
 const TZ = "Europe/Paris";
 const parisDate = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: TZ });
@@ -10,7 +10,7 @@ const H = 3600e3, D = 864e5;
 
 // ordre des modules : les règles d'abord, « Ton shift » débloque les shifts accompagnés, les gros clients en dernier
 const MODS = ["tw15", "tw9", "tw10", "tw12", "tw11", "tw16", "tw17", "tw19", "tw8", "tw18", "tw13", "tw14"];   // « Ton shift » reste 6e : il débloque les shifts accompagnés
-const SUP_AFTER = "tw16", TRAIN_NEED = 3, PER_DAY = 2, TYPING_GOAL = 60, MAX_DAYS = 14;
+const SUP_AFTER = "tw16", TRAIN_NEED = 3, PER_DAY = 3, TYPING_GOAL = 60, MAX_DAYS = 14;
 const WELCOME = { id: "tw0", title: "Bienvenue en formation", file: "formation-00-bienvenue.mp4", sub: "Comment se passe ta formation" };
 
 module.exports = function mount(app, db, auth, admin, { gest: G, notify, inbox, perms }) {
