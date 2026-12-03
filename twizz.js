@@ -56,7 +56,8 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     while (busyFast >= 3) { let wake; const ok = await new Promise(r => { wake = () => r(true); waitFast.push(wake); setTimeout(() => r(false), Math.max(0, 30e3 - (Date.now() - t0))); });
       if (!ok) { const i = waitFast.indexOf(wake); if (i >= 0) waitFast.splice(i, 1); throw fail("Twizz répond lentement en ce moment : réessaie dans quelques secondes"); } }
     busyFast++; const t1 = Date.now(); QS.maxWait = Math.max(QS.maxWait, t1 - t0);
-    try { return await fn(); } finally { busyFast--; QS.calls.push({ at: t1, wait: t1 - t0, ms: Date.now() - t1 }); if (QS.calls.length > 60) QS.calls.shift(); const n = waitFast.shift(); if (n) n(); } }
+    // un appel bloqué libère sa place au bout de 45 s (sinon 3 appels coincés bloquent toute la messagerie)
+    let tk; try { return await Promise.race([fn(), new Promise((_, no) => { tk = setTimeout(() => no(fail("Twizz ne répond pas (délai dépassé)")), 45e3); })]); } finally { clearTimeout(tk); busyFast--; QS.calls.push({ at: t1, wait: t1 - t0, ms: Date.now() - t1 }); if (QS.calls.length > 60) QS.calls.shift(); const n = waitFast.shift(); if (n) n(); } }
   function queued(fn, fast) {
     if (fast) return fastRun(fn);
     const p = chain.then(async () => { const w = lastAt + (fast ? 350 + Math.random() * 450 : 1500 + Math.random() * 1200) - now(); if (w > 0) await sleep(w); try { return await fn(); } finally { lastAt = now(); } });
