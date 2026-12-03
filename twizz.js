@@ -50,7 +50,13 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   // fast : action dans la messagerie. Un navigateur envoie plusieurs requêtes en même temps quand on ouvre
   // une conversation : on fait pareil (3 au plus), sans attente. La synchro des ventes reste en file, espacée.
   let busyFast = 0; const waitFast = [];
-  async function fastRun(fn) { while (busyFast >= 3) await new Promise(r => waitFast.push(r)); busyFast++; try { return await fn(); } finally { busyFast--; const n = waitFast.shift(); if (n) n(); } }
+  // suivi de la file (diagnostic fondateur) : durées des derniers appels, attente
+  const QS = { calls: [], maxWait: 0 };
+  async function fastRun(fn) { const t0 = Date.now();
+    while (busyFast >= 3) { let wake; const ok = await new Promise(r => { wake = () => r(true); waitFast.push(wake); setTimeout(() => r(false), Math.max(0, 30e3 - (Date.now() - t0))); });
+      if (!ok) { const i = waitFast.indexOf(wake); if (i >= 0) waitFast.splice(i, 1); throw fail("Twizz répond lentement en ce moment : réessaie dans quelques secondes"); } }
+    busyFast++; const t1 = Date.now(); QS.maxWait = Math.max(QS.maxWait, t1 - t0);
+    try { return await fn(); } finally { busyFast--; QS.calls.push({ at: t1, wait: t1 - t0, ms: Date.now() - t1 }); if (QS.calls.length > 60) QS.calls.shift(); const n = waitFast.shift(); if (n) n(); } }
   function queued(fn, fast) {
     if (fast) return fastRun(fn);
     const p = chain.then(async () => { const w = lastAt + (fast ? 350 + Math.random() * 450 : 1500 + Math.random() * 1200) - now(); if (w > 0) await sleep(w); try { return await fn(); } finally { lastAt = now(); } });
@@ -357,6 +363,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     if (r.status >= 400) return res.status(400).json({ error: r.json && r.json.message === "security-code-resend-too-early" ? "Attends encore un peu avant de redemander un code" : "Twizz n'a pas renvoyé le code" + (r.json && r.json.message ? " : " + r.json.message : "") });
     CH.exp = Date.now() + (+d.codeExpiresIn || 600) * 1e3; S.set("twizz_challenge", CH); res.json({ ok: true });
   });
+  app.get("/api/admin/twizz/queue", auth, admin, founder, (req, res) => res.json({ busyFast, waiting: waitFast.length, maxWait: QS.maxWait, last: QS.calls.slice(-25), slowLastAt: lastAt }));
   app.post("/api/admin/twizz/test", auth, admin, founder, async (req, res) => {
     loginUntil = 0;   // essai manuel : on ne garde pas la pause automatique (le code en attente et la limite de Twizz restent respectés)
     try {
