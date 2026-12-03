@@ -1,6 +1,6 @@
 // Chatters en formation (après la sélection de 24 h et l'entretien) :
 // jour 1 (bienvenue + vidéos de la messagerie), 9 modules débloqués selon la réussite (vidéo + exercice + 3 entraînements, 3 par jour au maximum),
-// shifts accompagnés avec une inbox réservée de 15 à 20 fans, alertes au manager, onglet « Formation » (sélection + formation) et prime de formation.
+// shifts accompagnés avec sa propre inbox (fans partagés avec les chatters en shift sur la créatrice), alertes au manager, onglet « Formation » (sélection + formation) et prime de formation.
 const TZ = "Europe/Paris";
 const parisDate = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: TZ });
 const periodOfDate = d => { const [y, m, day] = d.split("-"); return `${y}-${m}-${Number(day) <= 15 ? "A" : "B"}`; };
@@ -72,37 +72,16 @@ module.exports = function mount(app, db, auth, admin, { gest: G, notify, inbox, 
     return { id: s.id, user_id: s.user_id, model_id: s.model_id, model: s.model, start_at: s.start_at, end_at: s.end_at, date: parisDate(s.start_at), start: hm(s.start_at), end: hm(s.end_at), when: `${dLong(s.start_at)} · ${hm(s.start_at)}–${hm(s.end_at)}`,
       state: t < s.start_at ? "future" : t < s.end_at ? "live" : "done", fans: fans ? fans.length : null, notes: s.notes || "", username: s.username || null }; }
   const activeSup = uid => { const t = now(); return db.prepare("SELECT * FROM sup_shifts WHERE user_id = ? AND cancelled_at IS NULL AND start_at <= ? AND end_at > ? ORDER BY start_at DESC LIMIT 1").get(uid, t, t); };
-  // inbox du chatter en formation : seulement pendant son shift, seulement ses fans réservés
-  app.locals.supAccess = uid => { const s = activeSup(uid); if (!s || !s.cid) return null; const F = J(s.fans, []) || [];
-    return { cid: s.cid, fans: new Set(F.map(f => f.fan)), convs: new Set(F.map(f => f.conv).filter(Boolean)), shift: s.id, end: s.end_at }; };
+  const cidOf = s => s.cid || ((db.prepare("SELECT twizz_id FROM twizz_creators WHERE model_id = ? LIMIT 1").get(s.model_id) || {}).twizz_id) || null;
+  // inbox du chatter en formation : seulement pendant son shift, sur la créatrice du shift ; il a sa part des fans, comme un chatter en shift
+  app.locals.supAccess = uid => { const s = activeSup(uid); const cid = s && cidOf(s); if (!cid) return null; return { cid, shift: s.id, end: s.end_at, uid }; };
   app.locals.supNext = uid => { const s = db.prepare("SELECT s.*, m.name model FROM sup_shifts s JOIN models m ON m.id = s.model_id WHERE s.user_id = ? AND s.cancelled_at IS NULL AND s.end_at > ? ORDER BY s.start_at LIMIT 1").get(uid, now()); return s ? supView(s) : null; };
-  // fans réservés en ce moment sur une créatrice (les autres chatters et l'IA ne les voient pas)
-  app.locals.supReserved = cid => { const t = now(), out = new Set();
-    db.prepare("SELECT fans FROM sup_shifts WHERE cid = ? AND cancelled_at IS NULL AND start_at <= ? AND end_at > ?").all(cid, t, t).forEach(r => (J(r.fans, []) || []).forEach(f => { out.add(f.fan); if (f.conv) out.add(f.conv); })); return out; };
-  app.locals.supFanAt = (cid, fan, at) => db.prepare("SELECT fans FROM sup_shifts WHERE cid = ? AND cancelled_at IS NULL AND start_at <= ? AND end_at + 1800000 >= ?").all(cid, at, at).some(r => (J(r.fans, []) || []).some(f => f.fan === fan));
-  app.locals.supFans = uid => { const s = activeSup(uid); return s ? J(s.fans, []) || [] : []; };
+  // chatters en formation en shift accompagné en ce moment sur une créatrice (ils entrent dans le partage de l'inbox)
+  app.locals.supLive = cid => { const t = now(); return db.prepare("SELECT s.*, u.username FROM sup_shifts s JOIN users u ON u.id = s.user_id WHERE s.cancelled_at IS NULL AND s.start_at <= ? AND s.end_at > ?").all(t, t).filter(s => cidOf(s) === cid).map(s => ({ id: s.user_id, name: s.username })); };
+  app.locals.supFanAt = () => false;   // les ventes du chatter en formation sont repérées par l'envoi (compte en formation), plus par une liste de fans
   // planning des managers : les shifts accompagnés de la semaine
   app.locals.supWeek = (from, to) => db.prepare("SELECT s.*, m.name model, u.username FROM sup_shifts s JOIN models m ON m.id = s.model_id JOIN users u ON u.id = s.user_id WHERE s.cancelled_at IS NULL").all()
     .filter(s => { const d = parisDate(s.start_at); return d >= from && d <= to; }).map(supView);
-  // au début du shift : 15 à 20 fans tirés au hasard parmi ceux qui n'ont jamais rien acheté sur cette créatrice
-  let picking = false;
-  async function pickFans() { if (picking || !inbox || !inbox.G) return; picking = true;
-    try { const t = now();
-      for (const s of db.prepare("SELECT * FROM sup_shifts WHERE cancelled_at IS NULL AND fans IS NULL AND start_at <= ? AND end_at > ?").all(t + 5 * 60e3, t)) {
-        const cr = db.prepare("SELECT twizz_id FROM twizz_creators WHERE model_id = ? LIMIT 1").get(s.model_id); if (!cr) continue; const cid = cr.twizz_id;
-        const buyers = new Set(db.prepare("SELECT DISTINCT fan_id FROM twizz_tx WHERE creator_id = ? AND net > 0").all(cid).map(r => r.fan_id));
-        try { db.prepare("SELECT fan_id FROM twizz_vip WHERE creator_id = ?").all(cid).forEach(r => buyers.add(r.fan_id)); } catch (e) {}
-        const pool = new Map();
-        for (let p = 1; p <= 4 && pool.size < 60; p++) { try { const j = await inbox.G(`/conversations/user/${encodeURIComponent(cid)}?page=${p}&type=GENERAL&creatorId=${encodeURIComponent(cid)}`, 60e3);
-            const L = inbox.arr(j).map(c => inbox.conv(c, cid)); if (!L.length) break; L.forEach(c => { if (c.fan && c.fan.id && !buyers.has(c.fan.id)) pool.set(c.fan.id, { fan: c.fan.id, conv: c.id, name: c.fan.name }); }); } catch (e) { break; }
-          await new Promise(r => setTimeout(r, 1500)); }
-        const A = [...pool.values()]; for (let i = A.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [A[i], A[k]] = [A[k], A[i]]; }
-        const pick = A.slice(0, 18);
-        db.prepare("UPDATE sup_shifts SET cid = ?, fans = ? WHERE id = ?").run(cid, JSON.stringify(pick), s.id);
-        G.log(s.user_id, "a", `Shift accompagné : ${pick.length} fans réservés`, `${dLong(s.start_at)} · ${hm(s.start_at)}–${hm(s.end_at)}`);
-      }
-    } catch (e) { console.error("Formation, fans réservés", e.message); } finally { picking = false; } }
-  setInterval(pickFans, 60e3).unref(); setTimeout(pickFans, 15e3).unref();
 
   // ---------- alertes au manager ----------
   function alert(uid, kind, key, text, sub) {
@@ -179,12 +158,14 @@ module.exports = function mount(app, db, auth, admin, { gest: G, notify, inbox, 
     const fails = db.prepare("SELECT video_id, result, ended_at FROM ex_runs WHERE user_id = ? AND status = 'done' AND passed = 0 AND started_at >= ? ORDER BY id DESC LIMIT 40").all(u.id, s.since || 0)
       .map(r => { const R = J(r.result, {}); return { video_id: r.video_id, at: r.ended_at, conseil: R.conseil || "", missed: (R.criteria || []).filter(c => !c.ok).map(c => c.name) }; });
     const miss = {}; fails.forEach(f => f.missed.forEach(n => miss[n] = (miss[n] || 0) + 1));
-    // ventes faites pendant ses shifts accompagnés (fans réservés uniquement)
-    const sups = db.prepare("SELECT s.*, m.name model FROM sup_shifts s JOIN models m ON m.id = s.model_id WHERE s.user_id = ? AND s.cancelled_at IS NULL ORDER BY s.start_at DESC").all(u.id).sort((a, b) => { const r = x => x.start_at <= now() && x.end_at > now() ? 0 : x.start_at > now() ? 1 : 2; return r(a) - r(b) || (r(a) === 1 ? a.start_at - b.start_at : b.start_at - a.start_at); }).map(x => { const v = supView(x), F = J(x.fans, []) || [];
-      let sales = 0, n = 0; if (x.cid && F.length) { const ids = new Set(F.map(f => f.fan)); db.prepare("SELECT fan_id, net FROM twizz_tx WHERE creator_id = ? AND at >= ? AND at < ? AND net > 0").all(x.cid, x.start_at, x.end_at + 30 * 60e3).forEach(t => { if (ids.has(t.fan_id)) { sales += t.net; n++; } }); }
+    // ventes faites pendant ses shifts accompagnés : sur les conversations où il a écrit pendant le shift
+    const sups = db.prepare("SELECT s.*, m.name model FROM sup_shifts s JOIN models m ON m.id = s.model_id WHERE s.user_id = ? AND s.cancelled_at IS NULL ORDER BY s.start_at DESC").all(u.id).sort((a, b) => { const r = x => x.start_at <= now() && x.end_at > now() ? 0 : x.start_at > now() ? 1 : 2; return r(a) - r(b) || (r(a) === 1 ? a.start_at - b.start_at : b.start_at - a.start_at); }).map(x => { const v = supView(x);
+      const xc = cidOf(x), W = xc ? db.prepare("SELECT s.conv_id, s.fan_id, MAX(s.at) at, (SELECT data FROM twizz_conv_snap c WHERE c.creator_id = s.creator_id AND c.conv_id = s.conv_id) snap FROM twizz_sent s WHERE s.creator_id = ? AND s.user_id = ? AND s.at >= ? AND s.at < ? GROUP BY s.conv_id ORDER BY at DESC").all(xc, u.id, x.start_at, x.end_at) : [];
+      const F = W.map(w => { let nm = "Fan"; try { nm = (JSON.parse(w.snap || "{}").fan || {}).name || "Fan"; } catch (e) {} return { fan: w.fan_id, conv: w.conv_id, name: nm }; });
+      let sales = 0, n = 0; if (xc && F.length) { const ids = new Set(F.map(f => f.fan)); db.prepare("SELECT fan_id, net FROM twizz_tx WHERE creator_id = ? AND at >= ? AND at < ? AND net > 0").all(xc, x.start_at, x.end_at + 30 * 60e3).forEach(t => { if (ids.has(t.fan_id)) { sales += t.net; n++; } }); }
       // suivi en direct : un lien vers chaque conversation réservée dans la messagerie
-      const fanLinks = x.cid ? F.slice(0, 20).map(f => ({ name: f.name || "Fan", href: `/messagerie?cr=${encodeURIComponent(x.cid)}&conv=${encodeURIComponent(f.conv || "")}&fan=${encodeURIComponent(f.fan)}&name=${encodeURIComponent(f.name || "Fan")}` })) : [];
-      return { ...v, sales: Math.round(sales * 100) / 100, nSales: n, fanLinks }; });
+      const fanLinks = xc ? F.slice(0, 20).map(f => ({ name: f.name || "Fan", href: `/messagerie?cr=${encodeURIComponent(xc)}&conv=${encodeURIComponent(f.conv || "")}&fan=${encodeURIComponent(f.fan)}&name=${encodeURIComponent(f.name || "Fan")}` })) : [];
+      return { ...v, fans: F.length, sales: Math.round(sales * 100) / 100, nSales: n, fanLinks }; });
     res.json({ ...s, mods: s.mods.map(m => ({ id: m.id, n: m.n, title: m.title, complete: m.complete, locked: m.locked, cap: m.cap, exOk: m.exOk, trainOk: m.trainOk, trainNeed: m.trainNeed, doneAt: m.doneAt, tries: m.tries, watched: m.video.done || m.video.pos })),
       runs: runsOf(u.id, s.since), fails: fails.slice(0, 6), missed: Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, n })), sups,
       alerts: db.prepare("SELECT * FROM form_alerts WHERE user_id = ? AND done_at IS NULL ORDER BY at DESC").all(u.id), prime: prime() }); });
@@ -236,12 +217,14 @@ module.exports = function mount(app, db, auth, admin, { gest: G, notify, inbox, 
     res.json({ ok: true }); });
   // shifts accompagnés : planifier, annuler, noter les corrections
   app.post("/api/admin/formation/:uid/sup", auth, admin, mgr, (req, res) => { const u = okUser(req, res); if (!u) return; if (u.stage !== "formation") return res.status(400).json({ error: "Ce compte n'est pas en formation" });
-    const b = req.body || {}, mid = +b.model_id, dur = [45, 60].includes(+b.dur) ? +b.dur : 60, at = +b.start_at;
+    const b = req.body || {}, mid = +b.model_id, dur = Math.round(+b.dur || 60), at = +b.start_at;
+    if (!(dur >= 15 && dur <= 12 * 60)) return res.status(400).json({ error: "Durée entre 15 min et 12 h" });
     if (!db.prepare("SELECT 1 FROM models WHERE id = ?").get(mid)) return res.status(400).json({ error: "Choisis une créatrice" });
     if (!(at > now() - 5 * 60e3) || at > now() + 30 * D) return res.status(400).json({ error: "Choisis un horaire à venir" });
     if (!db.prepare("SELECT twizz_id FROM twizz_creators WHERE model_id = ?").get(mid)) return res.status(400).json({ error: "Cette créatrice n'est pas reliée à Twizz : impossible d'ouvrir sa messagerie" });
     if (db.prepare("SELECT 1 FROM sup_shifts WHERE user_id = ? AND cancelled_at IS NULL AND start_at < ? AND end_at > ?").get(u.id, at + dur * 60e3, at)) return res.status(400).json({ error: "Il a déjà un shift accompagné sur ce créneau" });
-    const id = db.prepare("INSERT INTO sup_shifts (user_id, model_id, start_at, end_at, by_id, created_at) VALUES (?,?,?,?,?,?)").run(u.id, mid, at, at + dur * 60e3, req.user.id, now()).lastInsertRowid;
+    const cid0 = (db.prepare("SELECT twizz_id FROM twizz_creators WHERE model_id = ? LIMIT 1").get(mid) || {}).twizz_id || null;
+    const id = db.prepare("INSERT INTO sup_shifts (user_id, model_id, cid, start_at, end_at, by_id, created_at) VALUES (?,?,?,?,?,?,?)").run(u.id, mid, cid0, at, at + dur * 60e3, req.user.id, now()).lastInsertRowid;
     const m = db.prepare("SELECT name FROM models WHERE id = ?").get(mid), when = `${dLong(at)} · ${hm(at)}–${hm(at + dur * 60e3)}`;
     G.log(req.user.id, "a", `Shift accompagné planifié pour **${u.username}**`, `${m.name} · ${when}`);
     if (notify) notify.push(u.id, "info", { title: "🎓 Shift accompagné planifié", body: `${m.name} · ${when}`, url: "/ma-formation", tag: "sup-" + id }).catch(() => {});

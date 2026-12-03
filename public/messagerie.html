@@ -929,7 +929,7 @@
 .sup-lock p{margin:16px auto 0;max-width:400px;font:600 13.5px/1.55 Inter;color:#8a8a8a}
 .sup-lock .go{display:inline-flex;align-items:center;height:44px;margin-top:20px;padding:0 18px;border-radius:13px;background:#ededed;color:#0a0a0a;font:900 13.5px Inter;text-decoration:none}
 @keyframes supUp{from{opacity:0;transform:translateY(14px);filter:blur(4px)}}
-.sup-bar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(40,32,8,.92);border:1px solid rgba(212,175,55,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font:600 12.5px Inter;color:#d9c98f;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;box-shadow:0 14px 40px -10px #000}
+.sup-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(40,32,8,.92);border:1px solid rgba(212,175,55,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font:600 12.5px Inter;color:#d9c98f;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;box-shadow:0 14px 40px -10px #000}
 .sup-bar i{width:7px;height:7px;border-radius:50%;background:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.22);animation:supBl 1.3s infinite;flex:none}.sup-bar b{color:#f5e6b0;font-weight:900}.sup-bar span{overflow:hidden;text-overflow:ellipsis}
 @keyframes supBl{50%{opacity:.3}}
 </style>
@@ -987,7 +987,7 @@ const IC = { pin: '<path d="M9 3h6l-1 6 3.5 3.5h-11L10 9z"/><path d="M12 12.5V21
   coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.6-.9-1.6-1.3-2.7-1.3-1.6 0-2.8.9-2.8 2.1 0 2.9 5.8 1.4 5.8 4.3 0 1.2-1.3 2.2-3 2.2-1.2 0-2.3-.5-2.9-1.4M12 6.5v1.7M12 15.8v1.7"/>' };
 const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z" fill="currentColor"/></svg>';
 const SV = (p, s = 16, w = 2.2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-let ST = null, CID = null, TYPE = "QUEUE", Q = "", CUR = null, LIVE = false, VUE = "", TRIAV = false;   // VUE = "chatters" : un manager voit la messagerie comme les chatters
+let ME = null, ST = null, CID = null, TYPE = "QUEUE", Q = "", CUR = null, LIVE = false, VUE = "", TRIAV = false;   // VUE = "chatters" : un manager voit la messagerie comme les chatters
 const LISTS = {}, THREADS = {}, FANS = {}, HIST = {}, SPEND = {};
 const QDONE = new Map(); let QTREATED = 0;
 /* ---- fans épinglés (pour toute l'équipe), fans tagués ou épinglés hors des pages chargées, inbox moitié-moitié ---- */
@@ -1016,7 +1016,7 @@ function ownerOf(c) { if (!splitOn()) return null; const U = SPLIT.users, has = 
   return U[hsh(c.fan.id || c.id) % U.length].id; }
 const inbName = id => (SPLIT && SPLIT.users.find(u => u.id === id) || {}).name || "?";
 // inbox regardée : la sienne si on est en shift sur la créatrice, sinon toutes (on peut choisir)
-const inbView = () => { if (!splitOn()) return "all"; const mine = SPLIT.users.some(u => u.id === SPLIT.me), v = INB && INB.cid === CID ? INB.v : mine ? SPLIT.me : "all";
+const inbView = () => { if (!splitOn()) return "all"; if (ME && ME.stage === "formation") return SPLIT.me; const mine = SPLIT.users.some(u => u.id === SPLIT.me), v = INB && INB.cid === CID ? INB.v : mine ? SPLIT.me : "all";
   return v === "all" || SPLIT.users.some(u => u.id === v) ? v : "all"; };
 const lkey = (t = TYPE) => `${CID}|${t}|${t === "QUEUE" ? "" : Q}|${VUE}`;
 const vq = () => VUE ? "&vue=" + VUE : "";
@@ -1145,7 +1145,7 @@ function rowHtml(c) { const waitMin = c.last.fromFan && c.last.at ? (Date.now() 
     const T = fanTagIds(c.fan.id).map(tagById).filter(Boolean).slice(0, other ? 1 : 2), sp = SPEND[c.fan.id];
     const val = sp && sp.total > 0 ? `<span class="val ${sp.total >= 300 ? "hi" : ""}">${E(sp.total)}</span>` : "";
     return `<button class="mx-c hl ${c.id === (CUR && CUR.id) ? "on" : ""} ${c.unread ? "un" : ""} ${p ? "pnd" : ""}" data-conv="${esc(c.id)}">${av(c.fan, c.online ? "rg" : "")}
-      <span class="t"><span class="nl">${p ? `<span class="pn-i" title="Épinglé${p.by ? " par " + esc(p.by) : ""}">${SV(IC.pin, 12, 2.6)}</span>` : ""}<b>${esc(c.fan.name)}</b>${c.sup ? `<span class="sup-row" title="Réservé à un chatter en formation pendant son shift accompagné">🎓 formation</span>` : ""}${other ? `<span class="ow-row" style="margin-left:0">${esc(inbName(o))}</span>` : ""}${T.map(t => tagPill(t)).join("")}</span><small>${prefix(c)}${esc(prev)}</small></span>
+      <span class="t"><span class="nl">${p ? `<span class="pn-i" title="Épinglé${p.by ? " par " + esc(p.by) : ""}">${SV(IC.pin, 12, 2.6)}</span>` : ""}<b>${esc(c.fan.name)}</b>${c.sup ? `<span class="sup-row" title="Dans l'inbox de ${esc(c.supBy || "un chatter en formation")} pendant son shift accompagné">🎓 ${esc(c.supBy || "formation")}</span>` : ""}${other ? `<span class="ow-row" style="margin-left:0">${esc(inbName(o))}</span>` : ""}${T.map(t => tagPill(t)).join("")}</span><small>${prefix(c)}${esc(prev)}</small></span>
       <span class="r">${hereChip(c)}${wait ? `<span class="wpl ${late ? "lt" : ""}" title="Attend une réponse depuis ${since(c.last.at)}">${SV(IC.clock, 10, 2.6)}${since(c.last.at)}</span>` : `<span>${ago(c.last.at)}</span>`}${c.unread ? `<span class="udot" title="${c.unread} message${c.unread > 1 ? "s" : ""} non lu${c.unread > 1 ? "s" : ""}"></span>` : val}</span></button>`; }
 // met à jour la liste sans tout redessiner (pas de clignotement) ; les lignes qui partent glissent hors de la liste
 // Safari garde parfois l'ancienne image d'une ligne remplacée : on lui fait repeindre la liste
@@ -1247,6 +1247,7 @@ function qRowHtml(q, i) {
 function paintInb() { const B = $("inb"); if (!B) return; if (!splitOn()) { B.hidden = true; B.innerHTML = ""; return; }
   const v = inbView(), U = SPLIT.users, mine = U.some(u => u.id === SPLIT.me), others = U.filter(u => u.id !== SPLIT.me).map(u => u.name);
   B.hidden = false;
+  if (ME && ME.stage === "formation") { B.innerHTML = `<span class="lab">Ton inbox · fans partagés avec ${esc(others.join(", ") || "l'équipe")} : tu ne vois que les tiens</span>`; return; }
   B.innerHTML = `<span class="lab">${mine ? `Inbox partagée avec ${esc(others.join(", "))} · moitié des fans chacun` : `${U.length} chatters en shift · fans partagés moitié-moitié`}</span><div class="sg">${mine ? `<button data-inb="${SPLIT.me}" class="${v === SPLIT.me ? "on" : ""}">Mon inbox</button>` : ""}${U.filter(u => u.id !== SPLIT.me).map(u => `<button data-inb="${u.id}" class="${v === u.id ? "on" : ""}">${esc(u.name)}</button>`).join("")}<button data-inb="all" class="${v === "all" ? "on" : ""}">Toutes</button></div>`;
   B.querySelectorAll("[data-inb]").forEach(b => b.onclick = () => { INB = { cid: CID, v: b.dataset.inb === "all" ? "all" : +b.dataset.inb }; renderQueue(); }); }
 function renderQueue() {
@@ -2178,15 +2179,15 @@ document.addEventListener("keydown", e => { if (e.key !== "ArrowDown" || e.metaK
   if (document.querySelector(".mx-mod,.mx-lb") || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return; e.preventDefault(); nextInQueue(); });
 
 (async () => {
-  const me = await api("/api/me"); renderShell("messagerie", me);
+  const me = await api("/api/me"); ME = me; renderShell("messagerie", me);
   const sb = $("sidebar"); if (sb && !sb.classList.contains("mini")) { sb.classList.add("mini"); document.documentElement.classList.add("sb-mini"); }
   // chatter en formation : la messagerie s'ouvre seulement pendant ses shifts accompagnés
   if (me.stage === "formation" && !me.inbox) { let nx = null; try { nx = (await api("/api/parcours/shifts")).find(x => x.end_at > Date.now()); } catch (e) {}
     $("mx").innerHTML = `<div class="sup-lock"><span class="ic">🎓</span><div class="eb">SHIFT ACCOMPAGNÉ</div><h2>${nx ? "Disponible pendant ton <em>prochain shift.</em>" : "Pas encore <em>ouverte.</em>"}</h2>
-      ${nx ? `<div class="when"><b>${esc(nx.model)}</b><span>${esc(nx.when)}</span></div><p>Ta messagerie s'ouvrira toute seule à l'heure du shift, sur une quinzaine de fans rien que pour toi. Ton manager suit en direct.</p>`
+      ${nx ? `<div class="when"><b>${esc(nx.model)}</b><span>${esc(nx.when)}</span></div><p>Ta messagerie s'ouvrira toute seule à l'heure du shift, avec ta propre inbox sur la créatrice : tu ne vois que tes fans, les autres chatters ne te gênent pas. Ton manager suit en direct.</p>`
         : `<p>Ton manager te planifiera un shift accompagné après le module 6 « Ton shift ». Tu recevras une notification.</p>`}<a class="go" href="/ma-formation">Retour à ma formation</a></div>`; return; }
   if (me.stage === "formation") api("/api/parcours/shifts").then(L => { const s = L.find(x => x.state === "live"); if (!s) return; const b = document.createElement("div"); b.className = "sup-bar";
-    b.innerHTML = `<i></i><b>Shift accompagné · ${esc(s.model)}</b><span>jusqu'à ${s.end} · ${s.fans || "tes"} fans réservés · ton manager suit en direct</span>`; document.body.appendChild(b);
+    b.innerHTML = `<i></i><b>Shift accompagné · ${esc(s.model)}</b><span>jusqu'à ${s.end} · ton inbox · ton manager suit en direct</span>`; document.body.appendChild(b);
     setTimeout(() => location.reload(), Math.max(5e3, s.end_at - Date.now() + 5e3)); }).catch(() => {});
   if (!(me.rk === "founder" && !me.viewAs) && !me.inbox) { $("mx").innerHTML = `<div class="mx-empty">La messagerie n'est pas encore ouverte pour toi : demande ${me.rk === "manager" ? "au fondateur" : "à ton manager"}.</div>`; return; }
   try { if (localStorage.getItem("mx:blur") === "0") $("swBlur").click(); } catch (e) {}
