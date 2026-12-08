@@ -37,7 +37,8 @@ module.exports = function mount(app, db, auth, admin, { gest: G, notify, inbox, 
     const trains = {}; db.prepare("SELECT video_id, ended_at FROM ex_runs WHERE user_id = ? AND part = 'train' AND passed = 1 AND started_at >= ? ORDER BY ended_at").all(uid, since).forEach(r => (trains[r.video_id] = trains[r.video_id] || []).push(r.ended_at));
     const tries = {}; db.prepare("SELECT video_id, part, COUNT(*) n, SUM(CASE WHEN passed = 1 THEN 1 ELSE 0 END) ok FROM ex_runs WHERE user_id = ? AND status = 'done' AND started_at >= ? GROUP BY video_id, part").all(uid, since).forEach(r => { const o = tries[r.video_id] = tries[r.video_id] || { ex: 0, exOk: 0, train: 0, trainOk: 0 }; if (r.part === "train") { o.train = r.n; o.trainOk = r.ok; } else { o.ex += r.n; o.exOk += r.ok; } });
     const mods = mc.videos.map((v, i) => { const tr = trains[v.id] || [], exOk = !!(v.quiz && v.quiz.every(p => p.passed)), watched = v.done || (v.quiz && v.dur && v.pos >= v.dur - 3);
-      const complete = v.done && tr.length >= TRAIN_NEED, doneAt = complete ? tr[TRAIN_NEED - 1] : null;
+      // l'exercice de fin réussi vaut vidéo regardée (sinon les dernières secondes après l'exercice bloquaient le module)
+      const complete = (v.done || exOk) && tr.length >= TRAIN_NEED, doneAt = complete ? tr[TRAIN_NEED - 1] : null;
       return { id: v.id, n: i + 1, title: v.title, sub: v.sub, src: v.src, video: v, exOk, trainOk: Math.min(tr.length, TRAIN_NEED), trainNeed: TRAIN_NEED, complete, doneAt, tries: tries[v.id] || { ex: 0, exOk: 0, train: 0, trainOk: 0 }, sim: simOf(v.id) }; });
     const doneToday = mods.filter(m => m.doneAt && parisDate(m.doneAt) === today).length;
     let prev = j1.complete, cap = false;
