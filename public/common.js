@@ -179,7 +179,7 @@ function mountGTabs(mods, key) {
   bar.innerHTML = g.tabs.map(([k, l, h]) => `<a href="${h}" class="${k === key ? "on" : ""}" ${k === key ? 'aria-current="page"' : ""}>${esc(l)}</a>`).join("");
 }
 // chatter en formation : seulement Ma formation, le simulateur, le planning, la messagerie (ouverte pendant ses shifts accompagnés) et le chat
-const STAGE_NAV = ["ma-formation", "simu", "planning", "messagerie", "chat"];
+const STAGE_NAV = ["ma-formation", "simu", "planning", "messagerie", "creatrices", "chat"];
 const modsFor = me => { if (me.stage === "formation") return STAGE_NAV.map(id => MODULES.find(m => m.id === id)).filter(Boolean).map(m => ({ ...m, section: null, nodock: [],
     ...(m.id === "messagerie" ? { label: "Messagerie", short: "Twizz", desc: "Ouverte pendant tes shifts accompagnés." } : {}), ...(m.id === "simu" ? { label: "Simulateur", short: "Simu" } : {}) }));
   const L = MODULES.filter(m => m.roles.includes(me.role) && (!m.only || m.only.includes(RKOF(me))) && (!m.when || m.when(me)) && !(m.hide || []).includes(RKOF(me)))
