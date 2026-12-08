@@ -231,6 +231,7 @@
 .vt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
 .vt-stats div{background:#111;border:1px solid #1f1f1f;border-radius:16px;padding:12px 14px;position:relative}
 .vt-stats small{display:block;font-size:10.5px;color:#7a7a7a;font-weight:700}.vt-stats b{display:block;font-weight:900;font-size:24px;letter-spacing:-.04em;margin-top:3px;font-variant-numeric:tabular-nums}
+.vt-stats .vt-old{display:block;margin-top:4px;font-style:normal;font-size:10.5px;font-weight:600;line-height:1.35;color:#6f6f6f}.vt-stats .vt-old em{font-style:normal;color:#a9a9a9;font-weight:800}
 .vt-stats .hit{animation:vtHit .6s ease}
 .vt-stats .hit-r{animation:vtHitR .6s ease}
 @keyframes vtHit{40%{box-shadow:0 0 0 3px rgba(95,211,162,.5),0 0 30px rgba(95,211,162,.4)}}
@@ -400,7 +401,7 @@
       </div>
       <div class="vt-done" id="qDone"><span class="ck"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg></span><b>Tout est <em>à jour.</em></b><span class="vt-mut">Plus aucune vente à valider. Les chatters voient tes décisions tout de suite.</span></div>
       <div class="vt-stats">
-        <div id="sValBox"><small>Validé aujourd'hui</small><b id="sVal" style="color:#5fd3a2">0 €</b></div>
+        <div id="sValBox"><small>Validé aujourd'hui</small><b id="sVal" style="color:#5fd3a2">0 €</b><i id="sOld" class="vt-old" hidden></i></div>
         <div id="sNvBox"><small>Validées aujourd'hui</small><b id="sNv">0</b></div>
         <div id="sNrBox"><small>Refusées aujourd'hui</small><b id="sNr">0</b></div>
       </div>
@@ -929,7 +930,10 @@ $("sheet").onsubmit = async e => {
 /* ======================================================================
    MANAGER : file focus (une vente à la fois) + historique
    ====================================================================== */
-const Q = { list: [], i: 0, busy: false, val: 0, nv: 0, nr: 0, loaded: false };
+const Q = { list: [], i: 0, busy: false, val: 0, old: 0, nv: 0, nr: 0, loaded: false };
+// part du « Validé aujourd'hui » qui vient de ventes faites les jours d'avant (l'historique, lui, range par jour de vente)
+const parisDay = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+function paintOld() { const el = $("sOld"); if (!el) return; const v = Math.round(Q.old * 100) / 100; el.hidden = !(v > 0); el.innerHTML = v > 0 ? `dont <em>${E(v)}</em> de ventes des jours d'avant` : ""; }
 const qCur = () => Q.list[Q.i];
 
 function qMeta() {
@@ -1082,7 +1086,7 @@ async function decide(decision) {
     await api(`/api/admin/sales/${s.id}/review`, { body: { decision, amount: amount > 0 ? amount : "", reason, com_amount: com === null ? "" : com, com_reason: comWhy } });
     const fl = $("qCap").querySelector(".flash"); fl.className = "flash"; void fl.offsetWidth; fl.className = "flash " + (decision === "validated" ? "v" : "r");
     if (decision === "validated") {
-      VS.ok(); flyAmount("+" + E(amount)).then(() => { Q.val += amount; countTo($("sVal"), Q.val, E, 600); hit("sValBox", "hit"); });
+      VS.ok(); flyAmount("+" + E(amount)).then(() => { Q.val += amount; if (s.sold_at && parisDay(s.sold_at) !== parisDay(Date.now())) { Q.old += amount; paintOld(); } countTo($("sVal"), Q.val, E, 600); hit("sValBox", "hit"); });
       Q.nv++; countTo($("sNv"), Q.nv, N, 400); hit("sNvBox", "hit");
       notify("Vente validée", com === null ? `${E(amount)} ajoutés à la compta de ${s.username}` : `${E(amount)} au CA · ${com > 0 ? E(com) + " pour " + s.username : "rien pour " + s.username}`, "ok");
     } else {
@@ -1122,8 +1126,9 @@ async function loadQueue() {
     const pDay = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }), td = pDay(Date.now());
     const today = all.sales.filter(s => s.reviewed_at && pDay(s.reviewed_at) === td);
     Q.val = today.filter(s => s.status === "validated").reduce((t, s) => t + s.amount, 0);
+    Q.old = today.filter(s => s.status === "validated" && s.sold_at && pDay(s.sold_at) !== td).reduce((t, s) => t + s.amount, 0);
     Q.nv = today.filter(s => s.status === "validated").length; Q.nr = today.filter(s => s.status === "refused").length;
-    countTo($("sVal"), Q.val, E, 900); countTo($("sNv"), Q.nv); countTo($("sNr"), Q.nr);
+    countTo($("sVal"), Q.val, E, 900); countTo($("sNv"), Q.nv); countTo($("sNr"), Q.nr); paintOld();
   }
   if (ME0 && ME0.rk !== "founder") p.sales = p.sales.filter(s => s.user_id !== ME0.id && s.declared_by !== ME0.id);   // ses propres ventes : validées par un autre
   const ids = new Set(p.sales.map(s => s.id)), cur = qCur();
