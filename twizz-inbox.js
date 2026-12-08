@@ -392,7 +392,8 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
   // (même règle que la messagerie : fan épinglé → chez celui qui l'a épinglé ; écrit il y a moins de 3 h → chez celui qui a écrit ; sinon moitié-moitié)
   const hsh = v => { let h = 7; for (const ch of String(v)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   function shareUsers(cid) { const c = db.prepare("SELECT model_id FROM twizz_creators WHERE twizz_id = ?").get(cid);
-    const U = c && c.model_id ? db.prepare("SELECT DISTINCT u.id, u.username name FROM clocks k JOIN users u ON u.id = k.user_id WHERE k.model_id = ? AND k.end_at IS NULL").all(c.model_id) : [];
+    const U = !c || !c.model_id ? [] : app.locals.shiftNow ? app.locals.shiftNow(c.model_id).map(u => ({ id: u.id, name: u.name }))
+      : db.prepare("SELECT DISTINCT u.id, u.username name FROM clocks k JOIN users u ON u.id = k.user_id WHERE k.model_id = ? AND k.end_at IS NULL").all(c.model_id);
     try { (app.locals.supLive ? app.locals.supLive(cid) : []).forEach(s => { const x = U.find(u => u.id === s.id); if (x) x.sup = true; else U.push({ id: s.id, name: s.name, sup: true }); }); } catch (e) {}
     return U.sort((a, b) => a.id - b.id); }
   const SHARE = new Map();

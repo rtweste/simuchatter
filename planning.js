@@ -42,6 +42,19 @@ function mountPlanning(app, db, auth, admin) {
   const mainClock = uid => db.prepare(`SELECT c.*, m.name model_name FROM clocks c JOIN models m ON m.id = c.model_id
     WHERE c.user_id = ? AND c.end_at IS NULL AND c.reinforce = 0`).get(uid);
   const SHIFT_SQL = `SELECT s.*, u.username, m.name model_name FROM shifts s JOIN users u ON u.id = s.user_id JOIN models m ON m.id = s.model_id`;
+  // qui est en shift en ce moment sur une créatrice, pour le partage de la messagerie :
+  // les chatters planifiés sur ce créneau (pointés ou pas), et les pointés, sauf un pointage resté ouvert
+  // plus de 20 min après la fin de son shift planifié sur cette créatrice (oubli de dépointer)
+  app.locals.shiftNow = mid => { const now = Date.now(), today = parisDate(now);
+    const S = decorate(db.prepare(`${SHIFT_SQL} WHERE s.model_id = ? AND s.date BETWEEN ? AND ?`).all(mid, addDays(today, -1), today));
+    const planned = new Map(); S.filter(s => s.start_ms <= now && s.end_ms > now).forEach(s => planned.set(s.user_id, s.username));
+    const out = [...planned].map(([id, name]) => ({ id, name, planned: true }));
+    db.prepare("SELECT c.user_id id, c.start_at, u.username name FROM clocks c JOIN users u ON u.id = c.user_id WHERE c.model_id = ? AND c.end_at IS NULL").all(mid).forEach(c => {
+      if (planned.has(c.id)) return;
+      const ended = S.filter(s => s.user_id === c.id && s.end_ms <= now && s.end_ms > c.start_at - 3600e3).reduce((m, s) => Math.max(m, s.end_ms), 0);
+      if (ended && now - ended > 20 * 60e3) return;   // shift fini depuis plus de 20 min : il a oublié de dépointer
+      out.push({ id: c.id, name: c.name, clocked: true }); });
+    return out; };
 
   // renforts arrivés à leur heure de fin prévue → arrêtés
   const sweep = () => db.prepare("UPDATE clocks SET end_at = until_at WHERE reinforce = 1 AND end_at IS NULL AND until_at IS NOT NULL AND until_at <= ?").run(Date.now());
