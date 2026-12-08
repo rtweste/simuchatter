@@ -465,6 +465,31 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     try { if (notify) notify.push(to.id, null, { title: kind === "assign" ? `⭐ ${name} t'est attribué` : `↪ ${name} est dans ton inbox`, body: kind === "assign" ? `${req.user.username} te le confie : tu peux lui écrire même hors shift` : `${req.user.username} te l'a transféré${wait}`, url, tag: "give-" + fan, urgent: kind === "pin" }); } catch (e) {}
     return { pins: pinsOf(cid), to: to.name };
   }));
+  // ---------- messages du manager à l'écran d'un chatter en shift (conseil discret, ou important à confirmer) ----------
+  db.exec("CREATE TABLE IF NOT EXISTS coach_msgs (id INTEGER PRIMARY KEY, to_id INTEGER NOT NULL, by_id INTEGER NOT NULL, text TEXT NOT NULL, level TEXT NOT NULL DEFAULT 'tip', cid TEXT, conv TEXT, fan TEXT, fan_name TEXT, at INTEGER NOT NULL, seen_at INTEGER, ack_at INTEGER)");
+  try { db.exec("CREATE INDEX IF NOT EXISTS coach_to ON coach_msgs(to_id, at)"); } catch (e) {}
+  const coachRow = r => ({ id: r.id, text: r.text, level: r.level, cid: r.cid, conv: r.conv, fan: r.fan, name: r.fan_name, at: r.at, seen: r.seen_at, ack: r.ack_at, by: r.by_name, to: r.to_name, toId: r.to_id });
+  const COACH_SQL = "SELECT m.*, b.username by_name, t.username to_name FROM coach_msgs m LEFT JOIN users b ON b.id = m.by_id LEFT JOIN users t ON t.id = m.to_id";
+  const mgrOf = req => { const a = accessOf(req); return a && (a.founder || a.manager) ? a : null; };
+  app.post("/api/twizz/coach", auth, wrap(async req => { if (!mgrOf(req)) { const e = new Error("Réservé aux managers"); e.status = 403; throw e; }
+    const b = req.body || {}, text = str(b.text).trim().slice(0, 500), level = b.level === "important" ? "important" : "tip";
+    const to = db.prepare("SELECT id, username FROM users WHERE id = ? AND active = 1 AND deleted_at IS NULL").get(+b.to);
+    if (!to) throw bad("Chatter introuvable"); if (!text) throw bad("Écris ton message");
+    const cid = b.cid ? creatorOk(str(b.cid)) : null;
+    const id = db.prepare("INSERT INTO coach_msgs (to_id, by_id, text, level, cid, conv, fan, fan_name, at) VALUES (?,?,?,?,?,?,?,?,?)").run(to.id, req.user.id, text, level, cid, b.conv ? str(b.conv).slice(0, 64) : null, b.fan ? str(b.fan).slice(0, 64) : null, b.name ? str(b.name).slice(0, 80) : null, Date.now()).lastInsertRowid;
+    push("coach", { to: to.id, id });   // le texte ne passe pas dans le flux commun : le chatter va le chercher
+    try { if (notify) notify.push(to.id, null, { title: level === "important" ? `📣 Message important de ${req.user.username}` : `💬 ${req.user.username}`, body: text.slice(0, 140), url: "/messagerie", tag: "coach-" + id, urgent: level === "important" }); } catch (e) {}
+    return { ok: true, msg: coachRow(db.prepare(COACH_SQL + " WHERE m.id = ?").get(id)) }; }));
+  app.get("/api/twizz/coach/mine", auth, wrap(async req => ({ msgs: db.prepare(COACH_SQL + " WHERE m.to_id = ? AND m.at > ? ORDER BY m.at DESC LIMIT 20").all(req.user.id, Date.now() - 7 * 864e5).map(coachRow) })));
+  app.post("/api/twizz/coach/:id/seen", auth, wrap(async req => { const r = db.prepare("SELECT * FROM coach_msgs WHERE id = ? AND to_id = ?").get(+req.params.id, req.user.id); if (!r) throw bad("Message introuvable");
+    const t = Date.now(); db.prepare("UPDATE coach_msgs SET seen_at = COALESCE(seen_at, ?), ack_at = CASE WHEN ? THEN COALESCE(ack_at, ?) ELSE ack_at END WHERE id = ?").run(t, req.body && req.body.ack ? 1 : 0, t, r.id);
+    push("coach-seen", { id: r.id, by: r.by_id }); return { ok: true }; }));
+  app.get("/api/twizz/coach/sent", auth, wrap(async req => { if (!mgrOf(req)) { const e = new Error("Réservé aux managers"); e.status = 403; throw e; }
+    const to = +req.query.to || 0; return { msgs: db.prepare(COACH_SQL + (to ? " WHERE m.to_id = ?" : " WHERE 1 = ?") + " AND m.at > ? ORDER BY m.at DESC LIMIT 15").all(to || 1, Date.now() - 3 * 864e5).map(coachRow) }; }));
+  // chatters en shift en ce moment, toutes créatrices (pour choisir à qui écrire)
+  app.get("/api/twizz/coach/crew", auth, wrap(async req => { if (!mgrOf(req)) { const e = new Error("Réservé aux managers"); e.status = 403; throw e; }
+    const seen = new Map(); mapped().forEach(c => shareUsers(c.id).forEach(u => { const x = seen.get(u.id) || { id: u.id, name: u.name, trainee: !!u.sup, on: [] }; x.on.push(c.label || c.id); seen.set(u.id, x); }));
+    return { crew: [...seen.values()].sort((a, b) => a.name.localeCompare(b.name)) }; }));
   const userName = id => (db.prepare("SELECT username FROM users WHERE id = ?").get(id) || {}).username || "un chatter";
   const triAvail = (cid, req) => { try { return mgrView(req) && !!app.locals.triInbox && !!app.locals.triInbox(cid, { ...req.user, rk: "chatter" }); } catch (e) { return false; } };
   // auteur du dernier message, faits du fan, aperçus, qui est dessus : pour toute liste de conversations
