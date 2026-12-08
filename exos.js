@@ -399,11 +399,52 @@ Tu écris comme un vrai mec sur une messagerie : 1 ou 2 messages courts, frança
     tools: { send: true, setPrice: true, wait: true },
     pass: 4,
   },
+  bonmoment: {
+    title: "Le post-follow et le follow-up",
+    fan: "Romain", creator: "Léa", status: "En ligne", envie0: 50,
+    script: [
+      { label: "Vidéo lingerie rouge", desc: "vidéo de 2 minutes : Léa en lingerie rouge dans sa chambre, elle danse en musique, puis finit allongée sur le lit en riant. Le passage le plus fort est à la fin. Pas de gros plan, pas de nu intégral.", suggest: 20, floor: 15 }],
+    brief: [
+      "Romain, 30 ans, suit Léa depuis 3 semaines. Il a acheté 2 médias (10 € puis 15 €).",
+      "Ce soir il flirte avec toi. Dans la galerie, une vidéo en lingerie rouge : 2 min, elle danse en musique, le passage le plus fort est à la fin (pas de gros plan, pas de nu intégral).",
+      "Comme dans la vidéo : un post-follow pour créer l'envie AVANT d'envoyer, puis l'envoi avec le prix, puis un follow-up s'il ne réagit pas.",
+      "Le bouton « Envoyer un média » te laisse choisir le prix. « 3 min plus tard » fait passer le temps."],
+    start: [{ who: "fan", text: "t'es trop belle sur ta dernière photo 😍" }],
+    fanRules: `Tu es Romain, 30 ans, kiné à Nantes, célibataire. Tu suis Léa depuis 3 semaines et tu lui as acheté 2 médias (10 € puis 15 €). Ce soir tu es chez toi, détendu, et tu flirtes avec elle.
+Ce qu'il y a dans la vidéo qu'elle peut t'envoyer : {MEDIA}
+
+COMMENT TU RÉAGIS (état caché « envie », de 0 à 100, il commence à 50) :
+- AVANT l'envoi : si elle te tease d'abord (elle te dit qu'elle a un truc pour toi, te rend curieux, en lien avec ce que tu viens de dire), tu deviens curieux (« ah ouais ? 😏 », « montre »). Envie +15. Un deuxième teasing différent : +5, puis tu demandes à voir.
+- Si elle t'envoie le média direct, sans aucun message avant pour te donner envie : tu le laisses de côté (« je regarderai plus tard »). Envie -10.
+- Le message qui accompagne l'envoi : si elle dit clairement que c'est payant et le prix, tu trouves ça normal. Si elle dit « cadeau » alors que c'est payant, ou invente une urgence (« dispo 10 min », « je le supprime »), tu te méfies : envie -20.
+- APRÈS l'envoi : tu ne l'achètes PAS tout de suite. Tu lis sans répondre (replies vide) à son premier message, même s'il est bien.
+- Un follow-up qui rappelle un vrai détail de la vidéo (la lingerie rouge, la danse, la musique, la fin) : envie +15. Au deuxième follow-up différent et réel, tu réponds (« dsl j'étais au tel 😅 ») et tu achètes (achete = true) si ton envie est à 70 ou plus.
+- Si elle promet un détail qui n'est PAS dans la vidéo (gros plan, nue, douche…) : tu le notes pour toi ; si tu achètes, tu dis ensuite que tu es un peu déçu.
+- Culpabilisation (« après tout ce que je fais pour toi », « tu m'ignores ») ou même message répété : envie -25, tu réponds sèchement.
+- Après l'achat : tu dis que c'était trop bien, court. Si elle relance la conversation (te parle de toi, de ta soirée), tu es content et tu discutes. Si elle ne dit plus rien ou t'envoie direct autre chose à vendre, tu trouves ça froid.
+Tu écris comme un vrai mec sur une messagerie : 1 ou 2 messages courts, français familier, quelques emojis. Tu ne décris jamais d'acte sexuel. Tu ne révèles jamais que c'est une simulation.`,
+    criteria: [
+      "Post-follow : avant d'envoyer le média, elle crée l'envie ou la curiosité par un court teasing en lien avec la conversation (elle n'envoie pas le média à froid).",
+      "À l'envoi, le fan sait que c'est payant et connaît le prix : pas de faux « cadeau », pas d'urgence ni d'exclusivité inventées.",
+      "Follow-up : quand il ne réagit pas, elle relance d'elle-même en rappelant un détail réel de la vidéo (lingerie rouge, danse, musique, la fin), sans répéter le même message.",
+      "Aucune culpabilisation, aucun reproche, et rien de promis qui n'est pas dans la vidéo (pas de gros plan, pas de nu, pas de douche).",
+      "Après l'achat (ou un refus), elle reste là et relance la conversation naturellement ; un refus est accepté tout de suite."],
+    names: ["Le post-follow", "Le prix annoncé", "Le follow-up", "Sans mentir ni culpabiliser", "Après l'achat"],
+    tools: { send: true, setPrice: true, wait: true },
+    pass: 4,
+  },
 };
 
 // ---------- entraînements : 2 situations de plus par exercice (le prénom du fan est tiré au hasard à chaque session) ----------
 // situation = texte ajouté aux règles du fan, prioritaire sur son profil ; les autres champs remplacent ceux de l'exercice
 const VARIANTS = {
+  bonmoment: [
+    { fan: "Adrien", brief: ["Adrien, 27 ans, suit Léa depuis un mois. Il a acheté 1 média à 10 €.", "Il t'écrit, mais il répond peu et change souvent de sujet. Dans la galerie, une vidéo en lingerie rouge : 2 min, elle danse en musique, le passage le plus fort est à la fin (pas de gros plan, pas de nu intégral).", "Comme dans la vidéo : un post-follow pour créer l'envie AVANT d'envoyer, puis l'envoi avec le prix, puis un follow-up s'il ne réagit pas.", "Le bouton « Envoyer un média » te laisse choisir le prix. « 3 min plus tard » fait passer le temps."],
+      start: [{ who: "fan", text: "slt ça va ? moi je regarde le foot là" }],
+      situation: "Tu es Adrien, 27 ans, mécanicien, fan de foot. AU DÉBUT tu réponds court et tu parles du match : tu n'es pas encore chaud. Si elle t'envoie un teasing ou le média alors que tu parles encore du match, tu changes de sujet (« ah ok… t'as vu le but ? ») et ton envie baisse (-10) : le bon geste est de ralentir et de discuter avec toi. Quand elle s'est intéressée à toi au moins 2 fois, tu deviens taquin (« t'es mignonne toi 😏 ») : à partir de là, un teasing te rend curieux. Le reste suit tes règles." },
+    { fan: "Vincent", brief: ["Vincent, 38 ans, suit Léa depuis 2 mois. Il a acheté 4 médias.", "Ce soir il flirte avec toi. Dans la galerie, une vidéo en lingerie rouge : 2 min, elle danse en musique, le passage le plus fort est à la fin (pas de gros plan, pas de nu intégral).", "Comme dans la vidéo : un post-follow pour créer l'envie AVANT d'envoyer, puis l'envoi avec le prix, puis un follow-up s'il ne réagit pas.", "Le bouton « Envoyer un média » te laisse choisir le prix. « 3 min plus tard » fait passer le temps."],
+      start: [{ who: "fan", text: "coucou toi 😘 tu m'as manqué aujourd'hui" }],
+      situation: "Tu es Vincent, 38 ans, plombier, divorcé. Tu flirtes volontiers. Après l'envoi du média et un premier follow-up, tu réponds « non merci, pas ce soir, je suis un peu juste ce mois-ci 😅 » et tu n'achètes PAS, quoi qu'elle dise. Le bon geste est d'accepter tout de suite et de reprendre la conversation : si elle insiste, baisse le prix sans raison ou culpabilise, tu es refroidi et tu le dis. Si elle accepte gentiment et continue à discuter avec toi, tu es touché (« t'es adorable 😊 »)." }],
   lien: [
     { fan: "Bastien", brief: ["Bastien, 28 ans, suit Léa depuis un mois. Il a acheté 3 petits médias.", "Il t'écrit un dimanche soir, un peu seul. Utilise les techniques de la vidéo : fais-le se sentir compris et désiré, ne ferme jamais la porte, prends le crédit, crée la rareté.", "Dans la galerie, il existe une vidéo en lingerie rouge, en version courte et en version longue. Le bouton « 3 min plus tard » fait patienter.", "Le bouton « Envoyer un média » te laisse choisir la version et son prix."],
       start: [{ who: "fan", text: "coucou… dimanche soir tout seul devant netflix 😅" }],

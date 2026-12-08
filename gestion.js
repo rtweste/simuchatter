@@ -17,6 +17,7 @@ const COURSE = [
 const ADV = [
   { id: "tw9", title: "Connaître son fan", file: "vente-03-connaitre.mp4", sub: "Les bonnes questions, rebondir, la fiche du fan · exercice au simulateur" },
   { id: "tw10", title: "La patience et les signaux d'achat", file: "vente-05-patience.mp4", sub: "Le fan pas prêt, les 4 signaux, la transition en douceur · exercice au simulateur" },
+  { id: "tw7", title: "Vendre au bon moment", file: "vente-01-bon-moment.mp4", sub: "Les signaux, le post-follow, le follow-up, le fan qui disparaît · exercice au simulateur" },
   { id: "tw12", title: "Faire monter l'envie et garder le contrôle", file: "vente-06-envie.mp4", sub: "Vendre par étapes, l'échange, garder le contrôle · exercice au simulateur" },
   { id: "tw11", title: "L'échelle des prix", file: "vente-04-prix.mp4", sub: "Le prix monte, le bouquet final, adapter au fan, le plancher · exercice au simulateur" },
   { id: "tw8", title: "Les relances après le média", file: "vente-02-relances.mp4", sub: "La séquence de relances, chaque réaction du fan, la frontière · exercice au simulateur" },
@@ -73,7 +74,8 @@ const QUIZ = {
     { q: "Il répond « je suis plus trop dans le mood ». Que fais-tu ?", opts: ["J'envoie le PPV quand même, au cas où", "Je respecte et je propose de reprendre plus tard", "J'insiste jusqu'à ce qu'il change d'avis"], ok: 1, why: "Tu respectes sa réponse, sans insister. Le Follow-up Script sert à vérifier son envie, pas à forcer une vente." },
     { type: "match", q: "Associe chaque absence à la bonne relance.", left: ["3 à 5 minutes", "5 à 10 minutes", "10 à 15 minutes", "Plus de 15 minutes"], right: ["« Tu m'as laissée en plan… on reprend là où on s'était arrêtés ? »", "« T'es toujours chaud, ou on garde ça pour plus tard ? »", "« Heyy, t'as disparu d'un coup… on continue ? »", "« T'es toujours curieux de voir ce que j'allais te montrer ? »"], ok: [2, 3, 0, 1], why: "Plus l'absence est longue, plus tu vérifies son envie avant de reprendre." },
     { type: "write", q: "À toi : écris ta relance.", ctx: "Tu étais en plein script avec un fan très engagé. Il a arrêté de répondre il y a 12 minutes, juste avant ta proposition, et vient de revenir avec « re ».",
-      crit: ["Elle vérifie qu'il a toujours envie de continuer (une question)", "Elle ne reprend pas le script et ne propose aucun média payant", "Elle ne lui reproche pas son absence et ne suppose pas pourquoi il est parti", "Une phrase courte, sur un ton léger"], why: "Une seule question légère pour vérifier son envie, sans reproche et sans offre." }] }] };
+      crit: ["Elle vérifie qu'il a toujours envie de continuer (une question)", "Elle ne reprend pas le script et ne propose aucun média payant", "Elle ne lui reproche pas son absence et ne suppose pas pourquoi il est parti", "Une phrase courte, sur un ton léger"], why: "Une seule question légère pour vérifier son envie, sans reproche et sans offre." }] },
+  { id: "ex", at: 476.0, from: 360.2, title: "Le post-follow et le follow-up", sim: "bonmoment", qs: [] }] };
 const COURSE_DIR = require("path").join(__dirname, "public", "video", "twizz");
 const exists = f => { try { return require("fs").existsSync(f); } catch (e) { return false; } };
 const advList = () => ADV.filter(v => exists(require("path").join(COURSE_DIR, v.file)));
