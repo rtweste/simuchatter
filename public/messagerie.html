@@ -582,6 +582,19 @@
 @keyframes mxF{from{opacity:0}}.mx-lb img,.mx-lb video{max-width:100%;max-height:100%;border-radius:12px}
 .mx-lb button{position:absolute;top:18px;right:18px;width:42px;height:42px;border-radius:50%;border:0;background:#1d1d1d;color:#fff;font-size:18px;cursor:pointer}
 /* ---- coffre intelligent ---- */
+.as-row{display:inline-flex;align-items:center;height:16px;padding:0 6px;margin-left:6px;border-radius:999px;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.32);color:#e6c869;font:800 9.5px Inter;vertical-align:middle;white-space:nowrap}
+.tr-pop{position:fixed;z-index:9999;width:320px;max-height:420px;overflow:auto;background:#101010;border:1px solid #262626;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.6);padding:10px}
+.tr-pop h4{margin:4px 6px 8px;font:800 10.5px Inter;letter-spacing:.14em;text-transform:uppercase;color:#777}
+.tr-pop .tr-u{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px}.tr-pop .tr-u:hover{background:#171717}
+.tr-pop .tr-u .nm{flex:1;min-width:0;font:700 13px Inter;color:#eee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column;line-height:1.25}
+.tr-pop em{font-style:normal;font-weight:800}
+.tr-pop .tr-u i{width:7px;height:7px;border-radius:50%;background:#333;flex:none}.tr-pop .tr-u i.on{background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.15)}
+.tr-pop .tr-u small{font:700 10px Inter;color:#666}
+.tr-pop button{height:28px;padding:0 10px;border-radius:9px;border:1px solid #2a2a2a;background:#161616;color:#ddd;font:800 11px Inter;cursor:pointer}.tr-pop button:hover{background:#1f1f1f}
+.tr-pop button.g{border-color:rgba(61,220,132,.35);color:#7ff0b0}.tr-pop button.y{border-color:rgba(212,175,55,.35);color:#e6c869}.tr-pop button:disabled{opacity:.35;cursor:default}
+.tr-pop .tr-cur{margin:0 6px 10px;padding:9px 10px;border-radius:12px;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.25);font:600 12px Inter;color:#e6c869;display:flex;align-items:center;gap:8px}
+.tr-pop .tr-cur span{flex:1}.tr-pop .tr-hint{margin:10px 6px 2px;font:500 11px/1.45 Inter;color:#666}
+.off-bar{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.25);color:#e6c869;font:600 12px/1.4 Inter}
 .pn-row{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:6px;background:rgba(255,196,107,.14);color:#ffc46b}
 .ow-row{display:inline-flex;align-items:center;height:16px;padding:0 6px;margin-left:6px;border-radius:999px;background:#1d1d1d;color:#8a8a8a;font:800 9.5px Inter;vertical-align:middle;white-space:nowrap}
 .mx-c.pnd{box-shadow:inset 3px 0 0 #ffc46b}
@@ -1002,6 +1015,23 @@ async function needExtras(fans) { const cid = CID, have = new Set([...loadedConv
   XPEND--; if (cid === CID) renderList(); }
 async function loadPins() { const cid = CID; if (!cid) return; try { const r = await api2("/pins"); if (cid !== CID) return; PINS[cid] = r.pins; needExtras(r.pins.map(p => p.fan)); renderList(); paintPinB(); } catch (e) {} }
 function paintPinB() { const b = $("pinB"); if (!b || !CUR) return; const p = pinOf(CUR.fan.id); b.classList.toggle("on", !!p); b.title = p ? `Épinglé${p.by ? " par " + p.by : ""} : touche pour retirer l'épingle` : "Épingler ce fan : il reste en haut de la file pour toute l'équipe"; b.querySelector(".lb").textContent = p ? "Épinglé" : "Épingler"; }
+// managers : transférer un fan (il passe dans l'inbox d'un chatter en shift) ou l'attribuer (à ce chatter, même hors shift)
+async function trPop(c) { const btn = $("trB"); if (!btn || !c) return; const old = document.querySelector(".tr-pop"); if (old) { old.remove(); return; }
+  const P = document.createElement("div"); P.className = "tr-pop"; P.innerHTML = `<h4>Transférer ${esc(c.fan.name)}</h4><div style="padding:8px;color:#666;font:600 12px Inter">Chargement…</div>`;
+  const rc = btn.getBoundingClientRect(); P.style.top = (rc.bottom + 8) + "px"; P.style.left = Math.max(12, Math.min(window.innerWidth - 332, rc.right - 320)) + "px"; document.body.appendChild(P);
+  const close = ev => { if (!P.contains(ev.target) && ev.target !== $("trB")) { P.remove(); document.removeEventListener("click", close); } }; setTimeout(() => document.addEventListener("click", close), 0);
+  let crew = []; try { crew = (await api2("/crew")).crew || []; } catch (e) { P.innerHTML = `<div style="padding:8px;color:#ff8a8a;font:600 12px Inter">${esc(e.message)}</div>`; return; }
+  const p = pinOf(c.fan.id), cur = p && p.kind === "assign" ? p : null, wait = c.last && c.last.fromFan && c.last.at ? since(c.last.at) : "";
+  P.innerHTML = `<h4>Transférer ${esc(c.fan.name)}</h4>${cur ? `<div class="tr-cur"><span>★ Attribué à <em>${esc(cur.by || "?")}</em></span><button data-off="1">Retirer</button></div>` : ""}
+    ${crew.length ? crew.map(u => `<div class="tr-u"><i class="${u.on ? "on" : ""}"></i><span class="nm">${esc(u.name)}<small>${u.trainee ? "formation" : u.on ? "en shift" : "hors shift"}</small></span>
+      <button class="g" data-to="${u.id}" data-k="pin" ${u.on ? "" : "disabled title=\"Pas en shift : attribue-lui plutôt\""}>Transférer</button>${u.trainee ? "" : `<button class="y" data-to="${u.id}" data-k="assign">Attribuer</button>`}</div>`).join("")
+      : `<div style="padding:8px;color:#666;font:600 12px Inter">Aucun chatter sur cette créatrice</div>`}
+    <div class="tr-hint"><em style="color:#7ff0b0">Transférer</em> : le fan passe dans son inbox pendant son shift.<br><em style="color:#e6c869">Attribuer</em> : le fan est à lui, il peut lui écrire même hors shift. Sans réponse 30 min pendant qu'un autre chatter est en shift, le fan repart dans l'inbox partagée.</div>`;
+  P.onclick = async ev => { const b = ev.target.closest("button"); if (!b || b.disabled) return; ev.stopPropagation(); b.disabled = true;
+    try { const r = await api2(`/give/${enc(c.fan.id)}`, { body: b.dataset.off ? { off: 1, conv: c.id } : { to: +b.dataset.to, kind: b.dataset.k, conv: c.id, name: c.fan.name, wait } });
+      PINS[CID] = r.pins; P.remove(); document.removeEventListener("click", close); renderList(); paintPinB();
+      notify(b.dataset.off ? "Attribution retirée" : b.dataset.k === "assign" ? `${c.fan.name} attribué à ${r.to}` : `${c.fan.name} transféré à ${r.to}`, b.dataset.off ? `${c.fan.name} revient dans l'inbox partagée` : b.dataset.k === "assign" ? "Il peut lui écrire même hors shift" : "Il est prévenu tout de suite", "ok");
+    } catch (e) { b.disabled = false; notify("Impossible", e.message, "err"); } }; }
 async function togglePin(c) { if (!c) return; const on = !pinOf(c.fan.id);
   try { const r = await api2(`/pin/${enc(c.fan.id)}`, { body: { on, conv: c.id } }); PINS[CID] = r.pins; if (on) EXTRA[CID + "|" + c.fan.id] = EXTRA[CID + "|" + c.fan.id] || c; renderList(); paintPinB();
     notify(on ? "Fan épinglé" : "Épingle retirée", on ? `${c.fan.name} reste en haut de la file pour toute l'équipe` : c.fan.name, on ? "ok" : "info"); } catch (e) { notify("Impossible", e.message, "err"); } }
@@ -1011,10 +1041,11 @@ async function loadSplit(force) { const cid = CID; if (!cid || (!force && SPLIT 
 const hsh = v => { let h = 7; for (const ch of String(v)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 const splitOn = () => !!SPLIT && SPLIT.cid === CID && SPLIT.users.length >= 2;
 function ownerOf(c) { if (!splitOn()) return null; const U = SPLIT.users, has = id => U.some(u => u.id === id);
-  const p = pinOf(c.fan.id); if (p && has(p.uid)) return p.uid;   // un fan épinglé reste chez celui qui l'a épinglé
+  const p = pinOf(c.fan.id); if (p && p.kind === "assign" && !(p.rel > Date.now())) return p.uid;   // un fan attribué par un manager reste à son chatter
+  if (p && p.kind !== "assign" && has(p.uid)) return p.uid;   // un fan épinglé (ou transféré) reste chez ce chatter pendant son shift
   const st = SPLIT.sticky[c.id]; if (st && has(st)) return st;      // et chez celui qui lui a écrit il y a moins de 3 h
   return U[hsh(c.fan.id || c.id) % U.length].id; }
-const inbName = id => (SPLIT && SPLIT.users.find(u => u.id === id) || {}).name || "?";
+const inbName = id => (SPLIT && SPLIT.users.find(u => u.id === id) || {}).name || ((Object.values(PINS).flat().find(p => p && p.uid === id) || {}).by) || "?";
 // inbox regardée : la sienne si on est en shift sur la créatrice, sinon toutes (on peut choisir)
 const inbView = () => { if (!splitOn()) return "all"; if (ME && ME.stage === "formation") return SPLIT.me; const mine = SPLIT.users.some(u => u.id === SPLIT.me), v = INB && INB.cid === CID ? INB.v : mine ? SPLIT.me : "all";
   return v === "all" || SPLIT.users.some(u => u.id === v) ? v : "all"; };
@@ -1138,7 +1169,9 @@ function syncCur(L) { if (CUR && L) { const c = L.items.find(x => x.id === CUR.i
 function prefix(c) { if (c.last.fromFan) return ""; if (c.last.by) return `<span class="pre" style="--c:${pal(c.last.by)[0]}">${esc(c.last.by)} :</span> `; return `<span class="pre tw">Twizz :</span> `; }
 const hereChip = c => c.here && c.here.length ? `<span class="hr-row" title="${esc(c.here.join(", "))} ${c.here.length > 1 ? "sont" : "est"} sur cette conversation">${SV(IC.eye || IC.chat, 11, 2.4)}${esc(c.here[0])}${c.here.length > 1 ? " +" + (c.here.length - 1) : ""}</span>` : "";
 const pinChip = c => { const p = pinOf(c.fan.id), o = ownerOf(c), other = o && SPLIT && o !== SPLIT.me;
-  return (p ? `<span class="pn-row" title="Épinglé${p.by ? " par " + esc(p.by) : ""}">${SV(IC.pin, 11, 2.4)}</span>` : "") + (other ? `<span class="ow-row" title="Inbox de ${esc(inbName(o))}">${esc(inbName(o))}</span>` : ""); };
+  const as = p && p.kind === "assign" && !(p.rel > Date.now());
+  if (as) return `<span class="as-row" title="Attribué à ${esc(p.by || "?")}${p.giver ? " par " + esc(p.giver) : ""} : lui seul lui répond, même hors shift">★ ${esc(p.uid === SPLIT?.me || p.uid === ME?.id ? "à toi" : p.by || "attribué")}</span>`;
+  return (p ? `<span class="pn-row" title="${p.giver ? "Transféré à " + esc(p.by || "?") + " par " + esc(p.giver) : "Épinglé" + (p.by ? " par " + esc(p.by) : "")}">${SV(IC.pin, 11, 2.4)}</span>` : "") + (other ? `<span class="ow-row" title="Inbox de ${esc(inbName(o))}">${esc(inbName(o))}</span>` : ""); };
 // ligne du fil « Général » (style Halo) : anneau autour des fans en ligne, attente en pastille, non lu en point vert, tags et dépense discrètement
 function rowHtml(c) { const waitMin = c.last.fromFan && c.last.at ? (Date.now() - Date.parse(c.last.at)) / 60e3 : 0, wait = waitMin >= 10, late = waitMin >= 30;
     const prev = c.last.text || (c.last.type === "FILE" ? "📷 Média" : ""), p = pinOf(c.fan.id), o = ownerOf(c), other = o && SPLIT && o !== SPLIT.me;
@@ -1199,7 +1232,8 @@ function renderList() {
   const sec = (id, t, n) => [id, `<div class="mx-gsec" data-conv="${id}">${t}${n != null ? `<b>${n}</b>` : ""}</div>`];
   let rowsH = items.map(c => [c.id, rowHtml(c)]);
   if (!Q && items.length) { const pn = items.filter(c => pinOf(c.fan.id)), rest = items.filter(c => !pinOf(c.fan.id)), rep2 = rest.filter(c => c.last.fromFan || c.unread), oth = rest.filter(c => !(c.last.fromFan || c.unread));
-    rowsH = [].concat(pn.length ? [sec("§pin", "Épinglés")].concat(pn.map(c => [c.id, rowHtml(c)])) : [], rep2.length ? [sec("§rep", "À répondre", rep2.length)].concat(rep2.map(c => [c.id, rowHtml(c)])) : [],
+    const offSh = ST && !ST.founder && !ST.manager && !(ME && ME.stage === "formation") && SPLIT && SPLIT.cid === CID && !SPLIT.users.some(u => u.id === SPLIT.me);
+    rowsH = [].concat(offSh ? [["§off", `<div class="off-bar">Hors shift sur ${esc(crLabel())} : tu vois seulement tes fans attribués ★</div>`]] : [], pn.length ? [sec("§pin", pn.every(c => (pinOf(c.fan.id) || {}).kind === "assign") ? "Attribués ★" : "Épinglés")].concat(pn.map(c => [c.id, rowHtml(c)])) : [], rep2.length ? [sec("§rep", "À répondre", rep2.length)].concat(rep2.map(c => [c.id, rowHtml(c)])) : [],
       oth.length ? [sec("§oth", "Le reste")].concat(oth.map(c => [c.id, rowHtml(c)])) : []); }
   if (!items.length) { cl.innerHTML = `<div class="mx-empty"><div><div class="big">${SV(IC.tag, 26)}</div>${waitTag ? "Recherche des fans avec ce tag…" : "Aucun fan avec ce tag"}</div></div>`; }
   else { if (cl.querySelector(".mx-empty")) cl.innerHTML = ""; paintRows(rowsH, id => byId.get(id) || LISTS[lkey()].items.find(x => x.id === id)); }
@@ -1244,7 +1278,10 @@ function qRowHtml(q, i) {
     <span class="qa"><svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle class="tr" cx="26" cy="26" r="24"/><circle class="vl" cx="26" cy="26" r="24" stroke-dasharray="${(pct * 1.508).toFixed(1)} 160"/></svg>${av(c.fan)}${q.done ? `<span class="dn">${SV(IC.check, 18, 3.2)}</span>` : ""}</span>
     <span class="t"><b>${q.pin ? `<span class="pn-i" title="Épinglé${q.pin.by ? " par " + esc(q.pin.by) : ""}">${SV(IC.pin, 12, 2.6)}</span>` : ""}<span class="nm">${esc(c.fan.name)}</span>${q.owner && inbView() === "all" ? `<span class="ow-row">${q.owner === SPLIT.me ? "toi" : esc(inbName(q.owner))}</span>` : ""}${q.big && !q.done ? ' <span class="badge gd">Gros dépensier</span>' : ""}${q.total != null ? `<em class="${q.big ? "big" : ""}">${E(q.total)}</em>` : ""}</b><span class="rs">${chip}<span class="pv">${esc(prev)}</span></span></span></button>`;
 }
-function paintInb() { const B = $("inb"); if (!B) return; if (!splitOn()) { B.hidden = true; B.innerHTML = ""; return; }
+function paintInb() { const B = $("inb"); if (!B) return;
+  // chatter hors shift sur cette créatrice : il ne voit que ses fans attribués
+  if (ST && !ST.founder && !ST.manager && !(ME && ME.stage === "formation") && SPLIT && SPLIT.cid === CID && !SPLIT.users.some(u => u.id === SPLIT.me)) { B.hidden = false; B.innerHTML = `<span class="lab">Hors shift sur ${esc(crLabel())} : tu vois seulement tes fans attribués ★</span>`; return; }
+  if (!splitOn()) { B.hidden = true; B.innerHTML = ""; return; }
   const v = inbView(), U = SPLIT.users, mine = U.some(u => u.id === SPLIT.me), others = U.filter(u => u.id !== SPLIT.me).map(u => u.name);
   B.hidden = false;
   if (ME && ME.stage === "formation") { B.innerHTML = `<span class="lab">Ton inbox · fans partagés avec ${esc(others.join(", ") || "l'équipe")} : tu ne vois que les tiens</span>`; return; }
@@ -1436,7 +1473,7 @@ function thread(keep, noScroll) {
     T.items.forEach(m => SHOWN.add(m.id)); if (!SHOWN.size) SHOWN.add("_");
   }
   $("th").innerHTML = `${STARS}<div class="aur-bg" aria-hidden="true"><i></i><i></i><i></i></div><div class="mx-hd"><button class="mx-ib mx-bk" id="bk">${SV(IC.back, 16)}</button>${av(CUR.fan, "av" + (CUR.online ? " rg" : ""))}<div style="min-width:0"><b>${esc(CUR.fan.name)}</b><small>${CUR.fan.username ? "@" + esc(CUR.fan.username) : ""}</small></div><span class="htg" id="htg">${headTagsHtml()}</span><span id="hrw">${hereHtml()}</span>
-      <span class="sp"><span class="crew" id="crew">${crewHtml()}</span>${TYPE === "QUEUE" ? `<button class="mx-ib" id="nxB" title="Fan suivant de la file">${SV(IC.down, 14, 2.4)}<span class="lb">Fan suivant</span><span class="kbd">↓</span></button>` : ""}<button class="mx-ib pnb ${pinOf(CUR.fan.id) ? "on" : ""}" id="pinB">${SV(IC.pin, 15, 2.2)}<span class="lb">${pinOf(CUR.fan.id) ? "Épinglé" : "Épingler"}</span></button><button class="mx-ib" id="rd" title="Marque la conversation comme lue sur Twizz">${SV(IC.eye, 15)}<span class="lb">Marquer lu</span></button><button class="mx-ib mx-fb" id="fanB">${SV(IC.user, 15)}<span class="lb">Fiche</span></button></span></div>
+      <span class="sp"><span class="crew" id="crew">${crewHtml()}</span>${TYPE === "QUEUE" ? `<button class="mx-ib" id="nxB" title="Fan suivant de la file">${SV(IC.down, 14, 2.4)}<span class="lb">Fan suivant</span><span class="kbd">↓</span></button>` : ""}${ST.founder || ST.manager ? `<span style="position:relative;display:inline-flex"><button class="mx-ib" id="trB" title="Transférer ce fan dans l'inbox d'un autre chatter, ou le lui attribuer">${SV(IC.userplus, 15, 2.2)}<span class="lb">Transférer</span></button></span>` : ""}<button class="mx-ib pnb ${pinOf(CUR.fan.id) ? "on" : ""}" id="pinB">${SV(IC.pin, 15, 2.2)}<span class="lb">${pinOf(CUR.fan.id) ? "Épinglé" : "Épingler"}</span></button><button class="mx-ib" id="rd" title="Marque la conversation comme lue sur Twizz">${SV(IC.eye, 15)}<span class="lb">Marquer lu</span></button><button class="mx-ib mx-fb" id="fanB">${SV(IC.user, 15)}<span class="lb">Fiche</span></button></span></div>
     <div class="mx-sc" id="sc">${body}</div>
     <div class="mx-cpw"><div id="rnw"></div>${CANSEND() ? `<div class="aur-sug">${[["relance", "Relance douce"], ["question", "Question perso"], ["teaser", "Teaser"]].map(([k, l]) => `<button type="button" data-int="${k}">${SV(SPK1.replace(/<\/?svg[^>]*>/g, ""), 12, 0)}${l}</button>`).join("")}</div>` : `<div class="mx-off">${offMsg()}</div>`}
       <div class="mx-cp"><span class="tools"><button class="md" id="mdB" title="Envoyer un média du coffre" ${CANSEND() ? "" : "disabled"}>${SV(IC.img, 19)}</button><button class="md tl2 ${PANEL === "scripts" ? "act" : ""}" id="scB" title="Scripts (touche /)">${SV(IC.doc, 19)}</button><button class="md tl2 ai ${PANEL === "ai" ? "act" : ""}" id="aiB" title="Assistant IA (⌘J)">${SV(IC.spark, 19, 2)}</button></span><textarea id="tx" rows="1" enterkeyhint="send" placeholder="${CANSEND() ? (innerWidth > 860 ? "Écris ton message… ( / pour les scripts )" : "Écris ton message…") : ST.canSend ? "Envoi coupé" : "Lecture seule"}" ${CANSEND() ? "" : "disabled"}></textarea><button class="go" id="goB" title="Envoyer" ${CANSEND() ? "" : "disabled"}>${SV(IC.send, 19, 2.6)}</button></div>
@@ -1467,6 +1504,7 @@ function thread(keep, noScroll) {
   $("fanB").onclick = () => $("fan").classList.contains("show") ? closeFan() : openFan();
   { const who = document.querySelector(".mx-hd>div"); if (who) who.onclick = () => { if (innerWidth <= 860) openFan(); }; }
   $("pinB").onclick = () => togglePin(CUR); paintPinB();
+  if ($("trB")) $("trB").onclick = e => { e.stopPropagation(); trPop(CUR); };
   // idées de l'IA dans un sens précis (relance, question, teaser) ; « Relancer » sur un PPV pas acheté
   const aiIntent = k => { if (!CUR) return; AIRES[CUR.id] = { loading: true }; openPanel("ai"); askAI(k); };
   document.querySelectorAll(".aur-sug [data-int]").forEach(b => b.onclick = () => aiIntent(b.dataset.int));
@@ -2171,6 +2209,9 @@ function stream() {
     if (d.creator && d.creator !== CID) return;
     clearTimeout(lT); lT = setTimeout(() => loadList(true), 1500); });
   ES.addEventListener("pin", e => { const d = JSON.parse(e.data); if (d.creator === CID) loadPins(); });
+  ES.addEventListener("give", e => { const d = JSON.parse(e.data); if (!ME || d.to !== ME.id) return;
+    notify(d.kind === "assign" ? `★ ${d.name} t'est attribué` : `↪ ${d.name} est dans ton inbox`, d.kind === "assign" ? `${d.by} te le confie : tu peux lui écrire même hors shift` : `${d.by} te l'a transféré : réponds-lui vite`, "ok");
+    if (d.creator === CID) { loadPins(); loadList(true); } });
   ES.onerror = () => { LIVE = false; liveUi(); };
 }
 setInterval(() => { if (document.hidden || !CID) return; if (!LIVE) { loadList(true); if (CUR) loadMsgs(true); } }, 30000);

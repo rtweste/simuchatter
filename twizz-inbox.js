@@ -41,6 +41,9 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
   // conversations ouvertes sur le site : le non lu s'efface pour toute l'équipe jusqu'au prochain message du fan (rien n'est marqué lu chez Twizz)
   db.exec("CREATE TABLE IF NOT EXISTS twizz_seen (creator_id TEXT, conv_id TEXT, last_at INTEGER, user_id INTEGER, at INTEGER, PRIMARY KEY (creator_id, conv_id))");
   db.exec("CREATE TABLE IF NOT EXISTS twizz_pins (creator_id TEXT, fan_id TEXT, conv_id TEXT, user_id INTEGER, at INTEGER, PRIMARY KEY (creator_id, fan_id))");
+  // kind : 'pin' (épinglé, ou transféré par un manager : reste chez ce chatter pendant son shift) ou 'assign' (attribué : à lui, même hors shift)
+  // rel_until : fan attribué sans réponse depuis 30 min pendant qu'un autre chatter est en shift → rendu à l'inbox partagée jusqu'à cette heure
+  for (const c of ["kind TEXT", "by_id INTEGER", "rel_until INTEGER", "fan_name TEXT"]) { try { db.exec("ALTER TABLE twizz_pins ADD COLUMN " + c); } catch (e) {} }
   const RULES = { gp: ["Spender", "#3dff8a", 300, 1], vid: ["Vidéos", "#7db4ff", 50, 1], nv: ["Nouveau", "#5fd3a2", 7, 1], in: ["Inactif", "#ff8a8a", 7, 0] };
   for (const [k, [name, color, thr, on]] of Object.entries(RULES))
     if (!db.prepare("SELECT 1 FROM twizz_tags WHERE rule = ?").get(k)) db.prepare("INSERT INTO twizz_tags (name, color, rule, thr, active, at) VALUES (?,?,?,?,?,?)").run(name, color, k, thr, on, Date.now());
@@ -112,11 +115,11 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     if (req.params.cid && !a.all && !a.cids.has(req.params.cid)) return res.status(403).json({ error: "Cette créatrice ne fait pas partie des tiennes" });
     // shift accompagné : le chatter en formation ne répond qu'aux fans de son inbox, et les autres chatters ne touchent pas aux siens (les managers peuvent tout lire)
     const cv = str(req.params.conv || (req.body && req.body.conversationId) || ""), cr = req.params.cid || (a.sup && a.sup.cid);
-    if (cv && cr && (a.sup || (!a.founder && !a.manager))) { const S = shareOf(cr);
-      if (S.sup.size) { const o = S.owner(cv, fanOfConv(cr, cv));
-        if (a.sup && o != null && o !== req.user.id) return res.status(403).json({ error: "Ce fan est dans l'inbox d'un autre chatter" });
-        if (!a.sup && o != null && S.sup.has(o)) return res.status(403).json({ error: "Ce fan est dans l'inbox du chatter en formation" }); } }
-    req.acc = a; next(); };
+    req.acc = a;
+    if (cv && cr && !a.founder && !a.manager) { const fan = fanOfConv(cr, cv);
+      if (fan && !seeOf(cr, req)(fan, cv)) { const S = shareOf(cr), as = S.assigned(fan), o = S.owner(cv, fan);
+        return res.status(403).json({ error: as != null ? `Ce fan est attribué à ${userName(as)}` : o != null && S.sup.has(o) ? "Ce fan est dans l'inbox du chatter en formation" : !S.ids.has(req.user.id) ? "Hors shift, tu peux seulement écrire à tes fans attribués" : "Ce fan est dans l'inbox d'un autre chatter" }); } }
+    next(); };
   // coffre et scripts : les managers y ont toujours accès (page Scripts), les autres selon leur accès à la messagerie
   const mgrOrInbox = (req, res, next) => req.user.role === "admin" && req.user.rk !== "assistant" && !req.viewAs ? (req.acc = accessOf(req) || { all: true, send: false }, next()) : inbox(req, res, next);
   app.locals.inboxOf = req => { try { return !!accessOf(req); } catch (e) { return false; } };
@@ -286,14 +289,15 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
       if (c) { const h = hereOf(c.id, req.user.id); if (h.length) c.here = h.map(x => x.name); out.push(c); } }
     return { items: out };
   }));
-  const pinsOf = cid => db.prepare("SELECT p.fan_id fan, p.conv_id conv, p.at, p.user_id uid, u.username by FROM twizz_pins p LEFT JOIN users u ON u.id = p.user_id WHERE p.creator_id = ? ORDER BY p.at").all(cid);
-  // épinglés : pendant un shift accompagné, chacun ne voit que ceux de son inbox (les managers voient tout)
-  const pinsFor = (cid, req) => { const a = req.acc || {}, P = pinsOf(cid); if (a.founder || a.manager) return P; const S = shareOf(cid); if (!S.sup.size) return P;
-    return P.filter(p => { const o = S.owner(p.conv, p.fan); return a.sup ? o === req.user.id : !S.sup.has(o); }); };
+  const pinsOf = cid => db.prepare("SELECT p.fan_id fan, p.conv_id conv, p.at, p.user_id uid, u.username by, COALESCE(p.kind, 'pin') kind, p.rel_until rel, p.fan_name name, b.username giver FROM twizz_pins p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN users b ON b.id = p.by_id WHERE p.creator_id = ? ORDER BY p.at").all(cid);
+  // épinglés : chacun ne voit que ceux qu'il a le droit de voir (les managers voient tout)
+  const pinsFor = (cid, req) => { const a = req.acc || {}, P = pinsOf(cid); if (a.founder || a.manager) return P; const see = seeOf(cid, req); return P.filter(p => see(p.fan, p.conv)); };
   app.get("/api/twizz/inbox/:cid/pins", auth, inbox, wrap(async req => ({ pins: pinsFor(creatorOk(req.params.cid), req) })));
   app.post("/api/twizz/inbox/:cid/pin/:fan", auth, inbox, wrap(async req => {
-    const cid = creatorOk(req.params.cid), fan = str(req.params.fan).slice(0, 64);
-    if (req.body?.on) db.prepare("INSERT INTO twizz_pins (creator_id, fan_id, conv_id, user_id, at) VALUES (?,?,?,?,?) ON CONFLICT(creator_id, fan_id) DO UPDATE SET conv_id = excluded.conv_id, user_id = excluded.user_id, at = excluded.at").run(cid, fan, str(req.body.conv).slice(0, 64), req.user.id, Date.now());
+    const cid = creatorOk(req.params.cid), fan = str(req.params.fan).slice(0, 64), a = req.acc || {};
+    const cur = db.prepare("SELECT kind, user_id FROM twizz_pins WHERE creator_id = ? AND fan_id = ?").get(cid, fan);
+    if (cur && cur.kind === "assign" && !a.founder && !a.manager) { const e = new Error("Ce fan est attribué par un manager : lui seul peut changer ça"); e.status = 403; throw e; }
+    if (req.body?.on) db.prepare("INSERT INTO twizz_pins (creator_id, fan_id, conv_id, user_id, at) VALUES (?,?,?,?,?) ON CONFLICT(creator_id, fan_id) DO UPDATE SET conv_id = excluded.conv_id, user_id = excluded.user_id, at = excluded.at, kind = 'pin', by_id = NULL, rel_until = NULL").run(cid, fan, str(req.body.conv).slice(0, 64), req.user.id, Date.now());
     else db.prepare("DELETE FROM twizz_pins WHERE creator_id = ? AND fan_id = ?").run(cid, fan);
     push("pin", { creator: cid, fan }); SHARE.delete(String(cid)); return { pins: pinsFor(cid, req) };
   }));
@@ -393,23 +397,74 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     return U.sort((a, b) => a.id - b.id); }
   const SHARE = new Map();
   function shareOf(cid) { const k = String(cid), hit = SHARE.get(k); if (hit && Date.now() - hit.at < 15e3) return hit;
-    const U = shareUsers(cid), ids = new Set(U.map(u => u.id)), sup = new Set(U.filter(u => u.sup).map(u => u.id)), sticky = {}, pins = {};
-    if (sup.size) { db.prepare("SELECT conv_id, user_id, MAX(at) at FROM twizz_sent WHERE creator_id = ? AND at > ? AND user_id IS NOT NULL GROUP BY conv_id").all(cid, Date.now() - 3 * 3600e3).forEach(r => { if (ids.has(r.user_id)) sticky[r.conv_id] = r.user_id; });
-      try { db.prepare("SELECT fan_id, user_id FROM twizz_pins WHERE creator_id = ?").all(cid).forEach(r => { if (ids.has(r.user_id)) pins[r.fan_id] = r.user_id; }); } catch (e) {} }
-    const S = { at: Date.now(), users: U, sup, name: id => (U.find(u => u.id === id) || {}).name || "",
-      owner: (conv, fan) => { if (!U.length) return null; if (fan && pins[fan] != null) return pins[fan]; if (conv && sticky[conv] != null) return sticky[conv]; return U[hsh(fan || conv) % U.length].id; } };
+    const U = shareUsers(cid), ids = new Set(U.map(u => u.id)), sup = new Set(U.filter(u => u.sup).map(u => u.id)), sticky = {}, pins = {}, t = Date.now();
+    db.prepare("SELECT conv_id, user_id, MAX(at) at FROM twizz_sent WHERE creator_id = ? AND at > ? AND user_id IS NOT NULL GROUP BY conv_id").all(cid, t - 3 * 3600e3).forEach(r => { if (ids.has(r.user_id)) sticky[r.conv_id] = r.user_id; });
+    try { db.prepare("SELECT fan_id, conv_id, user_id, COALESCE(kind, 'pin') kind, rel_until, at, fan_name FROM twizz_pins WHERE creator_id = ?").all(cid).forEach(r => { pins[r.fan_id] = r; }); } catch (e) {}
+    // fan attribué (et pas rendu à l'inbox partagée) : à son chatter, en shift ou pas
+    const assigned = fan => { const p = fan && pins[fan]; return p && p.kind === "assign" && !(p.rel_until > Date.now()) ? p.user_id : null; };
+    const S = { at: t, users: U, ids, sup, pins, assigned, name: id => (U.find(u => u.id === id) || {}).name || "",
+      owner: (conv, fan) => { const as = assigned(fan); if (as != null) return as;
+        const p = fan && pins[fan]; if (p && p.kind !== "assign" && ids.has(p.user_id)) return p.user_id;
+        if (!U.length) return null; if (conv && sticky[conv] != null) return sticky[conv]; return U[hsh(fan || conv) % U.length].id; } };
     SHARE.set(k, S); return S; }
+  // ce qu'un compte a le droit de voir et d'ouvrir sur une créatrice :
+  // managers et fondateur : tout ; chatter en formation : son inbox ; chatter : ses fans attribués toujours, et pendant son shift
+  // les autres fans de l'inbox partagée, sauf ceux attribués à quelqu'un d'autre ou dans l'inbox d'un chatter en formation
+  function seeOf(cid, req) { const a = req.acc || {}, me = req.user.id; if (a.founder || a.manager) return () => true;
+    const S = shareOf(cid);
+    if (a.sup) return (fan, conv) => S.owner(conv, fan) === me;
+    const on = S.ids.has(me);
+    return (fan, conv) => { const as = S.assigned(fan); if (as != null) return as === me; if (!on) return false; const o = S.owner(conv, fan); return !(o != null && S.sup.has(o)); }; }
   const fanOfConv = (cid, conv) => (db.prepare("SELECT fan_id FROM twizz_conv_snap WHERE creator_id = ? AND conv_id = ?").get(cid, conv) || {}).fan_id || null;
   app.locals.supOwner = (cid, conv, fan) => { const S = shareOf(cid); if (!S.sup.size) return null; const o = S.owner(conv, fan); return S.sup.has(o) ? o : null; };
+  // l'IA de secours laisse les fans attribués (tant qu'ils ne sont pas rendus) et ceux des chatters en formation
+  app.locals.fanTaken = (cid, conv, fan) => { const S = shareOf(cid); if (S.assigned(fan) != null) return true; if (!S.sup.size) return false; return S.sup.has(S.owner(conv, fan)); };
   const triBase = (cid, req) => { try { if (!app.locals.triInbox) return null; if (req.query.vue === "chatters" && mgrView(req)) return app.locals.triInbox(cid, { ...req.user, rk: "chatter" }); return app.locals.triInbox(cid, req.user); } catch (e) { return null; } };
   // shifts accompagnés : le chatter en formation a sa propre inbox, avec sa part des fans (même partage que les chatters en shift sur la créatrice) ;
   // les autres chatters ne voient pas ses fans pendant le shift ; les managers voient tout, ses fans marqués
-  const triOf = (cid, req) => { const a = req.acc || {}, S = shareOf(cid);
-    if (a.sup) return (f, cv) => S.owner(cv, f) === req.user.id;
-    const base = triBase(cid, req);
-    if (S.sup.size && !a.founder && !a.manager) return (f, cv) => !S.sup.has(S.owner(cv, f)) && (!base || base(f));
-    return base; };
-  const supMark = (cid, items) => { const S = shareOf(cid); if (S.sup.size) items.forEach(c => { const o = S.owner(c.id, c.fan && c.fan.id); if (S.sup.has(o)) { c.sup = true; c.supBy = S.name(o); } }); return items; };
+  const triOf = (cid, req) => { const a = req.acc || {};
+    if (a.sup) return null;
+    return triBase(cid, req); };
+  const supMark = (cid, items) => { const S = shareOf(cid); items.forEach(c => { const f = c.fan && c.fan.id, as = S.assigned(f); if (as != null) { c.assigned = userName(as); return; }
+    if (!S.sup.size) return; const o = S.owner(c.id, f); if (S.sup.has(o)) { c.sup = true; c.supBy = S.name(o); } }); return items; };
+  // fans attribués à ce chatter qui ne sont pas dans les pages lues : repris de la dernière version vue par le site
+  function fillMine(cid, req, items) { const S = shareOf(cid), me = req.user.id, have = new Set(items.map(c => c.fan && c.fan.id));
+    Object.values(S.pins).forEach(p => { if (S.assigned(p.fan_id) !== me || have.has(p.fan_id)) return;
+      const sn = snapOf(cid, p.fan_id); items.push(sn && sn.fan ? { ...sn, id: sn.id || p.conv_id } : { id: p.conv_id, fan: { id: p.fan_id, name: p.fan_name || "Fan" }, last: { id: "", text: "", type: "", at: null, fromFan: false }, unread: 0, type: "GENERAL", since: null, online: false, subscribed: null, tags: [] }); });
+    return items; }
+  // fan attribué qui attend depuis 30 min sans réponse de son chatter, pendant qu'un autre chatter est en shift : rendu à l'inbox partagée pour 3 h
+  function releaseCheck(cid, items) { const S = shareOf(cid), t = Date.now(); let n = 0;
+    items.forEach(c => { const f = c.fan && c.fan.id, as = S.assigned(f); if (as == null || !c.last || !c.last.fromFan) return;
+      const p = S.pins[f], from = Math.max(Date.parse(c.last.at) || 0, (p && p.at) || 0); if (!from || t - from < 30 * 60e3) return;
+      if (!S.users.some(u => u.id !== as)) return;
+      db.prepare("UPDATE twizz_pins SET rel_until = ? WHERE creator_id = ? AND fan_id = ?").run(t + 3 * 3600e3, cid, f); n++;
+      const who = userName(as), name = (c.fan && c.fan.name) || "Un fan", url = "/messagerie?" + new URLSearchParams({ cr: cid, conv: c.id, fan: f, name });
+      try { const mg = db.prepare("SELECT id FROM users WHERE active = 1 AND deleted_at IS NULL AND role = 'admin' AND COALESCE(grade, '') <> 'assistant'").all().map(r => r.id);
+        if (notify) { notify.pushMany(mg, null, { title: `⏱ ${name} rendu à l'inbox partagée`, body: `Attribué à ${who}, sans réponse depuis 30 min : les chatters en shift le prennent`, url, tag: "rel-" + f });
+          notify.push(as, null, { title: `⏱ ${name} est reparti dans l'inbox partagée`, body: "Il attendait depuis 30 min : un chatter en shift le prend. Il te revient dans 3 h.", url: "/messagerie", tag: "rel-" + f }); } } catch (e) {} });
+    if (n) { SHARE.delete(String(cid)); push("pin", { creator: cid }); } }
+  // managers : transférer un fan dans l'inbox d'un chatter (pendant son shift) ou le lui attribuer (même hors shift)
+  const mgrOnly = req => { const a = req.acc || {}; if (!a.founder && !a.manager) { const e = new Error("Réservé aux managers"); e.status = 403; throw e; } };
+  function crewOf(cid) { const S = shareOf(cid), on = new Set(S.users.map(u => u.id)), out = [];
+    db.prepare("SELECT id, username, stage FROM users WHERE active = 1 AND deleted_at IS NULL AND role <> 'admin' ORDER BY username COLLATE NOCASE").all().forEach(u => {
+      if (u.stage === "formation" && !on.has(u.id)) return;
+      if (on.has(u.id) || scopeOf(u.id).has(cid)) out.push({ id: u.id, name: u.username, on: on.has(u.id), trainee: u.stage === "formation" }); });
+    return out.sort((a, b) => b.on - a.on); }
+  app.get("/api/twizz/inbox/:cid/crew", auth, inbox, wrap(async req => { mgrOnly(req); return { crew: crewOf(creatorOk(req.params.cid)) }; }));
+  app.post("/api/twizz/inbox/:cid/give/:fan", auth, inbox, wrap(async req => { mgrOnly(req);
+    const cid = creatorOk(req.params.cid), fan = str(req.params.fan).slice(0, 64), b = req.body || {}, conv = str(b.conv).slice(0, 64), name = str(b.name).slice(0, 80) || "Un fan";
+    if (b.off) { db.prepare("DELETE FROM twizz_pins WHERE creator_id = ? AND fan_id = ?").run(cid, fan); SHARE.delete(String(cid)); push("pin", { creator: cid, fan }); return { pins: pinsOf(cid) }; }
+    const kind = b.kind === "assign" ? "assign" : "pin", to = crewOf(cid).find(u => u.id === +b.to);
+    if (!to) throw bad("Ce chatter ne travaille pas sur cette créatrice");
+    if (kind === "pin" && !to.on) throw bad(`${to.name} n'est pas en shift : attribue-lui le fan pour qu'il puisse lui répondre hors shift`);
+    db.prepare("INSERT INTO twizz_pins (creator_id, fan_id, conv_id, user_id, at, kind, by_id, rel_until, fan_name) VALUES (?,?,?,?,?,?,?,NULL,?) ON CONFLICT(creator_id, fan_id) DO UPDATE SET conv_id = excluded.conv_id, user_id = excluded.user_id, at = excluded.at, kind = excluded.kind, by_id = excluded.by_id, rel_until = NULL, fan_name = excluded.fan_name")
+      .run(cid, fan, conv, to.id, Date.now(), kind, req.user.id, name);
+    SHARE.delete(String(cid)); push("pin", { creator: cid, fan }); push("give", { to: to.id, creator: cid, fan, conv, name, kind, by: req.user.username });
+    const wait = b.wait ? ` : il attend depuis ${b.wait}` : "", url = "/messagerie?" + new URLSearchParams({ cr: cid, conv, fan, name });
+    try { if (notify) notify.push(to.id, null, { title: kind === "assign" ? `⭐ ${name} t'est attribué` : `↪ ${name} est dans ton inbox`, body: kind === "assign" ? `${req.user.username} te le confie : tu peux lui écrire même hors shift` : `${req.user.username} te l'a transféré${wait}`, url, tag: "give-" + fan, urgent: kind === "pin" }); } catch (e) {}
+    return { pins: pinsOf(cid), to: to.name };
+  }));
+  const userName = id => (db.prepare("SELECT username FROM users WHERE id = ?").get(id) || {}).username || "un chatter";
   const triAvail = (cid, req) => { try { return mgrView(req) && !!app.locals.triInbox && !!app.locals.triInbox(cid, { ...req.user, rk: "chatter" }); } catch (e) { return false; } };
   // auteur du dernier message, faits du fan, aperçus, qui est dessus : pour toute liste de conversations
   function decorate(cid, items, req) {
@@ -435,12 +490,15 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
       const waiting = A => A.filter(c => conv(c, cid).last.fromFan).length;
       while (outPage < 6 && (!d || !d.totalPages || d.totalPages > outPage) && L.length && waiting(L) >= Math.max(2, Math.ceil(L.length / 3))) {
         outPage++; await new Promise(r => setTimeout(r, 350)); const jj = await GD(P(outPage), 45e3); d = jj && jj.data; L = arr(jj); raw.push(...L); } }
-    let items = decorate(cid, applySeen(cid, found || raw.map(c => conv(c, cid))), req), hidden = 0; const tri = !q && (type === "GENERAL" || (req.acc && req.acc.sup)) ? triOf(cid, req) : null;
+    let items = decorate(cid, applySeen(cid, found || raw.map(c => conv(c, cid))), req), hidden = 0; const all = items.slice(); const tri = !q && (type === "GENERAL" || (req.acc && req.acc.sup)) ? triOf(cid, req) : null;
     if (tri) { const n0 = items.length; items = items.filter(c => !c.fan.id || tri(c.fan.id, c.id)); hidden = n0 - items.length;
       // la liste visible est courte : les pages suivantes sont lues tout de suite (3 de plus au maximum, gardées 45 s)
       for (let k = 0; k < 3 && items.length < 10 && raw.length && (!d || !d.totalPages || d.totalPages > outPage); k++) { outPage++; await new Promise(r => setTimeout(r, 350)); const jj = await GD(P(outPage), 45e3); d = jj && jj.data; const L = arr(jj); if (!L.length) break;
         const more = decorate(cid, applySeen(cid, L.map(c => conv(c, cid))), req), vis = more.filter(c => !c.fan.id || tri(c.fan.id, c.id)); hidden += more.length - vis.length; raw = L; items.push(...vis.filter(x => !items.some(y => y.id === x.id))); } }
-    if (req.acc && req.acc.sup && q) { const S = shareOf(cid); items = items.filter(c => S.owner(c.id, c.fan && c.fan.id) === req.user.id); }   // recherche : seulement ses fans
+    try { releaseCheck(cid, all); } catch (e) { console.error("attribution", e.message); }
+    // chatters : seulement ce qu'ils ont le droit de voir ; leurs fans attribués sont ajoutés même s'ils ne sont pas sur les premières pages
+    if (req.acc && !req.acc.founder && !req.acc.manager) { const see = seeOf(cid, req); items = items.filter(c => !c.fan.id || see(c.fan.id, c.id));
+      if (!q && page === 1 && type === "GENERAL") items = fillMine(cid, req, items); }
     if (req.acc && (req.acc.manager || req.acc.founder)) supMark(cid, items);
     return { tri: tri && !(req.acc && req.acc.sup) ? { hidden } : undefined, triAvail: req.acc && req.acc.sup ? false : triAvail(cid, req), items, page: outPage, more: !!(d && (d.totalPages ? outPage < d.totalPages : raw.length >= 10)), aiStopped, sample: req.query.debug ? arr(j)[0] : undefined };
   }));
