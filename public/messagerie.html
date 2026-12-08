@@ -987,6 +987,7 @@
       <div class="mx-cr" id="crs"></div>
       <div class="mx-tg"><span class="mx-live" id="live" title="Les nouveaux messages arrivent tout seuls"><i></i><span>CONNEXION…</span></span>
         <button class="tgi on" id="swBlur" title="Flouter les photos et vidéos (survole une image pour la voir)" aria-label="Flouter les médias"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></svg></button>
+        <button class="tgi" id="coTopB" hidden title="Afficher un message à l'écran d'un chatter en shift" aria-label="Message à un chatter"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg></button>
         <button class="tgi" id="aiB" hidden title="IA de secours" aria-label="IA de secours"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4.5V8"/><circle cx="12" cy="3.5" r="1"/><path d="M9 14h.01M15 14h.01"/></svg></button>
         <button class="tgi" id="teamB" hidden title="Qui a accès à la messagerie" aria-label="Accès de l'équipe"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18.5 19c-.3-1.9-1.2-3.2-2.5-3.9"/></svg></button></div></div></div>
     <div class="ai-bar" id="aiBar" hidden></div>
@@ -1050,7 +1051,7 @@ function paintPinB() { const b = $("pinB"); if (!b || !CUR) return; const p = pi
 // ---------- messages du manager à l'écran d'un chatter ----------
 const hm = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 let COACH_OPEN = null;
-async function coachPop(c) { const btn = $("coB"); if (!btn) return; const old = document.querySelector(".co-pop"); if (old) { old.remove(); COACH_OPEN = null; return; }
+async function coachPop(c, anchor) { const btn = anchor || $("coB"); if (!btn) return; const old = document.querySelector(".co-pop"); if (old) { old.remove(); COACH_OPEN = null; return; }
   const P = document.createElement("div"); P.className = "tr-pop co-pop"; P.innerHTML = `<h4>Message à l'écran</h4><div style="padding:8px;color:#666;font:600 12px Inter">Chargement…</div>`;
   const rc = btn.getBoundingClientRect(); P.style.top = (rc.bottom + 8) + "px"; P.style.left = Math.max(12, Math.min(window.innerWidth - 352, rc.right - 340)) + "px"; P.style.width = "340px"; document.body.appendChild(P);
   const close = ev => { if (!P.contains(ev.target) && ev.target !== btn && !btn.contains(ev.target)) { P.remove(); COACH_OPEN = null; document.removeEventListener("click", close); } }; setTimeout(() => document.addEventListener("click", close), 0);
@@ -1581,7 +1582,7 @@ function thread(keep, noScroll) {
   { const who = document.querySelector(".mx-hd>div"); if (who) who.onclick = () => { if (innerWidth <= 860) openFan(); }; }
   $("pinB").onclick = () => togglePin(CUR); paintPinB();
   if ($("trB")) $("trB").onclick = e => { e.stopPropagation(); trPop(CUR); };
-  if ($("coB")) $("coB").onclick = e => { e.stopPropagation(); coachPop(CUR); };
+  if ($("coB")) $("coB").onclick = e => { e.stopPropagation(); coachPop(CUR, $("coB")); };
   // idées de l'IA dans un sens précis (relance, question, teaser) ; « Relancer » sur un PPV pas acheté
   const aiIntent = k => { if (!CUR) return; AIRES[CUR.id] = { loading: true }; openPanel("ai"); askAI(k); };
   document.querySelectorAll(".aur-sug [data-int]").forEach(b => b.onclick = () => aiIntent(b.dataset.int));
@@ -2300,6 +2301,8 @@ document.addEventListener("keydown", e => { if (e.key !== "ArrowDown" || e.metaK
 
 (async () => {
   const me = await api("/api/me"); ME = me; renderShell("messagerie", me); setTimeout(coachLoad, 1500);
+  // managers : écrire à n'importe quel chatter en shift, sans passer par une conversation
+  if (["founder", "manager"].includes(me.rk)) { const b = $("coTopB"); if (b) { b.hidden = false; b.onclick = e => { e.stopPropagation(); coachPop(null, b); }; } }
   const sb = $("sidebar"); if (sb && !sb.classList.contains("mini")) { sb.classList.add("mini"); document.documentElement.classList.add("sb-mini"); }
   // chatter en formation : la messagerie s'ouvre seulement pendant ses shifts accompagnés
   if (me.stage === "formation" && !me.inbox) { let nx = null; try { nx = (await api("/api/parcours/shifts")).find(x => x.end_at > Date.now()); } catch (e) {}
