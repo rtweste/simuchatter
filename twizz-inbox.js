@@ -131,16 +131,21 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
   const mgr = (req, res, next) => req.user.role === "admin" && req.user.rk !== "assistant" && !req.viewAs ? next() : res.status(403).json({ error: "Réservé aux managers" });
   // petit cache mémoire : une conversation déjà ouverte se réaffiche tout de suite (vidé par le temps réel et les envois)
   const CACHE = new Map();
+  // une même lecture demandée par plusieurs personnes en même temps ne part qu'une fois chez Twizz (10 pages ouvertes sur la même créatrice = 1 appel, pas 10)
+  const FLY = new Map();
+  const once = (path, run) => { const f = FLY.get(path); if (f) return f.p; const p = run().finally(() => { if ((FLY.get(path) || {}).p === p) FLY.delete(path); }); FLY.set(path, { p, at: Date.now() }); return p; };
   const G = (path, ttl = 0) => { const c = ttl && CACHE.get(path); if (c && Date.now() - c.at < ttl) return Promise.resolve(c.data);
-    return call("GET", path, null, true).then(d => { if (ttl) CACHE.set(path, { at: Date.now(), data: d }); if (CACHE.size > 400) CACHE.delete(CACHE.keys().next().value); return d; }); };
+    return once(path, () => call("GET", path, null, true).then(d => { if (ttl) CACHE.set(path, { at: Date.now(), data: d }); if (CACHE.size > 400) CACHE.delete(CACHE.keys().next().value); return d; })); };
   // pages profondes du fil (cache à part : un envoi ne les fait pas relire, la page 1 fraîche passe devant)
   const DEEP = new Map();
   const GD = (path, ttl) => { const c = DEEP.get(path); if (c && Date.now() - c.at < ttl) return Promise.resolve(c.data);
-    return call("GET", path, null, true).then(d => { DEEP.set(path, { at: Date.now(), data: d }); if (DEEP.size > 100) DEEP.delete(DEEP.keys().next().value); return d; }); };
+    return once("deep:" + path, () => call("GET", path, null, true).then(d => { DEEP.set(path, { at: Date.now(), data: d }); if (DEEP.size > 100) DEEP.delete(DEEP.keys().next().value); return d; })); };
   // même chose, sans se presser (pages anciennes lues en tâche de fond, comme quelqu'un qui fait défiler)
   const GS = (path, ttl = 0) => { const c = ttl && CACHE.get(path); if (c && Date.now() - c.at < ttl) return Promise.resolve(c.data);
     return call("GET", path, null, false).then(d => { if (ttl) CACHE.set(path, { at: Date.now(), data: d }); if (CACHE.size > 400) CACHE.delete(CACHE.keys().next().value); return d; }); };
-  const drop = (...needles) => { for (const k of [...CACHE.keys()]) if (!needles.length || needles.some(n => n && k.includes(n))) CACHE.delete(k); };
+  const drop = (...needles) => { for (const k of [...CACHE.keys()]) if (!needles.length || needles.some(n => n && k.includes(n))) CACHE.delete(k);
+    // une lecture partie depuis plus de 400 ms peut dater d'avant le changement : la suivante repart chez Twizz
+    for (const [k, f] of FLY) if (Date.now() - f.at > 400 && (!needles.length || needles.some(n => n && k.includes(n)))) FLY.delete(k); };
   const enc = encodeURIComponent;
   const arr = j => { const d = j && (j.data !== undefined ? j.data : j); if (Array.isArray(d)) return d; if (d && Array.isArray(d.data)) return d.data;
     for (const k of ["conversations", "items", "results", "albums", "files", "list"]) if (d && Array.isArray(d[k])) return d[k]; return []; };

@@ -52,14 +52,16 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   let busyFast = 0; const waitFast = [];
   // suivi de la file (diagnostic fondateur) : durées des derniers appels, attente
   const QS = { calls: [], maxWait: 0 };
-  async function fastRun(fn) { const t0 = Date.now();
-    while (busyFast >= 3) { let wake; const ok = await new Promise(r => { wake = () => r(true); waitFast.push(wake); setTimeout(() => r(false), Math.max(0, 30e3 - (Date.now() - t0))); });
+  // 5 places ; un envoi (POST…) passe devant les lectures qui attendent : un message ne reste pas coincé derrière des rechargements de listes
+  const FAST = 5;
+  async function fastRun(fn, prio, tag) { const t0 = Date.now();
+    while (busyFast >= FAST) { let wake; const ok = await new Promise(r => { wake = () => r(true); if (prio) waitFast.unshift(wake); else waitFast.push(wake); setTimeout(() => r(false), Math.max(0, 30e3 - (Date.now() - t0))); });
       if (!ok) { const i = waitFast.indexOf(wake); if (i >= 0) waitFast.splice(i, 1); throw fail("Twizz répond lentement en ce moment : réessaie dans quelques secondes"); } }
     busyFast++; const t1 = Date.now(); QS.maxWait = Math.max(QS.maxWait, t1 - t0);
     // un appel bloqué libère sa place au bout de 45 s (sinon 3 appels coincés bloquent toute la messagerie)
-    let tk; try { return await Promise.race([fn(), new Promise((_, no) => { tk = setTimeout(() => no(fail("Twizz ne répond pas (délai dépassé)")), 45e3); })]); } finally { clearTimeout(tk); busyFast--; QS.calls.push({ at: t1, wait: t1 - t0, ms: Date.now() - t1 }); if (QS.calls.length > 60) QS.calls.shift(); const n = waitFast.shift(); if (n) n(); } }
-  function queued(fn, fast) {
-    if (fast) return fastRun(fn);
+    let tk; try { return await Promise.race([fn(), new Promise((_, no) => { tk = setTimeout(() => no(fail("Twizz ne répond pas (délai dépassé)")), 45e3); })]); } finally { clearTimeout(tk); busyFast--; QS.calls.push({ at: t1, wait: t1 - t0, ms: Date.now() - t1, what: tag || "" }); if (QS.calls.length > 200) QS.calls.shift(); const n = waitFast.shift(); if (n) n(); } }
+  function queued(fn, fast, prio, tag) {
+    if (fast) return fastRun(fn, prio, tag);
     const p = chain.then(async () => { const w = lastAt + (fast ? 350 + Math.random() * 450 : 1500 + Math.random() * 1200) - now(); if (w > 0) await sleep(w); try { return await fn(); } finally { lastAt = now(); } });
     chain = p.catch(() => {}); return p;
   }
@@ -69,7 +71,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     list.forEach(c => { const kv = c.split(";")[0], i = kv.indexOf("="); if (i < 1) return; const k = kv.slice(0, i).trim(), v = kv.slice(i + 1).trim();
       if (!v || /max-age=0|expires=thu, 01 jan 1970/i.test(c)) delete sess.cookies[k]; else sess.cookies[k] = v; });
   }
-  async function raw(method, path, body) {
+  async function raw(method, path, body, maxMs) {
     const headers = { Accept: "application/json, text/plain, */*", "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8", "User-Agent": UA,
       Origin: "https://business.twizz.com", Referer: "https://business.twizz.com/" };
     if (sess.deviceId) headers["X-Device-Id"] = sess.deviceId;
@@ -77,7 +79,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     if (sess.bearer && sess.cookies.token) headers.Authorization = "Bearer " + sess.cookies.token;
     const form = typeof FormData !== "undefined" && body instanceof FormData;
     if (body && !form) headers["Content-Type"] = "application/json";
-    let r; try { r = await fetch(BASE + path, { method, headers, body: body ? (form ? body : JSON.stringify(body)) : undefined, signal: AbortSignal.timeout(form ? 60000 : 25000) }); }
+    let r; try { r = await fetch(BASE + path, { method, headers, body: body ? (form ? body : JSON.stringify(body)) : undefined, signal: AbortSignal.timeout(form ? 60000 : maxMs || 25000) }); }
     catch (e) { throw fail("Twizz ne répond pas (" + (e.name === "TimeoutError" ? "délai dépassé" : e.message) + ")"); }
     absorb(r);
     const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch (e) {}
@@ -126,7 +128,9 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   // la synchro des ventes ne fait que des GET ; les envois passent par call() depuis la messagerie (fondateur)
   const get = (path, fast) => call("GET", path, null, fast);
   function call(method, path, body, fast) {
-    return queued(async () => {
+    // lecture de la messagerie : 12 s au plus (une lecture bloquée ne garde pas sa place 25 s) ; les envois gardent 25 s
+    const ms = fast && method === "GET" ? 12000 : 0, rawT = (m, p, b) => raw(m, p, b, ms);
+    return queued(async () => { const raw = rawT;
       const pause = () => sleep(600 + Math.random() * 900);   // comme un navigateur : pas deux appels collés
       if (!sess.cookies.token) { await reauth(true); if (!fast) await pause(); }
       let r = await raw(method, path, body);
@@ -141,7 +145,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
       if (r.status >= 400 || !r.json) { const v = r.json && r.json.validation, why = v && typeof v === "object" ? Object.values(v).map(x => x && x.message).filter(Boolean).join(" ; ").slice(0, 240) : "";
         throw fail(`Twizz a répondu une erreur (code ${r.status})${r.json && r.json.message ? " : " + r.json.message : ""}${why ? " (" + why + ")" : ""}`); }
       return r.json;
-    }, fast);
+    }, fast, method !== "GET", method + " " + String(path).split("?")[0].replace(/[0-9a-f]{24}/g, ":id").slice(0, 60));
   }
 
   /* ---------- créatrices ---------- */
@@ -364,7 +368,8 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     if (r.status >= 400) return res.status(400).json({ error: r.json && r.json.message === "security-code-resend-too-early" ? "Attends encore un peu avant de redemander un code" : "Twizz n'a pas renvoyé le code" + (r.json && r.json.message ? " : " + r.json.message : "") });
     CH.exp = Date.now() + (+d.codeExpiresIn || 600) * 1e3; S.set("twizz_challenge", CH); res.json({ ok: true });
   });
-  app.get("/api/admin/twizz/queue", auth, admin, founder, (req, res) => res.json({ busyFast, waiting: waitFast.length, maxWait: QS.maxWait, last: QS.calls.slice(-25), slowLastAt: lastAt }));
+  app.get("/api/admin/twizz/queue", auth, admin, founder, (req, res) => { const L = QS.calls, slow = {}; L.filter(c => c.ms > 5000).forEach(c => { slow[c.what] = (slow[c.what] || 0) + 1; }); const by = {}; L.forEach(c => { by[c.what] = (by[c.what] || 0) + 1; });
+    res.json({ busyFast, places: FAST, waiting: waitFast.length, maxWait: QS.maxWait, slow, by, last: L.slice(-25), slowLastAt: lastAt }); });
   app.post("/api/admin/twizz/test", auth, admin, founder, async (req, res) => {
     loginUntil = 0;   // essai manuel : on ne garde pas la pause automatique (le code en attente et la limite de Twizz restent respectés)
     try {
