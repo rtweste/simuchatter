@@ -33,6 +33,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     set(k, v) { db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(k, JSON.stringify(v)); }
   };
   const TYPES = { privatemedia: "Média privé", mediapush: "Média push", collection: "Collection", monthly_subscription: "Abonnement" };
+  const LABELS = { stream: "Ticket de live", "stream tip": "Don en live", tip: "Pourboire" };   // noms affichés des autres types Twizz
   // deux interrupteurs indépendants : ventes automatiques (commissions) et compta automatique (CA des créatrices)
   const cfg = () => ({ on: !!S.get("twizz_on", false), since: S.get("twizz_since", null), types: S.get("twizz_types", ["privatemedia"]),
     compta: !!S.get("twizz_compta_on", false), comptaSince: S.get("twizz_compta_since", null) });
@@ -196,7 +197,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   function makeSale(t, userId) {
     const amount = r2(t.net / keep());   // le prix payé par le fan (3,76 € net Twizz → 5 €), comme une déclaration de chatter
     const info = db.prepare(`INSERT INTO sales (user_id, model_id, amount, declared_amount, sold_at, note, status, reviewed_at, created_at, source, twizz_id)
-      VALUES (?,?,?,?,?,?, 'validated', ?, ?, 'twizz', ?)`).run(userId, t.model_id, amount, amount, t.at, `Twizz · ${TYPES[t.type] || t.type} · ${String(r2(t.net).toFixed(2)).replace(".", ",")} € net`, now(), now(), t.id);
+      VALUES (?,?,?,?,?,?, 'validated', ?, ?, 'twizz', ?)`).run(userId, t.model_id, amount, amount, t.at, `Twizz · ${TYPES[t.type] || LABELS[t.type] || t.type} · ${String(r2(t.net).toFixed(2)).replace(".", ",")} € net`, now(), now(), t.id);
     db.prepare("UPDATE twizz_tx SET state = 'imported', sale_id = ?, user_id = ? WHERE id = ?").run(info.lastInsertRowid, userId, t.id);
     return info.lastInsertRowid;
   }

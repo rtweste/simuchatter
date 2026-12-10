@@ -311,7 +311,8 @@ module.exports = function mount(app, db, auth, admin, validatedByPeriod) {
   const twSince = () => twSet("twizz_on") === true ? twSet("twizz_since") : null;
   const comptaSince = () => twSet("twizz_compta_on") === true ? twSet("twizz_compta_since") : null;
   const autoMonth = mkey => { const t = comptaSince(); return !!t && parisDate(t).slice(0, 7) <= String(mkey).slice(0, 7); };
-  const TWMAP = t => /subscri|abonn/i.test(t) ? "abo" : /live/i.test(t) ? "live" : /collection/i.test(t) ? "coll" : /push/i.test(t) ? "push" : /privatemedia|private_media/i.test(t) ? "ppv" : "autres";
+  // Twizz appelle les lives « stream » (ticket de live) et « stream tip » (don en live)
+  const TWMAP = t => /subscri|abonn/i.test(t) ? "abo" : /live|stream/i.test(t) ? "live" : /collection/i.test(t) ? "coll" : /push/i.test(t) ? "push" : /privatemedia|private_media/i.test(t) ? "ppv" : "autres";
   const rr2 = x => Math.round(x * 100) / 100;
   function twizzSrc(from, to) {   // dates « AAAA-MM-JJ » (heure de Paris), incluses
     const out = {}, since = twSince(); let rows = [];
