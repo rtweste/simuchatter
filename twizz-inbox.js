@@ -122,6 +122,8 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     next(); };
   // coffre et scripts : les managers y ont toujours accès (page Scripts), les autres selon leur accès à la messagerie
   const mgrOrInbox = (req, res, next) => req.user.role === "admin" && req.user.rk !== "assistant" && !req.viewAs ? (req.acc = accessOf(req) || { all: true, send: false }, next()) : inbox(req, res, next);
+  // shift accompagné arrêté par un manager : la messagerie du chatter en formation se referme tout de suite et ses fans sont redistribués
+  app.locals.supStopped = (uid, cid) => { try { if (cid) SHARE.delete(String(cid)); else SHARE.clear(); push("sup-stop", { to: uid }); } catch (e) {} };
   app.locals.inboxOf = req => { try { return !!accessOf(req); } catch (e) { return false; } };
   // qui est sur quelle conversation (en mémoire, signalé par la page toutes les 20 s) : évite que deux personnes répondent au même fan
   const HERE = new Map();

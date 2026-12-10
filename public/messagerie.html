@@ -2287,6 +2287,7 @@ function stream() {
     if (d.creator && d.creator !== CID) return;
     clearTimeout(lT); lT = setTimeout(() => loadList(true), 1500); });
   ES.addEventListener("pin", e => { const d = JSON.parse(e.data); if (d.creator === CID) loadPins(); });
+  ES.addEventListener("sup-stop", e => { const d = JSON.parse(e.data); if (ME && d.to === ME.id) location.reload(); });   // shift accompagné arrêté par le manager : la messagerie se referme
   ES.addEventListener("coach", e => { const d = JSON.parse(e.data); if (ME && d.to === ME.id) coachLoad(); });
   ES.addEventListener("coach-seen", e => { if (COACH_OPEN) COACH_OPEN(); });
   ES.addEventListener("give", e => { const d = JSON.parse(e.data); if (!ME || d.to !== ME.id) return;

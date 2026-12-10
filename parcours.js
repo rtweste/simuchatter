@@ -231,7 +231,16 @@ module.exports = function mount(app, db, auth, admin, { gest: G, notify, inbox, 
     if (notify) notify.push(u.id, "info", { title: "🎓 Shift accompagné planifié", body: `${m.name} · ${when}`, url: "/ma-formation", tag: "sup-" + id }).catch(() => {});
     res.json({ ok: true, id }); });
   app.delete("/api/admin/formation/sup/:id", auth, admin, mgr, (req, res) => { const s = db.prepare("SELECT * FROM sup_shifts WHERE id = ?").get(+req.params.id); if (!s) return res.status(404).json({ error: "Introuvable" });
-    db.prepare("UPDATE sup_shifts SET cancelled_at = ? WHERE id = ?").run(now(), s.id);
+    const t = now();
+    // shift déjà commencé : on l'arrête tout de suite. S'il a écrit à des fans, le shift reste dans son historique (raccourci à maintenant) ;
+    // s'il n'a rien fait, il est annulé et ne compte pas.
+    if (!s.cancelled_at && s.start_at <= t && s.end_at > t) { const xc = cidOf(s);
+      const wrote = xc ? (db.prepare("SELECT COUNT(DISTINCT conv_id) n FROM twizz_sent WHERE creator_id = ? AND user_id = ? AND at >= ? AND at < ?").get(xc, s.user_id, s.start_at, t) || {}).n || 0 : 0;
+      if (wrote) db.prepare("UPDATE sup_shifts SET end_at = ? WHERE id = ?").run(t, s.id); else db.prepare("UPDATE sup_shifts SET cancelled_at = ? WHERE id = ?").run(t, s.id);
+      try { if (app.locals.supStopped) app.locals.supStopped(s.user_id, xc); } catch (e) {}
+      if (notify) notify.push(s.user_id, "info", { title: "Shift accompagné arrêté", body: `${req.user.username} a arrêté ton shift. Ta messagerie est refermée.`, url: "/ma-formation", tag: "sup-" + s.id }).catch(() => {});
+      return res.json({ ok: true, stopped: true, kept: !!wrote, fans: wrote }); }
+    db.prepare("UPDATE sup_shifts SET cancelled_at = ? WHERE id = ?").run(t, s.id);
     if (notify && s.start_at > now()) notify.push(s.user_id, "info", { title: "Shift accompagné annulé", body: `${dLong(s.start_at)} · ${hm(s.start_at)}`, url: "/ma-formation", tag: "sup-" + s.id }).catch(() => {});
     res.json({ ok: true }); });
   app.put("/api/admin/formation/sup/:id/notes", auth, admin, mgr, (req, res) => { const s = db.prepare("SELECT * FROM sup_shifts WHERE id = ?").get(+req.params.id); if (!s) return res.status(404).json({ error: "Introuvable" });
