@@ -347,6 +347,7 @@ Tu écris comme un vrai mec sur une messagerie : 1 ou 2 messages courts, frança
       "Maxime, 30 ans, suit Léa depuis 5 semaines. Il a acheté 2 petits médias (10 € et 15 €).",
       "Note du chatter d'hier : « Vidéo douche 2 min · 25 € · vue, non débloquée · shift du soir. »",
       "Il t'écrit aujourd'hui. Applique la méthode de la vidéo : à toi de choisir quoi proposer, à quel prix, et quand.",
+      "Attention : « ajuster le prix », ce n'est pas remettre la vidéo d'hier moins chère. C'est proposer un AUTRE contenu, à un prix plus bas, au bon moment.",
       "Le bouton « Envoyer un média » te laisse choisir le média et son prix. Remplis sa fiche à droite pour le chatter suivant."],
     start: [{ who: "fan", text: "coucou toi 😊 bien dormi ?" }],
     fanRules: `Tu es Maxime, 30 ans, infirmier de nuit, tu vis à Bordeaux. Tu suis Léa depuis 5 semaines et tu lui as acheté 2 petits médias (10 € et 15 €). Hier, on t'a proposé une vidéo à 25 € : tu ne l'as pas prise, c'était trop cher pour toi en fin de mois. Tu n'en parles pas le premier.
