@@ -362,9 +362,11 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
   }
   // pastille de la créatrice : nombre de conversations non lues (toutes, pas seulement la 1re page)
   app.get("/api/twizz/inbox/:cid/unread", auth, inbox, wrap(async req => { const cid = creatorOk(req.params.cid);
-    return { count: applySeen(cid, await unreadConvs(cid)).filter(c => c.unread > 0).length }; }));
+    const see = req.acc && !req.acc.founder && !req.acc.manager ? seeOf(cid, req) : null;
+    return { count: applySeen(cid, await unreadConvs(cid)).filter(c => c.unread > 0 && (!see || !c.fan || !c.fan.id || see(c.fan.id, c.id))).length }; }));
   app.get("/api/twizz/inbox/:cid/unread-list", auth, inbox, wrap(async req => { const cid = creatorOk(req.params.cid);
     let items = decorate(cid, applySeen(cid, await unreadConvs(cid, req.query.fresh === "1")), req); const tri = triOf(cid, req); if (tri) items = items.filter(c => !c.fan.id || tri(c.fan.id));
+    if (req.acc && !req.acc.founder && !req.acc.manager) { const see = seeOf(cid, req); items = items.filter(c => !c.fan.id || see(c.fan.id, c.id)); }
     return { items }; }));
   // tri des fans : pour savoir si un fan a déjà payé (médias, médias push, collections), le site demande à Twizz ce qu'il a dépensé. Un fan à la fois, 1,5 s entre deux demandes, une seule fois par fan et par heure
   const SPQ = [], SPSEEN = new Map(); let spBusy = false;
@@ -422,7 +424,8 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     const S = shareOf(cid);
     if (a.sup) return (fan, conv) => S.owner(conv, fan) === me;
     const on = S.ids.has(me);
-    return (fan, conv) => { const as = S.assigned(fan); if (as != null) return as === me; if (!on) return false; const o = S.owner(conv, fan); return !(o != null && S.sup.has(o)); }; }
+    // en shift : seulement SA part de l'inbox (plus les fans qui lui sont attribués) ; la part des autres chatters n'est visible que des managers
+    return (fan, conv) => { const as = S.assigned(fan); if (as != null) return as === me; if (!on) return false; const o = S.owner(conv, fan); return o == null || o === me; }; }
   const fanOfConv = (cid, conv) => (db.prepare("SELECT fan_id FROM twizz_conv_snap WHERE creator_id = ? AND conv_id = ?").get(cid, conv) || {}).fan_id || null;
   app.locals.supOwner = (cid, conv, fan) => { const S = shareOf(cid); if (!S.sup.size) return null; const o = S.owner(conv, fan); return S.sup.has(o) ? o : null; };
   // l'IA de secours laisse les fans attribués (tant qu'ils ne sont pas rendus) et ceux des chatters en formation

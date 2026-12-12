@@ -1124,7 +1124,7 @@ function ownerOf(c) { if (!splitOn()) return null; const U = SPLIT.users, has = 
   return U[hsh(c.fan.id || c.id) % U.length].id; }
 const inbName = id => (SPLIT && SPLIT.users.find(u => u.id === id) || {}).name || ((Object.values(PINS).flat().find(p => p && p.uid === id) || {}).by) || "?";
 // inbox regardée : la sienne si on est en shift sur la créatrice, sinon toutes (on peut choisir)
-const inbView = () => { if (!splitOn()) return "all"; if (ME && ME.stage === "formation") return SPLIT.me; const mine = SPLIT.users.some(u => u.id === SPLIT.me), v = INB && INB.cid === CID ? INB.v : mine ? SPLIT.me : "all";
+const inbView = () => { if (!splitOn()) return "all"; if (ST && !ST.founder && !ST.manager && SPLIT.users.some(u => u.id === SPLIT.me)) return SPLIT.me; const mine = SPLIT.users.some(u => u.id === SPLIT.me), v = INB && INB.cid === CID ? INB.v : mine ? SPLIT.me : "all";
   return v === "all" || SPLIT.users.some(u => u.id === v) ? v : "all"; };
 const lkey = (t = TYPE) => `${CID}|${t}|${t === "QUEUE" ? "" : Q}|${VUE}`;
 const vq = () => VUE ? "&vue=" + VUE : "";
@@ -1361,7 +1361,7 @@ function paintInb() { const B = $("inb"); if (!B) return;
   if (!splitOn()) { B.hidden = true; B.innerHTML = ""; return; }
   const v = inbView(), U = SPLIT.users, mine = U.some(u => u.id === SPLIT.me), others = U.filter(u => u.id !== SPLIT.me).map(u => u.name);
   B.hidden = false;
-  if (ME && ME.stage === "formation") { B.innerHTML = `<span class="lab">Ton inbox · fans partagés avec ${esc(others.join(", ") || "l'équipe")} : tu ne vois que les tiens</span>`; return; }
+  if (ST && !ST.founder && !ST.manager && mine) { B.innerHTML = `<span class="lab">Ton inbox · fans partagés avec ${esc(others.join(", ") || "l'équipe")} : tu ne vois que les tiens</span>`; return; }
   B.innerHTML = `<span class="lab">${mine ? `Inbox partagée avec ${esc(others.join(", "))} · moitié des fans chacun` : `${U.length} chatters en shift · fans partagés moitié-moitié`}</span><div class="sg">${mine ? `<button data-inb="${SPLIT.me}" class="${v === SPLIT.me ? "on" : ""}">Mon inbox</button>` : ""}${U.filter(u => u.id !== SPLIT.me).map(u => `<button data-inb="${u.id}" class="${v === u.id ? "on" : ""}">${esc(u.name)}</button>`).join("")}<button data-inb="all" class="${v === "all" ? "on" : ""}">Toutes</button></div>`;
   B.querySelectorAll("[data-inb]").forEach(b => b.onclick = () => { INB = { cid: CID, v: b.dataset.inb === "all" ? "all" : +b.dataset.inb }; renderQueue(); }); }
 function renderQueue() {
