@@ -340,9 +340,11 @@ Tu écris comme un vrai mec sur une messagerie : 1 ou 2 messages courts, frança
     title: "Après un refus : ajuster le prix",
     fan: "Maxime", creator: "Léa", status: "En ligne", envie0: 45,
     script: [
-      { label: "La vidéo d'hier", desc: "la vidéo de 2 minutes refusée hier à 25 € : Léa sous la douche.", suggest: 25, floor: 25 },
+      // le bouton d'envoi suit cet ordre : les contenus moins chers d'abord, la vidéo refusée en dernier
+      // (avant, « Envoyer n°1 » était la vidéo refusée : impossible d'envoyer les photos sans la renvoyer d'abord)
       { label: "Photos coquines", desc: "4 photos de Léa en nuisette sur son lit, plus légères que la vidéo.", suggest: 10, floor: 10 },
-      { label: "Photos en lingerie", desc: "3 photos de Léa en lingerie noire devant son miroir.", suggest: 5, floor: 5 }],
+      { label: "Photos en lingerie", desc: "3 photos de Léa en lingerie noire devant son miroir.", suggest: 5, floor: 5 },
+      { label: "La vidéo d'hier (refusée)", desc: "la vidéo de 2 minutes refusée hier à 25 € : Léa sous la douche.", suggest: 25, floor: 25 }],
     brief: [
       "Maxime, 30 ans, suit Léa depuis 5 semaines. Il a acheté 2 petits médias (10 € et 15 €).",
       "Note du chatter d'hier : « Vidéo douche 2 min · 25 € · vue, non débloquée · shift du soir. »",
