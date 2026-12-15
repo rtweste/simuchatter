@@ -487,6 +487,27 @@ app.get("/api/admin/users", auth, admin, (req, res) => {
     FROM users u LEFT JOIN sims s ON s.user_id = u.id AND s.status = 'done'
     WHERE u.deleted_at IS NULL GROUP BY u.id ORDER BY u.role, u.username`).all());
 });
+// comptes supprimés automatiquement (désactivés > 24 h) : le fondateur peut les retrouver et les restaurer
+const founderOnly = (req, res, next) => ((req.realUser || req.user).rk === "founder" ? next() : res.status(403).json({ error: "Réservé au fondateur" }));
+function deletedList() {
+  const rows = db.prepare("SELECT id, username, role, stage, stage_at, created_at, deleted_at FROM users WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 300").all();
+  const log = db.prepare("SELECT text, sub FROM activity WHERE text LIKE 'Compte de **%** supprimé automatiquement' ORDER BY at DESC").all();
+  return rows.map(u => { const l = log.find(x => (x.sub || "").includes("« " + u.username + " »")); const m = l && /\*\*(.+?)\*\*/.exec(l.text); return { ...u, was: m ? m[1] : null }; });
+}
+app.get("/api/admin/users/deleted", auth, admin, founderOnly, (req, res) => res.json(deletedList()));
+app.post("/api/admin/users/:id/restore", auth, admin, founderOnly, (req, res) => {
+  const id = parseInt(req.params.id, 10), u = deletedList().find(x => x.id === id);
+  if (!u) return res.status(404).json({ error: "Compte supprimé introuvable" });
+  const username = String(req.body?.username || u.was || "").trim(), password = String(req.body?.password || "");
+  if (!/^[\w.\-]{3,30}$/.test(username)) return res.status(400).json({ error: "Identifiant : 3 à 30 caractères (lettres, chiffres, . _ -)" });
+  if (password.length < 8) return res.status(400).json({ error: "Mot de passe : 8 caractères minimum" });
+  if (db.prepare("SELECT 1 FROM users WHERE username = ? AND id <> ?").get(username, id)) return res.status(400).json({ error: "Cet identifiant est déjà pris" });
+  const formation = req.body?.formation !== false && u.role === "chatter" && (u.stage === "formation" || u.stage == null);
+  db.prepare("UPDATE users SET username = ?, pass_hash = ?, active = 1, deleted_at = NULL, deactivated_at = NULL" + (formation ? ", stage = 'formation', stage_at = COALESCE(stage_at, ?)" : "") + " WHERE id = ?")
+    .run(...(formation ? [username, bcrypt.hashSync(password, 10), Date.now(), id] : [username, bcrypt.hashSync(password, 10), id]));
+  try { GEST && GEST.log(req.user.id, "a", `Compte de **${username}** restauré`, formation ? "Remis en formation, progression gardée" : "Compte réactivé"); } catch (e) {}
+  res.json({ ok: true, id, username, formation });
+});
 app.post("/api/admin/users", auth, admin, (req, res) => {
   const username = String(req.body?.username || "").trim();
   const password = String(req.body?.password || "");
