@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agence — StellADS</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="stylesheet" href="/style.css">
+<style>
+.main-area.agm{padding:0!important}
+.ag{position:relative;min-height:100dvh;padding:28px 30px 60px;box-sizing:border-box;background:radial-gradient(900px circle at 85% -10%,rgba(255,255,255,.07),transparent 60%),radial-gradient(700px circle at 20% 110%,rgba(255,255,255,.05),transparent 60%),#0a0a0a;overflow:hidden}
+.ag .glow{position:absolute;border-radius:50%;filter:blur(40px);pointer-events:none;animation:drift 22s ease-in-out infinite}
+@keyframes drift{50%{transform:translate(70px,50px) scale(1.15)}}
+.ag>*:not(.glow){position:relative;z-index:1}
+.up{animation:up .8s cubic-bezier(.16,1,.3,1) both}@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.cap{font:500 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#8f8f8f}
+.hd{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px}
+.hd h1{margin:0;font:800 30px Inter;letter-spacing:-.03em}
+.sub{margin-top:8px;display:flex;align-items:center;gap:9px;font-size:14px;color:#8f8f8f}.sub i{width:8px;height:8px;border-radius:50%;background:#5fd3a2;animation:bl 2.4s ease-in-out infinite}@keyframes bl{50%{opacity:.35}}
+.mo{display:flex;align-items:center;gap:4px;padding:5px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(0,0,0,.35)}
+.mo button{width:44px;height:44px;border-radius:12px;background:transparent;color:#bdbdbd;font-size:18px}.mo button:hover{background:rgba(255,255,255,.06)}.mo span{min-width:150px;text-align:center;font-weight:700}
+.pn{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.018));-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.08);border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 60px rgba(0,0,0,.4);padding:22px;min-width:0;box-sizing:border-box}
+.pn::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:radial-gradient(320px circle at var(--mx,-500px) var(--my,-500px),rgba(255,255,255,.5),transparent 60%) fixed;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.hero{background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b4b4b4 100%);color:#0a0a0a;border-color:#f5f5f5;box-shadow:0 24px 70px rgba(255,255,255,.16)}.hero .cap{color:#3a3a3a}
+.big{margin-top:16px;font:900 42px Inter;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mid{margin-top:14px;font:800 28px Inter;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{margin-top:6px;font-size:13px;color:#8f8f8f}.hero .note{color:#3a3a3a}
+.row4{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.cols{margin-top:18px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.tb{width:100%;border-collapse:separate;border-spacing:0;margin-top:10px}
+.tb th{font:500 11px "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#8f8f8f;text-align:right;padding:0 12px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.tb td{padding:16px 12px;border-bottom:1px solid rgba(255,255,255,.06);text-align:right;font-variant-numeric:tabular-nums}
+.tb tbody tr:last-child td{border-bottom:0}.tb td:first-child{font-weight:800;letter-spacing:.03em}
+.ev{font-size:12px;font-weight:700}.ev.up2{color:#5fd3a2}.ev.dn{color:#ff8a8c}
+.chart{position:relative;height:220px;margin-top:16px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.xl{margin-top:10px;display:flex;justify-content:space-between;font:500 11px "JetBrains Mono",monospace;color:#8f8f8f}
+.pct{margin-top:14px;display:flex;align-items:center;gap:10px}.pct input{width:90px;height:44px;border-radius:12px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);color:#f5f5f5;font:800 16px Inter;text-align:center}
+.btn{height:44px;padding:0 16px;border-radius:12px;background:linear-gradient(180deg,#fff,#dcdcdc);color:#0a0a0a;font-weight:800}
+.soon{margin-top:14px;padding:14px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.55;color:#bdbdbd}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:#bdbdbd}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:14px;height:3px;border-radius:2px}
+@media (prefers-reduced-motion:reduce){.up,.ag .glow,.sub i{animation:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar" id="sidebar"></aside>
+<main class="main-area agm">
+<div class="ag" id="ag">
+  <div class="glow" style="left:38%;top:120px;width:620px;height:620px;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 65%)"></div>
+  <div class="glow" style="right:-160px;bottom:60px;width:520px;height:520px;background:radial-gradient(circle,rgba(255,255,255,.09),transparent 65%);animation-delay:-9s"></div>
+  <div class="hd up"><div><h1>Agence</h1><div class="sub"><i></i><span>Chatting confié à l'agence · chiffres lus sur Twizz</span></div></div>
+    <div class="mo"><button id="pv" aria-label="Mois précédent">‹</button><span id="ml">…</span><button id="nx" aria-label="Mois suivant">›</button></div></div>
+  <div id="g"></div>
+</div>
+</main>
+</div>
+<script src="/common.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+let MK = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).slice(0, 7), D = null, ME = null;
+const fr = n => Number(n || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+const ev = (a, b) => { if (!b) return a ? '<span class="ev up2">nouveau</span>' : ""; const d = (a - b) / b * 100; return `<span class="ev ${d >= 0 ? "up2" : "dn"}">${d >= 0 ? "+" : ""}${d.toFixed(0)} %</span>`; };
+const COLS = ["#f5f5f5", "#a8a8a8", "#6f6f6f", "#d4d4d4", "#4a4a4a", "#bdbdbd"];
+function chart() {
+  const days = [...Array(30)].map((_, i) => new Date(Date.now() - (29 - i) * 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }));
+  const ms = D.models.filter(m => D.daily[m.id]); if (!ms.length) return '<div class="soon">Pas encore de vente de chatting sur les 30 derniers jours.</div>';
+  const tot = days.map(d => ms.reduce((t, m) => t + ((D.daily[m.id] || {})[d] || 0), 0)), mx = Math.max(10, ...tot) * 1.12;
+  const X = i => i / 29 * 100, Y = v => 100 - v / mx * 100;
+  const path = arr => arr.map((v, i) => (i ? "L" : "M") + X(i).toFixed(2) + " " + Y(v).toFixed(2)).join(" ");
+  const lines = ms.map((m, k) => `<path d="${path(days.map(d => (D.daily[m.id] || {})[d] || 0))}" fill="none" stroke="${COLS[(k + 1) % COLS.length]}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity=".7"></path>`).join("");
+  return `<div class="chart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <path d="M0 25H100M0 50H100M0 75H100" stroke="#232323" stroke-dasharray="4 5" vector-effect="non-scaling-stroke" fill="none"></path>
+    <path d="${path(tot)} L100 100 L0 100 Z" fill="url(#ar)"></path>${lines}<path d="${path(tot)}" fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" style="filter:drop-shadow(0 0 8px rgba(255,255,255,.5))"></path></svg></div>
+    <div class="xl"><span>${days[0].slice(8)}/${days[0].slice(5, 7)}</span><span>${days[15].slice(8)}/${days[15].slice(5, 7)}</span><span>aujourd'hui</span></div>
+    <div class="lg"><span><i style="background:#fff"></i>Total</span>${ms.map((m, k) => `<span><i style="background:${COLS[(k + 1) % COLS.length]}"></i>${esc(m.name)}</span>`).join("")}</div>`;
+}
+function paint() {
+  $("ml").textContent = D.month.label.replace(/^./, c => c.toUpperCase());
+  const ms = D.models.filter(m => m.chatNet > 0 || m.net > 0).sort((a, b) => b.chatNet - a.chatNet), pv = id => (D.prev.models.find(x => x.id === id) || {}).chatNet || 0;
+  const fd = ME && ME.rk === "founder";
+  $("g").innerHTML = `<div class="row4 up" style="animation-delay:.08s">
+      <div class="pn hero"><div class="cap">Leur commission</div><div class="big">${fr(D.commission)}</div><div class="note">${String(D.pct).replace(".", ",")} % du chatting net · à comparer à leur facture</div></div>
+      <div class="pn"><div class="cap">Chatting net du mois</div><div class="mid">${fr(D.chat)}</div><div class="note">${ev(D.chat, D.prev.chat)} par rapport au mois d'avant</div></div>
+      <div class="pn"><div class="cap">Ventes de médias</div><div class="mid">${D.models.reduce((t, m) => t + (m.chatCount || 0), 0)}</div><div class="note">ventes de chatting validées</div></div>
+      <div class="pn"><div class="cap">Mois d'avant</div><div class="mid">${fr(D.prev.commission)}</div><div class="note">de commission sur ${fr(D.prev.chat)}</div></div></div>
+    <div class="cols up" style="animation-delay:.16s">
+      <section class="pn" style="flex:999 1 520px"><div class="cap">Chatting net par jour · 30 derniers jours</div>${chart()}</section>
+      <section class="pn" style="flex:1 1 300px"><div class="cap">Bulletin de l'IA</div><div class="soon">Chaque jour, l'IA relira un échantillon des conversations de l'agence et donnera une note par modèle : rapidité, ton, vente, relances, respect des règles. Il arrive à la prochaine étape.</div>
+        ${fd ? `<div class="cap" style="margin-top:22px">Taux de commission</div><div class="pct"><input id="pi" type="number" min="0" max="60" step="0.5" value="${D.pct}" aria-label="Commission en pourcentage"><span>%</span><button class="btn" id="ps">Enregistrer</button></div>` : ""}</section></div>
+    <section class="pn up" style="margin-top:18px;animation-delay:.24s"><div class="cap">Par modèle</div><div style="overflow-x:auto"><table class="tb" style="min-width:620px"><thead><tr><th scope="col">Modèle</th><th scope="col">Chatting net</th><th scope="col">Ventes</th><th scope="col">Évolution</th><th scope="col">Commission</th></tr></thead><tbody>
+      ${ms.length ? ms.map(m => `<tr><td>${esc(m.name)}</td><td>${fr(m.chatNet)}</td><td>${m.chatCount || 0}</td><td>${ev(m.chatNet, pv(m.id))}</td><td style="font-weight:800">${fr(m.commission)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:left;color:#8f8f8f">Aucune vente ce mois-ci.</td></tr>`}
+    </tbody></table></div></section>`;
+  if ($("ps")) $("ps").onclick = async () => { try { await api("/api/admin/agence/pct", { method: "PUT", body: { pct: +$("pi").value } }); notify("Commission enregistrée", $("pi").value + " %", "ok"); load(); } catch (e) { notify("Impossible", e.message, "err"); } };
+}
+async function load() { D = await api("/api/admin/agence?month=" + MK); paint(); }
+const shift = d => { const [y, m] = MK.split("-").map(Number), t = new Date(Date.UTC(y, m - 1 + d, 1)); MK = t.toISOString().slice(0, 7); load(); };
+$("pv").onclick = () => shift(-1); $("nx").onclick = () => shift(1);
+addEventListener("mousemove", e => { const r = document.documentElement.style; r.setProperty("--mx", e.clientX + "px"); r.setProperty("--my", e.clientY + "px"); }, { passive: true });
+(async () => {
+  ME = await api("/api/me"); renderShell("agence", ME);
+  if (ME.role !== "admin") { $("g").innerHTML = '<div class="soon">Réservé aux managers.</div>'; return; }
+  try { await load(); } catch (e) { $("g").innerHTML = `<div class="soon">${esc(e.message)}</div>`; }
+})();
+})();
+</script>
+</body>
+</html>

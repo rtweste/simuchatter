@@ -602,6 +602,7 @@ CAND_CTX.referrals = require("./referrals")(app, db, auth, admin, { compta: COMP
 const ALERTS = require("./alerts")(app, db, auth, admin, { planning: PLAN, gest: GEST, voice: VOICE });
 require("./roles")(app, db, auth, admin, { compta: COMPTA, planning: PLAN, gest: GEST, perms: PERM, alerts: ALERTS, PERSONAS });   // rôles, équipes des Team Leaders, réglages du Fondateur
 require("./purge")(app, db, auth, admin, { gest: GEST });
+require("./agence")(app, db, auth, admin, { compta: COMPTA, log: (...a) => GEST.log(...a) });
 const NOTIFY = require("./notify")(app, db, auth, admin, { bcrypt, PROD, gest: GEST, planning: PLAN });
 require("./backups")(app, db, auth, admin, { dbPath: DB_PATH, notify: NOTIFY, gest: GEST });   // sauvegardes de nuit + téléchargement fondateur
 const TWIZZ = require("./twizz")(app, db, auth, admin, { gest: GEST });   // CRM Twizz : ventes automatiques (lecture seule)

@@ -50,6 +50,7 @@ async function loadM(m) {
   root.classList.toggle("locked", !!c.locked);
   $("pLab").textContent = cap(c.period.label);
   renderHero(); renderProj(); renderAlerts(); renderMonthPay(); renderCreators(); renderChecksM(); renderSettings();
+  if (window.PARTAGE) PARTAGE.load(MONTH);
 }
 const trendHtml = (a, b) => { if (!b) return ""; const p = Math.round((a - b) / b * 100); return `<span class="c-trend ${p >= 0 ? "up" : "dn"}">${p >= 0 ? "▲" : "▼"} ${Math.abs(p)} %</span>`; };
 function srcBar(el, s, legacyNet) {

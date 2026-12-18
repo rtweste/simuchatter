@@ -98,6 +98,8 @@ const MODULES = [
     desc: "Dépense tes Stella's : cosmétiques, avantages et bonus de paie." },
   { id: "equipe", label: "Mon équipe", short: "Équipe", href: "/equipe", icon: "users", section: "Team Leader", roles: ["chatter"], only: ["tl"],
     desc: "Ton équipe en direct : ventes, shifts, pauses, formation, alertes et coaching." },
+  { id: "agence", label: "Agence", href: "/agence", icon: "gauge", section: "Manager", roles: ["admin"], only: ["founder"],
+    desc: "Le suivi de l'agence de chatting : bulletin de l'IA, conversations à revoir et commission." },
   { id: "compta", label: "Compta", href: "/compta", icon: "euro", section: "Manager", roles: ["admin"],
     desc: "Revenus par période de 15 jours, part des créatrices, commissions des chatters." },
   { id: "studio", label: "Studio", href: "/studio", icon: "film", section: "Manager", roles: ["admin"], hide: ["assistant"],
@@ -138,23 +140,27 @@ const MGR_GROUPS = {
 };
 const MGR_MENU = [[null, "home"], ["Au quotidien", "planning", "g-ventes", "g-msg", "studio"], ["Équipe", "admin", "g-crea", "g-form", "g-motiv"],
   ["Communication", "chat"], ["Réglages", "g-reg", "profil", "parametres"]];
+// fondateur : menu épuré depuis que le chatting est confié à une agence (les autres pages restent accessibles par leur adresse)
+const FOUNDER_GROUPS = { "g-mod": { label: "Modèles", icon: "spark", tabs: [["creatrices", "Fiches"], ["admin#crea", "Gestion des modèles"]] } };
+const FOUNDER_MENU = [[null, "home", "g-msg", "agence", "compta", "g-mod", "publications"], ["Réglages", "g-reg", "profil", "parametres"]];
 const MGR_HASH = ["crea", "reg", "stel"];   // onglets de Gestion rangés ailleurs dans le menu
 const mgrKey = active => active === "admin" && MGR_HASH.includes(location.hash.slice(1)) ? "admin#" + location.hash.slice(1) : active;
 function mgrMods(me, base) {
   const has = id => base.find(m => m.id === id), rk = RKOF(me), placed = new Set(), out = [];
   const hrefOf = k => { const [id, h] = k.split("#"); return (has(id) || {}).href + (h ? "#" + h : ""); };
   const tabOk = k => { const [id, h] = k.split("#"); return !!has(id) && !(rk === "assistant" && ["reg", "stel"].includes(h)); };
-  MGR_MENU.forEach(([sec, ...ids]) => ids.forEach(id => {
-    const g = MGR_GROUPS[id];
+  const FD = rk === "founder";
+  (FD ? FOUNDER_MENU : MGR_MENU).forEach(([sec, ...ids]) => ids.forEach(id => {
+    const g = (FD && FOUNDER_GROUPS[id]) || MGR_GROUPS[id];
     if (!g) { const m = has(id); if (!m) return; placed.add(id);
-      out.push({ ...m, section: sec || undefined, ...(id === "admin" ? { label: "Équipe", short: "Équipe", icon: "team" } : {}) }); return; }
+      out.push({ ...m, section: sec || undefined, ...(id === "admin" ? { label: "Équipe", short: "Équipe", icon: "team" } : {}), ...(FD && id === "publications" ? { label: "Contenu", short: "Contenu" } : {}) }); return; }
     const tabs = g.tabs.filter(([k]) => tabOk(k)).map(([k, l]) => [k, l, hrefOf(k)]); if (!tabs.length) return;
     tabs.forEach(([k]) => placed.add(k.split("#")[0]));
     // un seul onglet visible (Assistante : la Compta sans les Ventes) : l'entrée prend le nom de la page
     const one = tabs.length === 1 && !tabs[0][0].includes("#") ? has(tabs[0][0]) : null;
     out.push({ id, label: one ? one.label : g.label, short: one ? one.short || one.label : g.short, icon: one ? one.icon : g.icon, section: sec, href: tabs[0][2], keys: tabs.map(t => t[0]), tabs, nodock: g.nodock ? ["admin"] : [] });
   }));
-  base.filter(m => !placed.has(m.id)).forEach(m => out.push(m));   // une page qui n'est pas encore rangée reste accessible
+  if (!FD) base.filter(m => !placed.has(m.id)).forEach(m => out.push(m));   // une page qui n'est pas encore rangée reste accessible
   return out;
 }
 // onglets du groupe en haut de la page (Ventes · Compta, Conversations · Scripts · Tags…)
