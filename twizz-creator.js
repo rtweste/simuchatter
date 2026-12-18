@@ -343,6 +343,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
       const c = okC(req.params.cid), type = str(req.headers["content-type"]).split(";")[0], name = decodeURIComponent(str(req.headers["x-file-name"] || "media")).replace(/[\\/]/g, "_").slice(0, 120);
       const kind = /^image\//.test(type) ? "image" : /^video\//.test(type) ? "video" : null; if (!kind) return res.status(400).json({ error: "Envoie une photo ou une vidéo" });
       const max = (kind === "video" ? 500 : 40) * 1024 * 1024, len = parseInt(req.headers["content-length"] || "0", 10); if (len > max) return res.status(400).json({ error: kind === "video" ? "Vidéo trop lourde (500 Mo au plus)" : "Photo trop lourde (40 Mo au plus)" });
+      try { const st = fs.statfsSync(FEED_DIR); if (st.bavail * st.bsize < (len || 0) + 50 * 1024 * 1024) return res.status(507).json({ error: "Disque du site plein : libère de la place dans Réglages (sauvegardes) avant d'envoyer" }); } catch (e) {}
       const ext = (path.extname(name) || (kind === "video" ? ".mp4" : ".jpg")).toLowerCase().replace(/[^.a-z0-9]/g, "").slice(0, 6), fn = crypto.randomUUID() + ext, fp = path.join(FEED_DIR, fn), out = fs.createWriteStream(fp); let n = 0, aborted = false;
       req.on("data", ch => { n += ch.length; if (n > max && !aborted) { aborted = true; req.unpipe(out); out.destroy(); } });
       req.pipe(out);
@@ -353,6 +354,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
         res.json({ ok: true, id }); });
       const bad = msg => { try { fs.unlinkSync(fp); } catch (e) {} if (!res.headersSent) res.status(400).json({ error: msg }); };
       out.on("close", () => { if (aborted) bad("Fichier trop lourd"); });
+      out.on("error", e => { aborted = true; req.unpipe(out); req.resume(); bad(/ENOSPC/.test(e.code || e.message) ? "Disque du site plein : le fichier n'a pas pu être enregistré" : "Écriture du fichier impossible : " + e.message); });
       req.on("aborted", () => bad("Envoi interrompu"));
     } catch (e) { res.status(400).json({ error: e.message }); }
   });
@@ -390,6 +392,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
       out.on("finish", () => { if (aborted) return; db.prepare("UPDATE twizz_pres SET status = 'queued', size = ? WHERE id = ?").run(n, id); res.json({ ok: true, id }); });
       const bad = msg => { try { fs.unlinkSync(fp); } catch (e) {} db.prepare("DELETE FROM twizz_pres WHERE id = ?").run(id); if (!res.headersSent) res.status(400).json({ error: msg }); };
       out.on("close", () => { if (aborted) bad("Vidéo trop lourde (300 Mo au plus)"); });
+      out.on("error", e => { aborted = true; req.unpipe(out); req.resume(); bad(/ENOSPC/.test(e.code || e.message) ? "Disque du site plein : la vidéo n'a pas pu être enregistrée" : "Écriture de la vidéo impossible : " + e.message); });
       req.on("aborted", () => bad("Envoi interrompu"));
     } catch (e) { res.status(400).json({ error: e.message }); }
   });

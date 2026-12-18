@@ -580,6 +580,16 @@ app.delete("/api/admin/models/:id", auth, admin, (req, res) => {
   res.json({ ok: true });
 });
 
+/* ----- disque : ce qui prend la place (fondateur) ----- */
+app.get("/api/admin/disk", auth, admin, (req, res) => {
+  if ((req.realUser || req.user).rk !== "founder") return res.status(403).json({ error: "Réservé au fondateur" });
+  const data = path.dirname(DB_PATH), du = p => { let n = 0, c = 0; try { const st = fs.statSync(p); if (st.isFile()) return [st.size, 1];
+    for (const f of fs.readdirSync(p)) { const [a, b] = du(path.join(p, f)); n += a; c += b; } } catch (e) {} return [n, c]; };
+  let free = null, total = null; try { const s = fs.statfsSync(data); free = s.bavail * s.bsize; total = s.blocks * s.bsize; } catch (e) {}
+  const items = []; try { for (const f of fs.readdirSync(data)) { const [n, c] = du(path.join(data, f)); items.push({ name: f, size: n, files: c }); } } catch (e) {}
+  res.json({ free, total, items: items.sort((a, b) => b.size - a.size) });
+});
+
 /* ----- Planning & compta ----- */
 const validatedByPeriod = require("./sales")(app, db, auth, admin, path.dirname(DB_PATH));
 const COMPTA = require("./compta")(app, db, auth, admin, validatedByPeriod);
