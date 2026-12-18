@@ -1,0 +1,18 @@
+/* Refonte 2026-12 : lumière, panneaux en verre, noir et blanc */
+body{background:radial-gradient(900px circle at 85% -10%,rgba(255,255,255,.07),transparent 60%),radial-gradient(700px circle at 30% 110%,rgba(255,255,255,.05),transparent 60%),#0a0a0a!important}
+.mx-top h1 em{background-image:linear-gradient(100deg,#fff 0%,#8a8a8a 55%,#e6e6e6 100%)!important}
+.mx-body{gap:14px!important;padding:0 14px 14px!important;box-sizing:border-box}
+.mx-ls,.mx-th,.mx-fan{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.018))!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:20px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 60px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);overflow:hidden;position:relative}
+.mx-ls::before,.mx-th::before,.mx-fan::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:radial-gradient(320px circle at var(--mx,-500px) var(--my,-500px),rgba(255,255,255,.5),transparent 60%) fixed;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:3}
+.mx-seg{background:rgba(0,0,0,.35)!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:14px!important}
+.mx-seg button.on{background:linear-gradient(180deg,#fff,#dcdcdc)!important;color:#0a0a0a!important;box-shadow:0 6px 20px rgba(255,255,255,.18)}
+.mx-se{background:rgba(0,0,0,.35)!important;border:1px solid rgba(255,255,255,.08)!important}
+.mx-c{background:transparent!important;border:1px solid transparent!important;border-radius:14px!important;padding:7px 10px!important;transition:background .3s,border-color .3s,box-shadow .4s}
+.mx-c:hover{background:rgba(255,255,255,.05)!important}
+.mx-c.on,.mx-c.un.on{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04))!important;border-color:rgba(255,255,255,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 40px rgba(0,0,0,.45)}
+.mx-cr button{border:1px solid rgba(255,255,255,.1)!important;background:rgba(255,255,255,.04)!important}
+.mx-cr button.on{background:linear-gradient(135deg,#fff,#d9d9d9)!important;border-color:#fff!important;box-shadow:0 10px 34px rgba(255,255,255,.2)!important}
+.mx-g.me .mx-b{background:linear-gradient(180deg,#fff,#dcdcdc)!important;color:#0a0a0a!important;border-color:#fff!important}
+.mx-g:not(.me) .mx-b{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important}
+.mx-cp{background:rgba(0,0,0,.4)!important;border:1px solid rgba(255,255,255,.1)!important}
+.fc-card{background:rgba(0,0,0,.3)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:16px!important}
