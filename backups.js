@@ -67,6 +67,12 @@ module.exports = function mount(app, db, auth, admin, { dbPath, notify, gest }) 
     try { const f = snapshot(true); log(req.user.id, "a", `**${req.user.username}** a fait une sauvegarde manuelle`, f); res.json({ ok: true, file: f, list: list() }); }
     catch (e) { res.status(500).json({ error: "Sauvegarde impossible : " + e.message }); }
   });
+  // tous les fichiers du dossier des sauvegardes (y compris temporaires) et suppression d'un fichier
+  app.get("/api/admin/backups/raw", auth, admin, founder, (req, res) => { let L = []; try { L = fs.readdirSync(DIR).map(f => { const st = fs.statSync(path.join(DIR, f)); return { f, size: st.size, at: st.mtimeMs }; }); } catch (e) {} res.json({ files: L, free: guard.free(DATA) }); });
+  app.delete("/api/admin/backups/raw/:f", auth, admin, founder, (req, res) => { const f = path.basename(String(req.params.f || "")), fp = path.join(DIR, f);
+    if (!f || !fs.existsSync(fp)) return res.status(404).json({ error: "Fichier introuvable" });
+    try { const n = fs.statSync(fp).size; fs.unlinkSync(fp); log(req.user.id, "a", `**${req.user.username}** a supprimé la sauvegarde ${f}`, Math.round(n / 1048576) + " Mo libérés"); res.json({ ok: true, freed: n, free: guard.free(DATA) }); }
+    catch (e) { res.status(500).json({ error: e.message }); } });
   app.get("/api/admin/backups/file/:f", auth, admin, founder, (req, res) => {
     const f = String(req.params.f); if (!NAME.test(f) || !fs.existsSync(path.join(DIR, f))) return res.status(404).json({ error: "Sauvegarde introuvable" });
     log(req.user.id, "a", `**${req.user.username}** a téléchargé une sauvegarde`, f);
