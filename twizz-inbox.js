@@ -513,6 +513,66 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     items.forEach(c => { const h = hereOf(c.id, req.user.id); if (h.length) c.here = h.map(x => x.name); });
     return items;
   }
+  /* ---------- Bulletin de l'agence de chatting : chaque matin, l'IA relit un échantillon des conversations de la veille ---------- */
+  db.exec("CREATE TABLE IF NOT EXISTS agency_reports (day TEXT NOT NULL, creator_id TEXT NOT NULL, model_id INTEGER, data TEXT, at INTEGER, PRIMARY KEY (day, creator_id))");
+  const BX = { run: false, last: 0 };
+  const dayOf = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  const hm = ms => new Date(ms).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+  async function sampleOf(cid, n) {
+    const P = `/conversations/user/${enc(cid)}?page=1&type=GENERAL&creatorId=${enc(cid)}`, since = Date.now() - 26 * 3600e3;
+    const cs = arr(await G(P, 60e3)).map(c => conv(c, cid)).filter(c => c.fan.id && Date.parse(c.last.at) > since).slice(0, n), out = [];
+    for (const c of cs) { await new Promise(r => setTimeout(r, 400));
+      const j = await G(`/messages/find-all-messages?conversationId=${enc(c.id)}&creatorId=${enc(cid)}&page=1`, 60e3).catch(() => null);
+      const L = arr(j).map(m => msg(m, c.fan.id)).filter(m => m.at).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-30);
+      if (L.length) out.push({ c, L }); }
+    return out;
+  }
+  function metricsOf(S) {
+    let waits = [], unanswered = 0, offers = 0, opened = 0;
+    S.forEach(({ L }) => { L.forEach((m, i) => { if (m.fromFan && (i === 0 || !L[i - 1].fromFan)) { const nx = L.slice(i + 1).find(x => !x.fromFan); if (nx) waits.push((Date.parse(nx.at) - Date.parse(m.at)) / 60e3); }
+        if (!m.fromFan && m.price > 0) { offers++; if (/accept/i.test(m.status)) opened++; } });
+      const last = L[L.length - 1]; if (last && last.fromFan && Date.now() - Date.parse(last.at) > 2 * 3600e3) unanswered++; });
+    waits.sort((a, b) => a - b); const med = waits.length ? waits[Math.floor(waits.length / 2)] : null;
+    return { convs: S.length, delayMin: med == null ? null : Math.round(med), unanswered, offers, opened };
+  }
+  async function gradeOf(name, S, M) {
+    const key = String(process.env.XAI_API_KEY || "").trim(); if (!key) throw new Error("Clé xAI absente");
+    const tr = S.map(({ c, L }, k) => `### Conversation ${k + 1} — fan « ${c.fan.name} »\n` + L.map(m => `[${hm(Date.parse(m.at))}] ${m.fromFan ? "FAN" : "MODÈLE"} : ${m.price > 0 ? `(média payant ${m.price} €${/accept/i.test(m.status) ? ", acheté" : ""}) ` : ""}${String(m.text || (m.medias && m.medias.length ? "[média]" : "")).slice(0, 220)}`).join("\n")).join("\n\n");
+    const sys = `Tu contrôles la qualité du travail d'une agence de chatting qui répond aux fans au nom de la créatrice « ${name} » sur une plateforme de contenus pour adultes. Tu ne rédiges aucun message pour les fans : tu notes le travail de l'agence, en français, de façon concrète et brève. Critères notés sur 10 : rapidité (délais de réponse, fans laissés sans réponse), ton (naturel, crédible, cohérent, pas de copier-coller), vente (médias proposés au bon moment, prix, relances après un refus), relances (fans actifs relancés), règles (aucune promesse de rencontre réelle, aucune donnée personnelle, aucun contenu interdit, rien sur des mineurs). Signale au plus 3 conversations à revoir, avec une citation courte (moins de 12 mots) d'un message de la MODÈLE et la raison ; tu peux aussi signaler une conversation exemplaire. Réponds uniquement avec la fonction.`;
+    const tool = { type: "function", function: { name: "bulletin", parameters: { type: "object", required: ["score", "verdict", "criteres", "conversations"], properties: {
+      score: { type: "number" }, verdict: { type: "string" }, resume: { type: "string" },
+      criteres: { type: "array", items: { type: "object", required: ["nom", "note", "commentaire"], properties: { nom: { type: "string", enum: ["Rapidité", "Ton", "Vente", "Relances", "Règles"] }, note: { type: "number" }, commentaire: { type: "string" } } } },
+      conversations: { type: "array", items: { type: "object", required: ["fan", "etiquette", "citation", "raison"], properties: { fan: { type: "string" }, etiquette: { type: "string" }, citation: { type: "string" }, raison: { type: "string" }, bien: { type: "boolean" } } } } } } } };
+    const body = { model: process.env.XAI_REPORT_MODEL || "grok-4-1-fast-non-reasoning", temperature: 0.3, max_tokens: 1400, tools: [tool], tool_choice: { type: "function", function: { name: "bulletin" } },
+      messages: [{ role: "system", content: sys }, { role: "user", content: `Chiffres mesurés sur ${M.convs} conversations des dernières 24 h : délai médian de réponse ${M.delayMin == null ? "inconnu" : M.delayMin + " min"}, ${M.unanswered} fan(s) sans réponse depuis plus de 2 h, ${M.offers} média(s) payant(s) proposé(s), ${M.opened} acheté(s).\n\n${tr}` }] };
+    const r = await fetch(String(process.env.XAI_BASE || "https://api.x.ai/v1").replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(90000) });
+    const j = await r.json().catch(() => null); if (!r.ok || !j) throw new Error("Grok : " + String((j && j.error && (j.error.message || j.error)) || r.status).slice(0, 160));
+    const tc = (((j.choices || [])[0] || {}).message || {}).tool_calls || []; const a = tc[0] && JSON.parse(tc[0].function.arguments || "{}"); if (!a || a.score == null) throw new Error("Bulletin illisible");
+    const cl = x => Math.max(0, Math.min(10, Math.round(+x * 10) / 10));
+    return { score: cl(a.score), verdict: String(a.verdict || "").slice(0, 60), resume: String(a.resume || "").slice(0, 220),
+      criteres: (a.criteres || []).slice(0, 5).map(c => ({ nom: String(c.nom), note: cl(c.note), commentaire: String(c.commentaire || "").slice(0, 220) })),
+      conversations: (a.conversations || []).slice(0, 4).map(c => ({ fan: String(c.fan || "").slice(0, 40), etiquette: String(c.etiquette || "").slice(0, 30).toUpperCase(), citation: String(c.citation || "").slice(0, 90), raison: String(c.raison || "").slice(0, 200), bien: !!c.bien })) };
+  }
+  async function runBulletin() {
+    if (BX.run) return { busy: true }; BX.run = true; const day = dayOf(Date.now()), done = [];
+    try { for (const cr of mapped().filter(c => c.model_id)) {
+        try { const S = await sampleOf(cr.id, 12), M = metricsOf(S);
+          const g = S.length ? await gradeOf(cr.model || cr.label, S, M) : { score: null, verdict: "Pas d'activité", resume: "Aucune conversation dans les dernières 24 h.", criteres: [], conversations: [] };
+          db.prepare("INSERT INTO agency_reports (day, creator_id, model_id, data, at) VALUES (?,?,?,?,?) ON CONFLICT(day, creator_id) DO UPDATE SET data = excluded.data, at = excluded.at, model_id = excluded.model_id")
+            .run(day, cr.id, cr.model_id, JSON.stringify({ ...g, metrics: M, model: cr.model || cr.label }), Date.now()); done.push(cr.model || cr.label);
+        } catch (e) { console.error("bulletin agence", cr.label, e.message); } } }
+    finally { BX.run = false; BX.last = Date.now(); }
+    return { ok: true, done };
+  }
+  const founderOnly = (req, res, next) => ((req.realUser || req.user).rk === "founder" ? next() : res.status(403).json({ error: "Réservé au fondateur" }));
+  app.get("/api/admin/agence/bulletin", auth, admin, (req, res) => {
+    const rows = db.prepare("SELECT day, creator_id, model_id, data, at FROM agency_reports WHERE day >= ? ORDER BY day").all(dayOf(Date.now() - 8 * 864e5));
+    res.json({ running: BX.run, items: rows.map(r => ({ day: r.day, creator: r.creator_id, model_id: r.model_id, at: r.at, ...JSON.parse(r.data || "{}") })) });
+  });
+  app.post("/api/admin/agence/bulletin/run", auth, admin, founderOnly, (req, res) => { if (BX.run) return res.json({ busy: true }); runBulletin().catch(() => {}); res.json({ started: true }); });
+  // tous les jours vers 7 h (heure de Paris), une seule fois par jour
+  setInterval(() => { const t = new Date(), h = +t.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit" }).slice(0, 2);
+    if (h !== 7 || BX.run) return; if (db.prepare("SELECT 1 FROM agency_reports WHERE day = ?").get(dayOf(Date.now()))) return; runBulletin().catch(() => {}); }, 10 * 60e3).unref();
   app.get("/api/twizz/inbox/:cid/conversations", auth, inbox, wrap(async req => {
     const cid = creatorOk(req.params.cid), type = ["GENERAL", "TO_DELIVER"].includes(req.query.type) ? req.query.type : "GENERAL", page = Math.max(1, +req.query.page || 1);
     const q = String(req.query.q || "").trim().slice(0, 60);

@@ -40,6 +40,17 @@
 .btn{height:44px;padding:0 16px;border-radius:12px;background:linear-gradient(180deg,#fff,#dcdcdc);color:#0a0a0a;font-weight:800}
 .soon{margin-top:14px;padding:14px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.55;color:#bdbdbd}
 .lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:#bdbdbd}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:14px;height:3px;border-radius:2px}
+.bm{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.bm button{display:flex;align-items:center;gap:9px;min-height:46px;padding:5px 16px 5px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#f5f5f5;font-weight:800;letter-spacing:.03em}
+.bm button i{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;background:linear-gradient(160deg,#2e2e2e,#141414);font-size:12px}
+.bm button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;border-color:#fff;box-shadow:0 10px 34px rgba(255,255,255,.2)}.bm button.on i{background:#0a0a0a;color:#f5f5f5}
+.bt{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px}.ring{width:112px;height:112px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center}.ring>div{width:90px;height:90px;border-radius:50%;background:#f2f2f2;display:flex;align-items:baseline;justify-content:center;padding-top:24px;box-sizing:border-box;color:#0a0a0a}
+.ring b{font:900 34px Inter;letter-spacing:-.04em}.ring small{font:700 12px Inter;color:#3a3a3a}
+.cr{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.07)}.cr:last-child{border-bottom:0}.cr .h{display:flex;align-items:center;gap:14px}.cr .h b{flex:0 0 120px}.cr .h span.br{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08)}.cr .h span.br i{display:block;height:6px;border-radius:3px;transition:width 1s cubic-bezier(.16,1,.3,1)}.cr .h em{flex:0 0 44px;text-align:right;font:900 16px Inter;font-style:normal}
+.cr p{margin:8px 0 0;font-size:13px;line-height:1.55;color:#bdbdbd}
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}.fl a{display:block;padding:16px;border-radius:16px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.09);color:#f5f5f5;text-decoration:none}
+.fl .tg{padding:3px 8px;border-radius:6px;font-size:10px;font-weight:800}.fl q{display:block;margin-top:10px;padding:10px 12px;border-radius:12px 12px 12px 4px;background:rgba(255,255,255,.06);font-size:13px;line-height:1.45;quotes:"« " " »"}.fl small{display:block;margin-top:10px;font-size:12px;line-height:1.5;color:#8f8f8f}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:140px;margin-top:14px}.wk div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}.wk i{width:100%;border-radius:8px;background:rgba(255,255,255,.2)}.wk span{font:500 10px "JetBrains Mono",monospace;color:#8f8f8f}.wk b{font-size:11px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;flex:1 1 360px}.kp div{padding:14px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08)}.kp small{display:block;font:500 10px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#8f8f8f}.kp b{display:block;margin-top:8px;font:800 22px Inter;letter-spacing:-.03em}
 @media (prefers-reduced-motion:reduce){.up,.ag .glow,.sub i{animation:none}}
 </style>
 </head>
@@ -88,14 +99,39 @@ function paint() {
       <div class="pn"><div class="cap">Mois d'avant</div><div class="mid">${fr(D.prev.commission)}</div><div class="note">de commission sur ${fr(D.prev.chat)}</div></div></div>
     <div class="cols up" style="animation-delay:.16s">
       <section class="pn" style="flex:999 1 520px"><div class="cap">Chatting net par jour · 30 derniers jours</div>${chart()}</section>
-      <section class="pn" style="flex:1 1 300px"><div class="cap">Bulletin de l'IA</div><div class="soon">Chaque jour, l'IA relira un échantillon des conversations de l'agence et donnera une note par modèle : rapidité, ton, vente, relances, respect des règles. Il arrive à la prochaine étape.</div>
+      <section class="pn" style="flex:1 1 300px"><div class="cap">Bulletin de l'IA</div><div class="soon">Chaque matin vers 7 h, l'IA relit un échantillon des conversations de la veille sur Twizz et note l'agence, modèle par modèle. Le bulletin est en dessous.</div>
         ${fd ? `<div class="cap" style="margin-top:22px">Taux de commission</div><div class="pct"><input id="pi" type="number" min="0" max="60" step="0.5" value="${D.pct}" aria-label="Commission en pourcentage"><span>%</span><button class="btn" id="ps">Enregistrer</button></div>` : ""}</section></div>
+    <section class="pn up" id="bul" style="margin-top:18px;animation-delay:.2s"></section>
     <section class="pn up" style="margin-top:18px;animation-delay:.24s"><div class="cap">Par modèle</div><div style="overflow-x:auto"><table class="tb" style="min-width:620px"><thead><tr><th scope="col">Modèle</th><th scope="col">Chatting net</th><th scope="col">Ventes</th><th scope="col">Évolution</th><th scope="col">Commission</th></tr></thead><tbody>
       ${ms.length ? ms.map(m => `<tr><td>${esc(m.name)}</td><td>${fr(m.chatNet)}</td><td>${m.chatCount || 0}</td><td>${ev(m.chatNet, pv(m.id))}</td><td style="font-weight:800">${fr(m.commission)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:left;color:#8f8f8f">Aucune vente ce mois-ci.</td></tr>`}
     </tbody></table></div></section>`;
   if ($("ps")) $("ps").onclick = async () => { try { await api("/api/admin/agence/pct", { method: "PUT", body: { pct: +$("pi").value } }); notify("Commission enregistrée", $("pi").value + " %", "ok"); load(); } catch (e) { notify("Impossible", e.message, "err"); } };
 }
-async function load() { D = await api("/api/admin/agence?month=" + MK); paint(); }
+let B = null, BM = null, BD = null;
+function bul() {
+  const el = $("bul"); if (!el || !B) return; const fd = ME && ME.rk === "founder";
+  const days = [...new Set(B.items.map(x => x.day))].sort(), last = days[days.length - 1];
+  const mods = [...new Set(B.items.filter(x => x.day === last).map(x => x.model))];
+  const runB = fd ? `<button class="btn" id="brun" ${B.running ? "disabled" : ""}>${B.running ? "Lecture en cours…" : "Relire maintenant"}</button>` : "";
+  if (!B.items.length) { el.innerHTML = `<div class="hd"><div class="cap">Bulletin de l'IA</div>${runB}</div><div class="soon">Pas encore de bulletin. Le premier arrive demain vers 7 h${fd ? ", ou tout de suite avec « Relire maintenant »" : ""}.</div>`; hook(); return; }
+  if (!BM || !mods.includes(BM)) BM = mods[0]; const hist = B.items.filter(x => x.model === BM), r = hist.find(x => x.day === (BD || last)) || hist[hist.length - 1];
+  const sc = r.score, tone = v => v == null ? "#8f8f8f" : v >= 8 ? "#f5f5f5" : v >= 6.5 ? "#bdbdbd" : "#ff8a8c", M = r.metrics || {};
+  const dlab = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
+  el.innerHTML = `<div class="hd"><div><div class="cap">Bulletin de l'IA · ${esc(dlab(r.day))}</div><div class="bm">${mods.map(m => `<button data-m="${esc(m)}" class="${m === BM ? "on" : ""}" aria-pressed="${m === BM}"><i>${esc(m[0])}</i>${esc(m)}</button>`).join("")}</div></div>${runB}</div>
+    <div class="bt"><div class="pn hero" style="flex:1 1 320px;display:flex;align-items:center;gap:20px;box-shadow:none"><div class="ring" style="background:conic-gradient(#0a0a0a ${(sc || 0) * 10}%,rgba(0,0,0,.12) 0)"><div><b>${sc == null ? "–" : String(sc).replace(".", ",")}</b><small>/10</small></div></div><div><div style="font:900 22px Inter;letter-spacing:-.03em">${esc(r.verdict || "")}</div><div class="note" style="margin-top:6px">${esc(r.resume || "")}</div></div></div>
+      <div class="kp"><div><small>Réponse</small><b>${M.delayMin == null ? "–" : M.delayMin + " min"}</b></div><div><small>Sans réponse</small><b>${M.unanswered ?? "–"}</b></div><div><small>Médias proposés</small><b>${M.offers ?? "–"}</b></div><div><small>Achetés</small><b>${M.opened ?? "–"}</b></div></div></div>
+    <div class="cols" style="margin-top:6px"><div style="flex:999 1 460px;min-width:0">${(r.criteres || []).map(c => `<div class="cr"><div class="h"><b>${esc(c.nom)}</b><span class="br"><i style="width:${c.note * 10}%;background:${c.note >= 6.5 ? "#f5f5f5" : "#ff4d4f"}"></i></span><em style="color:${tone(c.note)}">${String(c.note).replace(".", ",")}</em></div><p>${esc(c.commentaire)}</p></div>`).join("")}
+      ${(r.conversations || []).length ? `<div class="cap" style="margin-top:18px">Conversations à revoir</div><div class="fl">${r.conversations.map(c => `<a href="/messagerie"><span style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.fan)}</b><span class="tg" style="background:${c.bien ? "rgba(95,211,162,.16)" : "rgba(255,77,79,.16)"};color:${c.bien ? "#5fd3a2" : "#ff8a8c"}">${esc(c.etiquette)}</span></span><q>${esc(c.citation)}</q><small>${esc(c.raison)}</small></a>`).join("")}</div>` : ""}</div>
+      <div style="flex:1 1 260px;min-width:0"><div class="cap">Les 7 derniers jours</div><div class="wk">${hist.slice(-7).map(x => `<div role="button" tabindex="0" data-d="${x.day}" style="cursor:pointer"><b style="color:${x.day === r.day ? "#f5f5f5" : "#8f8f8f"}">${x.score == null ? "–" : String(x.score).replace(".", ",")}</b><i style="height:${(x.score || 0) * 8}%;${x.day === r.day ? "background:linear-gradient(180deg,#fff,#cfcfcf);box-shadow:0 0 24px rgba(255,255,255,.3)" : (x.score || 0) < 6.5 ? "background:rgba(255,77,79,.5)" : ""}"></i><span>${esc(dlab(x.day))}</span></div>`).join("")}</div></div></div>`;
+  hook();
+}
+function hook() {
+  const el = $("bul"); el.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { BM = b.dataset.m; BD = null; bul(); });
+  el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { BD = b.dataset.d; bul(); });
+  const rb = $("brun"); if (rb) rb.onclick = async () => { try { await api("/api/admin/agence/bulletin/run", { method: "POST" }); notify("Lecture lancée", "Le bulletin arrive dans quelques minutes", "ok"); B.running = true; bul(); poll(); } catch (e) { notify("Impossible", e.message, "err"); } };
+}
+let PT = null; function poll() { clearTimeout(PT); PT = setTimeout(async () => { try { B = await api("/api/admin/agence/bulletin"); bul(); if (B.running) poll(); } catch (e) {} }, 15000); }
+async function load() { D = await api("/api/admin/agence?month=" + MK); paint(); try { B = await api("/api/admin/agence/bulletin"); bul(); if (B.running) poll(); } catch (e) { $("bul").remove(); } }
 const shift = d => { const [y, m] = MK.split("-").map(Number), t = new Date(Date.UTC(y, m - 1 + d, 1)); MK = t.toISOString().slice(0, 7); load(); };
 $("pv").onclick = () => shift(-1); $("nx").onclick = () => shift(1);
 addEventListener("mousemove", e => { const r = document.documentElement.style; r.setProperty("--mx", e.clientX + "px"); r.setProperty("--my", e.clientY + "px"); }, { passive: true });

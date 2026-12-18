@@ -1999,7 +1999,7 @@ function paintFan(c) {
   const K = $("fKp"), never = X.loaded && !X.spent && (total == null || +total === 0), rec = r && r.recent && r.recent[0];
   if (never) { if (K.dataset.m !== "nv") { K.dataset.m = "nv"; K.innerHTML = `<div class="fc-val nv"><span class="cap" style="color:#6a7a8a">Valeur du fan</span><div class="fc-nv"><i></i>Jamais acheté</div><p>Pas encore de valeur : commence par apprendre à le connaître.</p><div class="fc-scr" id="fScr"></div></div>`; } paintStarters(c); }
   else {
-    if (K.dataset.m !== "sp") { K.dataset.m = "sp"; K.innerHTML = `<div class="fc-val"><div class="fc-vt"><div><span class="cap" style="color:#7aa894">Valeur du fan</span><div class="big" style="margin-top:6px"><span id="fTot"></span><span class="sm" id="fCts"></span></div></div><span class="lst" id="fLst"></span></div><div class="fc-mc" id="fMc"></div></div>`; }
+    if (K.dataset.m !== "sp") { K.dataset.m = "sp"; K.innerHTML = `<div class="fc-val"><div class="fc-vt"><div><span class="cap" style="color:#7aa894">Valeur du fan · LTV</span><div class="big" style="margin-top:6px"><span id="fTot"></span><span class="sm" id="fCts"></span></div></div><span class="lst" id="fLst"></span></div><div class="fc-mc" id="fMc"></div></div>`; }
     const tv = total != null ? E(+total) : r ? "–" : "…", mt = tv.match(/^([\d\s  ]+)(.*)$/);
     if (mt) { roll($("fTot"), mt[1].trim()); $("fCts").textContent = mt[2]; } else { $("fTot").textContent = tv; delete $("fTot").dataset.v; $("fCts").textContent = ""; }
     $("fLst").innerHTML = rec ? `Dernier achat<b>${esc(daysAgo(rec.at) || "—")} · ${E(rec.amount)}</b>` : X.lastAt && daysAgo(X.lastAt) ? `Dernier achat<b>${esc(daysAgo(X.lastAt))}${X.lastWhat ? " · " + esc(buyType(String(X.lastWhat))) : ""}</b>` : "";
