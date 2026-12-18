@@ -235,15 +235,19 @@ function wipeHtml(c) { const w = c.wipe; if (!w) return "";
   return `<div class="nx" style="margin:4px 0 10px">${w.running ? `Suppression du feed en cours… <b>${w.done} / ${w.found || "?"}</b>` : `Feed vidé : <b>${w.done}</b> publication${w.done > 1 ? "s" : ""} supprimée${w.done > 1 ? "s" : ""}${w.failed ? ` · ${w.failed} en échec${w.error ? " (" + esc(w.error) + ")" : ""}` : ""}${w.error && !w.failed ? " · " + esc(w.error) : ""}`}</div>`; }
 // photos et vidéos envoyées depuis l'ordinateur : une à une, avec la progression
 async function pcUpload(c, L) {
-  const box = $("upq"); if (!box || !L.length) return;
+  const box = $("upq"), fails = []; if (!box || !L.length) return;
   for (let i = 0; i < L.length; i++) { const f = L[i];
     box.innerHTML = `<div class="nx" style="margin:4px 0 10px">Envoi ${i + 1} / ${L.length} : <b>${esc(f.name)}</b> · <span id="upP">0 %</span><div style="height:4px;margin-top:8px;border-radius:4px;background:#1c1c1c;overflow:hidden"><i id="upB" style="display:block;height:100%;width:0;background:#f5f5f5;transition:width .2s"></i></div></div>`;
     const ok = await new Promise(res => { const x = new XMLHttpRequest(); x.open("POST", `/api/pub/${enc(c.id)}/posts/upload`); x.setRequestHeader("Content-Type", f.type || "application/octet-stream"); x.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
       x.upload.onprogress = e => { if (e.lengthComputable) { const p = Math.round(e.loaded / e.total * 100); const b = $("upB"), t = $("upP"); if (b) b.style.width = p + "%"; if (t) t.textContent = p + " %"; } };
-      x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch (e) {} if (x.status >= 400) { notify("Envoi impossible", (r.error || "Erreur") + " · " + f.name, "err"); res(false); } else res(true); };
-      x.onerror = () => { notify("Envoi interrompu", f.name, "err"); res(false); }; x.send(f); });
-    if (!ok) continue; }
-  box.innerHTML = ""; notify("Ajouté à la file", L.length > 1 ? L.length + " fichiers" : L[0].name, "ok"); await load();
+      x.timeout = 5 * 60e3;
+      x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch (e) {} if (x.status >= 400 || x.status === 0) res(r.error || "Erreur " + x.status); else res(true); };
+      x.onerror = () => res("envoi interrompu (connexion)"); x.ontimeout = () => res("trop long, envoi abandonné");
+      if (!f.type) { res("format non reconnu (prends un JPG, PNG ou MP4)"); return; } x.send(f); });
+    if (ok !== true) fails.push([f.name, ok]); }
+  const okN = L.length - fails.length; await load(); const b2 = $("upq");
+  if (b2) b2.innerHTML = fails.length ? `<div class="nx" style="margin:4px 0 10px;color:#ff8a8a">${okN} ajouté${okN > 1 ? "s" : ""} sur ${L.length}. Pas passé :<br>${fails.map(([n, e]) => `• ${esc(n)} : ${esc(e)}`).join("<br>")}</div>` : "";
+  notify(fails.length ? "Envoi terminé avec des erreurs" : "Ajouté à la file", `${okN} sur ${L.length}`, fails.length ? "err" : "ok");
 }
 
 /* ---------------- coffre (choix des médias) ---------------- */
@@ -258,7 +262,8 @@ async function vault(c) {
       <div class="mf"><span style="font:700 13px Inter;color:#9a9a9a">${SEL.size} média${SEL.size > 1 ? "s" : ""} choisi${SEL.size > 1 ? "s" : ""}</span><div class="r"><button class="btn w" data-ok ${SEL.size ? "" : "disabled"}>Ajouter à la file</button></div></div></div>`;
     m.querySelector("[data-x]").onclick = close;
     m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => openAlb(b.dataset.a));
-    m.querySelectorAll("[data-f]").forEach(g => g.onclick = () => { const f = files.find(x => x.id === g.dataset.f); if (SEL.has(f.id)) SEL.delete(f.id); else SEL.set(f.id, { ...f, album: alb }); paint(); });
+    m.querySelectorAll("[data-f]").forEach(g => g.onclick = () => { const f = files.find(x => x.id === g.dataset.f); if (SEL.has(f.id)) SEL.delete(f.id); else SEL.set(f.id, { ...f, album: alb });
+      g.classList.toggle("on", SEL.has(f.id)); const lb = m.querySelector(".mf span"); if (lb) lb.textContent = `${SEL.size} média${SEL.size > 1 ? "s" : ""} choisi${SEL.size > 1 ? "s" : ""}`; const ok2 = m.querySelector("[data-ok]"); if (ok2) ok2.disabled = !SEL.size; });   // sans tout redessiner : la liste ne remonte pas en haut
     const ok = m.querySelector("[data-ok]"); if (ok) ok.onclick = async () => { ok.disabled = true;
       try { await api(`/api/pub/${enc(c.id)}/posts`, { body: { files: [...SEL.values()].map(f => ({ id: f.id, kind: f.kind, thumb: f.thumb, name: f.name, album: f.album })) } }); notify("Ajouté à la file", `${SEL.size} publication${SEL.size > 1 ? "s" : ""} pour ${c.label}`, "ok"); close(); await load(); }
       catch (e) { notify("Erreur", e.message, "err"); ok.disabled = false; } };
