@@ -30,7 +30,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
 
   /* ---------- créatrices et mots de passe (variables Railway) ---------- */
   const varName = u => "TWIZZ_PW_" + str(u).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
-  const creators = () => db.prepare("SELECT c.twizz_id id, c.label, c.username, c.model_id, m.name model FROM twizz_creators c LEFT JOIN models m ON m.id = c.model_id ORDER BY c.label").all();
+  const creators = () => db.prepare("SELECT c.twizz_id id, c.label, c.username, c.model_id, m.name model FROM twizz_creators c LEFT JOIN models m ON m.id = c.model_id WHERE COALESCE(c.hidden, 0) = 0 ORDER BY c.label").all();
   const creatorOf = cid => db.prepare("SELECT twizz_id id, label, username FROM twizz_creators WHERE twizz_id = ?").get(str(cid));
   const passOf = c => String((c && c.username && process.env[varName(c.username)]) || "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim();   // espaces ou guillemets collés par erreur : retirés
 

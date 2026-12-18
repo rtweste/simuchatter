@@ -167,7 +167,7 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
   const keysOf = x => [x && x.fileId, x && x._id, x && x.id, x && x.quickFileId, pathOf(str(x && x.url))].map(str).filter(k => k && k !== "/");
   const wrap = fn => async (req, res) => { try { res.json(await fn(req)); } catch (e) { res.status(e.twizz ? 502 : e.status || 500).json({ error: e.message }); } };
   const bad = msg => { const e = new Error(msg); e.status = 400; return e; };
-  const mapped = () => db.prepare("SELECT t.twizz_id id, t.label, t.note, t.model_id, m.name model FROM twizz_creators t LEFT JOIN models m ON m.id = t.model_id ORDER BY t.label").all();
+  const mapped = () => db.prepare("SELECT t.twizz_id id, t.label, t.note, t.model_id, m.name model FROM twizz_creators t LEFT JOIN models m ON m.id = t.model_id WHERE COALESCE(t.hidden, 0) = 0 ORDER BY t.label").all();
   // qui a envoyé chaque message depuis le site (les messages envoyés directement sur Twizz n'ont pas d'auteur connu)
   const authors = ids => { const out = {}; const L = ids.filter(Boolean); if (!L.length) return out;
     db.prepare(`SELECT s.msg_id, u.username, s.via FROM twizz_sent s LEFT JOIN users u ON u.id = s.user_id WHERE s.msg_id IN (${L.map(() => "?").join(",")})`).all(...L).forEach(r => { const n = r.via === "ia" ? "🤖 IA" : r.username; if (n) out[r.msg_id] = n; }); return out; };

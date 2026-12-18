@@ -323,7 +323,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   function overview() {
     const C = cfg(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const models = db.prepare("SELECT id, name FROM models ORDER BY name").all();
-    const creators = db.prepare("SELECT t.*, m.name model FROM twizz_creators t LEFT JOIN models m ON m.id = t.model_id ORDER BY t.label").all();
+    const creators = db.prepare("SELECT t.*, m.name model FROM twizz_creators t LEFT JOIN models m ON m.id = t.model_id WHERE COALESCE(t.hidden, 0) = 0 ORDER BY t.label").all();
     const tx = db.prepare(`SELECT t.*, u.username, m.name model FROM twizz_tx t LEFT JOIN users u ON u.id = t.user_id LEFT JOIN models m ON m.id = t.model_id ORDER BY t.at DESC LIMIT 25`).all();
     const today = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(net), 0) net FROM twizz_tx WHERE at >= ? AND refund = 0 AND net > 0").get(d0.getTime());
     const noChatter = db.prepare(`SELECT t.*, m.name model FROM twizz_tx t LEFT JOIN models m ON m.id = t.model_id WHERE t.state = 'no_chatter' ORDER BY t.at DESC LIMIT 50`).all();

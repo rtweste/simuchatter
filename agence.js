@@ -5,6 +5,10 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const { compta, log } = ctx;
   db.exec(`CREATE TABLE IF NOT EXISTS partner_expenses (id INTEGER PRIMARY KEY, month TEXT NOT NULL, label TEXT NOT NULL, amount REAL NOT NULL,
     payer TEXT NOT NULL, created_at INTEGER NOT NULL, created_by INTEGER)`);
+  // modèle « retirée de partout » : cachée de l'accueil, de la messagerie, de Contenu et des réglages ; ses ventes passées restent dans la compta
+  const colsOf = t => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
+  if (!colsOf("models").includes("archived")) db.exec("ALTER TABLE models ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
+  try { if (!colsOf("twizz_creators").includes("hidden")) db.exec("ALTER TABLE twizz_creators ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
   const get = (k, d) => { const r = db.prepare("SELECT value FROM settings WHERE key = ?").get(k); return r ? r.value : d; };
   const set = (k, v) => db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(k, String(v));
   const pct = () => { const v = Number(get("agency_pct", "18")); return Number.isFinite(v) && v >= 0 && v <= 60 ? v : 18; };
@@ -40,6 +44,14 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     res.json({ ok: true, pct: r2(v) });
   });
 
+  app.post("/api/admin/models/:id/archive", auth, admin, founder, (req, res) => {
+    const id = parseInt(req.params.id, 10), on = !!(req.body && req.body.on), m = db.prepare("SELECT id, name FROM models WHERE id = ?").get(id);
+    if (!m) return res.status(404).json({ error: "Modèle introuvable" });
+    db.prepare("UPDATE models SET archived = ? WHERE id = ?").run(on ? 1 : 0, id);
+    try { db.prepare("UPDATE twizz_creators SET hidden = ? WHERE model_id = ?").run(on ? 1 : 0, id); } catch (e) {}
+    try { log(req.user.id, "s", on ? `Modèle retirée de partout : ${m.name}` : `Modèle remise : ${m.name}`, "Ses ventes passées restent dans la compta"); } catch (e) {}
+    res.json({ ok: true });
+  });
   // Pilotage (accueil du fondateur) : ventes Twizz nettes d'aujourd'hui, des 7 ou des 15 derniers jours
   app.get("/api/admin/pilotage", auth, admin, (req, res) => {
     const days = [1, 7, 15, 30].includes(+req.query.days) ? +req.query.days : 15, P = ms => compta.parisDate(ms - 3600e3), now = Date.now();   // une journée va de 1 h à 1 h (heure de Paris)
@@ -47,7 +59,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     const cat = t => { t = String(t || "").toLowerCase(); return t.includes("private") ? "chat" : t.includes("collection") ? "coll" : t.includes("subscription") ? "abo"
       : t.includes("push") ? "push" : t.includes("stream") || t.includes("tip") ? "live" : "autre"; };
     let rows = []; try { rows = db.prepare("SELECT model_id, type, net, at FROM twizz_tx WHERE refund = 0 AND net > 0 AND at >= ?").all(now - 32 * 864e5); } catch (e) {}
-    const M = {}; db.prepare("SELECT id, name, creator_pct FROM models").all().forEach(m => { M[m.id] = m; });
+    const M = {}; db.prepare("SELECT id, name, creator_pct, archived FROM models").all().forEach(m => { M[m.id] = m; });
     const p = pct(), sums = { chat: 0, coll: 0, abo: 0, live: 0, push: 0, autre: 0 }, per = {}, series = {};
     for (let i = 14; i >= 0; i--) series[dayKey(i)] = 0;
     let net = 0, todayNet = 0, todayN = 0, last = 0;
@@ -58,13 +70,13 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       const o = per[r.model_id] || (per[r.model_id] = { id: r.model_id, name: (M[r.model_id] || {}).name || "Sans modèle", net: 0, chat: 0, src: {} });
       o.net += r.net; if (c === "chat") o.chat += r.net; o.src[c] = (o.src[c] || 0) + r.net; });
     const spark = {}; rows.forEach(r => { const d = P(r.at); if (!(d in series)) return; const o = spark[r.model_id] || (spark[r.model_id] = {}); o[d] = (o[d] || 0) + r.net; });
-    if (req.query.all) Object.values(M).forEach(m => { if (!per[m.id]) per[m.id] = { id: m.id, name: m.name, net: 0, chat: 0, src: {} }; });
-    const models = Object.values(per).map(o => ({ ...o, net: r2(o.net), chat: r2(o.chat), part: r2(o.net * (((M[o.id] || {}).creator_pct) ?? 50) / 100), pct: ((M[o.id] || {}).creator_pct) ?? 50,
+    if (req.query.all) Object.values(M).forEach(m => { if (!per[m.id] && !m.archived) per[m.id] = { id: m.id, name: m.name, net: 0, chat: 0, src: {} }; });
+    const models = Object.values(per).map(o => ({ ...o, net: r2(o.net), chat: r2(o.chat), part: r2(o.net * (((M[o.id] || {}).creator_pct) ?? 50) / 100), pct: ((M[o.id] || {}).creator_pct) ?? 50, archived: !!(M[o.id] || {}).archived,
       src: Object.fromEntries(Object.entries(o.src).map(([k, v]) => [k, r2(v)])), spark: Object.keys(series).map(d => r2(((spark[o.id] || {})[d]) || 0)) })).sort((a, b) => b.net - a.net);
     const part = r2(models.reduce((t, m) => t + m.part, 0)), commission = r2(sums.chat * p / 100);
     Object.keys(sums).forEach(k => { sums[k] = r2(sums[k]); });
     res.json({ days, from, to: today, pct: p, net: r2(net), today: { net: r2(todayNet), n: todayN }, sums, part, commission, reste: r2(net - part - commission),
-      models, series: Object.entries(series).map(([d, v]) => ({ d, v })), last: last || null });
+      models: req.query.all ? models.filter(m => !m.archived) : models, archived: req.query.all ? Object.values(M).filter(m => m.archived).map(m => ({ id: m.id, name: m.name })) : undefined, series: Object.entries(series).map(([d, v]) => ({ d, v })), last: last || null });
   });
   // LTV : ce que rapporte un fan payant en moyenne (net, toutes ventes Twizz depuis le début du suivi), par créatrice
   app.get("/api/admin/ltv", auth, admin, (req, res) => {

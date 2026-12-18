@@ -32,6 +32,9 @@ window.MODELES2 = (() => {
 .m2-src>div+div .bar i{background:#8f8f8f}
 .m2-go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;margin-top:20px;border-radius:15px;background:#f5f5f5;color:#0a0a0a;font:800 14px Inter;text-decoration:none}
 .m2-old{margin-top:34px}
+.m2-rm{width:100%;min-height:46px;margin-top:10px;border-radius:15px;border:1px solid rgba(255,90,90,.35);background:transparent!important;color:#ff6b6b;font:700 13.5px Inter;cursor:pointer;transition:background .25s}.m2-rm:hover{background:rgba(255,90,90,.08)!important}
+.m2-arc{margin-top:22px}.m2-arc:empty{display:none}.m2-ar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.06);color:#8f8f8f;font-weight:700}
+.m2-ar button{min-height:38px;padding:0 14px;border-radius:11px;border:1px solid #2a2a2a;background:transparent!important;color:#f5f5f5;font:700 12.5px Inter;cursor:pointer}
 @media(max-width:1100px){.m2-g{grid-template-columns:1fr}.m2-f{position:static}}
 @media(max-width:640px){.m2{padding:20px 14px 90px}.m2-cards{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.m2-rise{animation:none}.m2-c,.m2-src .bar i{transition:none}}`;
@@ -43,6 +46,8 @@ window.MODELES2 = (() => {
     q(".m2-sub span").textContent = ms.length + " modèle" + (ms.length > 1 ? "s" : "") + " · " + (DAYS === 30 ? "30 derniers jours" : "7 derniers jours");
     root.querySelectorAll(".m2-seg button").forEach(b => b.classList.toggle("on", +b.dataset.d === DAYS));
     if (!ms.find(m => m.id === SEL)) SEL = ms.length ? ms[0].id : null;
+    const ar = D.archived || [], ab = q(".m2-arc"); ab.innerHTML = ar.length ? `<div class="m2-lb">Retirées</div>${ar.map(a => `<div class="m2-ar"><span>${esc(a.name)}</span><button data-back="${a.id}">Remettre</button></div>`).join("")}` : "";
+    ab.querySelectorAll("[data-back]").forEach(b => b.onclick = async () => { try { await api(`/api/admin/models/${b.dataset.back}/archive`, { body: { on: false } }); notify("Modèle remise", "", "ok"); load(); } catch (e) { notify("Impossible", e.message, "err"); } });
     q(".m2-cards").innerHTML = ms.map(m => { const l = L[m.id] || {};
       return `<button class="m2-c ${m.id === SEL ? "on" : ""}" data-id="${m.id}" aria-pressed="${m.id === SEL}"><span class="top"><span class="m2-av">${esc((m.name || "?")[0])}</span><span><span class="nm">${esc(m.name)}</span><span class="dl">${m.pct ? String(m.pct).replace(".", ",") + " % pour elle" : "100 % agence"}</span></span></span>
         <span class="nt">${eur(m.net)}</span><svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d="${sparkPath(m.spark || [0, 0])}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
@@ -55,7 +60,9 @@ window.MODELES2 = (() => {
         <div><div class="m2-lb">LTV par fan</div><b>${l.ltv ? eur(l.ltv) : "–"}</b></div><div><div class="m2-lb">Fans payants</div><b>${l.fans != null ? l.fans : "–"}</b></div></div>
       <div class="m2-lb" style="margin-top:24px">D'où vient son net</div>
       <div class="m2-src">${src.length ? src.map(([k, v]) => `<div><div class="t"><span>${SRC[k] || k}</span><span>${eur(v)}</span></div><div class="bar"><i data-w="${Math.max(2, v / top * 100).toFixed(1)}%"></i></div></div>`).join("") : `<div style="color:#8f8f8f;font-size:13px">Aucune vente sur la période.</div>`}</div>
-      <a class="m2-go" href="/messagerie">Voir ses conversations →</a>`;
+      <a class="m2-go" href="/messagerie">Voir ses conversations →</a><button class="m2-rm" id="m2Rm">Retirer de partout</button>`;
+    f.querySelector("#m2Rm").onclick = async () => { if (!confirm(`Retirer ${m.name} de partout ?\n\nElle disparaît de l'accueil, de la messagerie, de Contenu, de Modèles et des réglages. Ses ventes passées restent dans la compta, et tu peux la remettre plus tard.`)) return;
+      try { await api(`/api/admin/models/${m.id}/archive`, { body: { on: true } }); notify(m.name + " retirée", "Ses ventes passées restent dans la compta", "ok"); SEL = null; load(); } catch (e) { notify("Impossible", e.message, "err"); } };
     requestAnimationFrame(() => requestAnimationFrame(() => f.querySelectorAll(".bar i").forEach(i => i.style.width = i.dataset.w)));
   }
   async function load() {
@@ -67,7 +74,7 @@ window.MODELES2 = (() => {
     const old = document.getElementById("cr"); root = document.createElement("div"); root.className = "m2"; old.parentNode.insertBefore(root, old); old.hidden = true; old.classList.add("m2-old");
     root.innerHTML = `<div class="m2-hd m2-rise"><div><h1>Modèles</h1><div class="m2-sub"><i></i><span>Chargement…</span></div></div>
       <div class="m2-act"><div class="m2-seg" role="group" aria-label="Période"><button data-d="7">7 jours</button><button data-d="30">30 jours</button></div><button class="m2-add" id="m2Det" aria-expanded="false">Fiches détaillées</button><a class="m2-add" href="/admin#crea">+ Ajouter une modèle</a></div></div>
-      <div class="m2-g m2-rise" style="animation-delay:.1s"><div class="m2-cards"></div><section class="m2-f" aria-live="polite"></section></div>`;
+      <div class="m2-g m2-rise" style="animation-delay:.1s"><div><div class="m2-cards"></div><div class="m2-arc"></div></div><section class="m2-f" aria-live="polite"></section></div>`;
     root.querySelectorAll(".m2-seg button").forEach(b => b.onclick = () => { DAYS = +b.dataset.d; load(); });
     const det = root.querySelector("#m2Det"); det.onclick = () => { old.hidden = !old.hidden; det.setAttribute("aria-expanded", !old.hidden); det.textContent = old.hidden ? "Fiches détaillées" : "Masquer les fiches"; if (!old.hidden) old.scrollIntoView({ behavior: "smooth" }); };
     load();
