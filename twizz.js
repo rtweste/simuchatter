@@ -8,7 +8,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   const clean = v => String(v || "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim();
   const EMAIL = () => clean(process.env.TWIZZ_EMAIL), PASS = () => clean(process.env.TWIZZ_PASSWORD);
   const credInfo = () => { const e = EMAIL(), raw0 = String(process.env.TWIZZ_PASSWORD || ""); return { email: e ? e.replace(/^(.{2}).*(@.*)$/, "$1…$2") : null, pwLen: PASS().length,
-    pwCleaned: raw0.length !== PASS().length, emailCleaned: String(process.env.TWIZZ_EMAIL || "").length !== e.length, bootAt: BOOT_AT }; };
+    pwCleaned: raw0.length !== PASS().length, pwFp: require("crypto").createHash("sha256").update(PASS()).digest("hex").slice(0, 8), pwOdd: /[^\x21-\x7e]/.test(PASS()), emailFp: require("crypto").createHash("sha256").update(EMAIL()).digest("hex").slice(0, 8), emailCleaned: String(process.env.TWIZZ_EMAIL || "").length !== e.length, bootAt: BOOT_AT }; };
   const BOOT_AT = Date.now();
   const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
   const SYNC_MIN = Math.max(2, +(process.env.TWIZZ_SYNC_MIN || 3));
