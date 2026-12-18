@@ -15,7 +15,7 @@ window.PARTAGE = (() => {
     let el = document.getElementById("ptCard"); if (el) return el;
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     el = document.createElement("div"); el.className = "c-card"; el.id = "ptCard"; el.style.setProperty("--d", ".16s");
-    const ref = document.getElementById("closeCardM"); (ref ? ref.parentNode.insertBefore(el, ref) : document.getElementById("vM").appendChild(el)); return el;
+    const host = document.getElementById("ptHost"), ref = document.getElementById("closeCardM"); host ? host.appendChild(el) : (ref ? ref.parentNode.insertBefore(el, ref) : document.getElementById("vM").appendChild(el)); return el;
   }
   function paint() {
     const el = card(), [n0, n1] = P.names, ex = P.expenses;

@@ -361,6 +361,7 @@ $("exportBtn").onclick = () => {
   const me = await api("/api/me");
   if (me.role !== "admin") { location.href = "/paie"; return; }
   renderShell("compta", me);
+  if (me.rk === "founder" && window.COMPTA2) COMPTA2.mount(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).slice(0, 7));
   // ?paie=AAAA-MM-A|B ouvre directement la paie d'une quinzaine
   const qp = new URLSearchParams(location.search).get("paie");
   if (qp && /^\d{4}-\d{2}-[AB]$/.test(qp)) { PERIOD = qp; MONTH = qp.slice(0, 7); setView("q"); } else await loadM();
