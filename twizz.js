@@ -4,7 +4,12 @@
 // Discrétion : une seule requête à la fois, espacées d'au moins 1,5 s, peu de pages, en-têtes d'un vrai navigateur.
 module.exports = function mount(app, db, auth, admin, { gest }) {
   const BASE = process.env.TWIZZ_BASE || "https://api.twizz.com";
-  const EMAIL = () => process.env.TWIZZ_EMAIL || "", PASS = () => process.env.TWIZZ_PASSWORD || "";
+  // espaces, retours à la ligne ou guillemets collés par erreur dans Railway : on les retire
+  const clean = v => String(v || "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim();
+  const EMAIL = () => clean(process.env.TWIZZ_EMAIL), PASS = () => clean(process.env.TWIZZ_PASSWORD);
+  const credInfo = () => { const e = EMAIL(), raw0 = String(process.env.TWIZZ_PASSWORD || ""); return { email: e ? e.replace(/^(.{2}).*(@.*)$/, "$1…$2") : null, pwLen: PASS().length,
+    pwCleaned: raw0.length !== PASS().length, emailCleaned: String(process.env.TWIZZ_EMAIL || "").length !== e.length, bootAt: BOOT_AT }; };
+  const BOOT_AT = Date.now();
   const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
   const SYNC_MIN = Math.max(2, +(process.env.TWIZZ_SYNC_MIN || 3));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -322,7 +327,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     const tx = db.prepare(`SELECT t.*, u.username, m.name model FROM twizz_tx t LEFT JOIN users u ON u.id = t.user_id LEFT JOIN models m ON m.id = t.model_id ORDER BY t.at DESC LIMIT 25`).all();
     const today = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(net), 0) net FROM twizz_tx WHERE at >= ? AND refund = 0 AND net > 0").get(d0.getTime());
     const noChatter = db.prepare(`SELECT t.*, m.name model FROM twizz_tx t LEFT JOIN models m ON m.id = t.model_id WHERE t.state = 'no_chatter' ORDER BY t.at DESC LIMIT 50`).all();
-    return { configured: configured(), ...C, status, challenge: CH && Date.now() < CH.exp ? { email: CH.email, exp: CH.exp } : null, hold: loginHold > Date.now() ? loginHold : null, syncMin: SYNC_MIN, types: C.types, typeLabels: TYPES, models, creators, tx, today, noChatter,
+    return { configured: configured(), cred: credInfo(), ...C, status, challenge: CH && Date.now() < CH.exp ? { email: CH.email, exp: CH.exp } : null, hold: loginHold > Date.now() ? loginHold : null, syncMin: SYNC_MIN, types: C.types, typeLabels: TYPES, models, creators, tx, today, noChatter,
       chatters: db.prepare("SELECT id, username FROM users WHERE active = 1 AND (role = 'chatter' OR (role = 'admin' AND sells = 1)) ORDER BY username COLLATE NOCASE").all() };
   }
   app.get("/api/admin/twizz", auth, admin, (req, res) => res.json(overview()));
