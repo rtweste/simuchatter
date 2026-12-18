@@ -585,6 +585,7 @@
 <script src="/handover-ui.js"></script>
 <script src="/wall-ui.js"></script>
 <script src="/team-ui.js"></script>
+<script src="/pilotage-ui.js?v=1"></script>
 <script>
 const pad = n => String(n).padStart(2, "0");
 const todayIso = (() => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; })();
@@ -1073,6 +1074,8 @@ async function load() {
   ME = await api("/api/me");
   if (ME.stage === "formation") { location.replace("/ma-formation"); return; }   // chatter en formation : son accueil, c'est « Ma formation »
   renderShell("home", ME);
+  // fondateur : l'accueil de pilotage (maquette de la refonte)
+  if (ME.rk === "founder" && window.PILOT) { const w = document.querySelector(".main-area .wrap"); if (w) { await PILOT.mount(w); return; } }
   // stagiaire : accueil de formation seulement
   if (ME.role === "trainee") { const box = $("hm"); box.className = ""; box.id = "trHome"; await TRAINEE.render(box, ME); return; }
   // grande ouverture une seule fois par session (juste après l'intro), version courte ensuite
