@@ -515,7 +515,7 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
   }
   /* ---------- Bulletin de l'agence de chatting : chaque matin, l'IA relit un échantillon des conversations de la veille ---------- */
   db.exec("CREATE TABLE IF NOT EXISTS agency_reports (day TEXT NOT NULL, creator_id TEXT NOT NULL, model_id INTEGER, data TEXT, at INTEGER, PRIMARY KEY (day, creator_id))");
-  const BX = { run: false, last: 0 };
+  const BX = { run: false, last: 0, errs: [] };
   const dayOf = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
   const hm = ms => new Date(ms).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
   async function sampleOf(cid, n) {
@@ -554,20 +554,20 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
       conversations: (a.conversations || []).slice(0, 4).map(c => ({ fan: String(c.fan || "").slice(0, 40), etiquette: String(c.etiquette || "").slice(0, 30).toUpperCase(), citation: String(c.citation || "").slice(0, 90), raison: String(c.raison || "").slice(0, 200), bien: !!c.bien })) };
   }
   async function runBulletin() {
-    if (BX.run) return { busy: true }; BX.run = true; const day = dayOf(Date.now()), done = [];
+    if (BX.run) return { busy: true }; BX.run = true; BX.errs = []; const day = dayOf(Date.now()), done = [];
     try { for (const cr of mapped().filter(c => c.model_id)) {
         try { const S = await sampleOf(cr.id, 12), M = metricsOf(S);
           const g = S.length ? await gradeOf(cr.model || cr.label, S, M) : { score: null, verdict: "Pas d'activité", resume: "Aucune conversation dans les dernières 24 h.", criteres: [], conversations: [] };
           db.prepare("INSERT INTO agency_reports (day, creator_id, model_id, data, at) VALUES (?,?,?,?,?) ON CONFLICT(day, creator_id) DO UPDATE SET data = excluded.data, at = excluded.at, model_id = excluded.model_id")
             .run(day, cr.id, cr.model_id, JSON.stringify({ ...g, metrics: M, model: cr.model || cr.label }), Date.now()); done.push(cr.model || cr.label);
-        } catch (e) { console.error("bulletin agence", cr.label, e.message); } } }
+        } catch (e) { console.error("bulletin agence", cr.label, e.message); BX.errs.push(`${cr.model || cr.label} : ${String(e.message).slice(0, 160)}`); } } }
     finally { BX.run = false; BX.last = Date.now(); }
     return { ok: true, done };
   }
   const founderOnly = (req, res, next) => ((req.realUser || req.user).rk === "founder" ? next() : res.status(403).json({ error: "Réservé au fondateur" }));
   app.get("/api/admin/agence/bulletin", auth, admin, (req, res) => {
     const rows = db.prepare("SELECT day, creator_id, model_id, data, at FROM agency_reports WHERE day >= ? ORDER BY day").all(dayOf(Date.now() - 8 * 864e5));
-    res.json({ running: BX.run, items: rows.map(r => ({ day: r.day, creator: r.creator_id, model_id: r.model_id, at: r.at, ...JSON.parse(r.data || "{}") })) });
+    res.json({ running: BX.run, errors: BX.errs, creators: mapped().filter(c => c.model_id).length, items: rows.map(r => ({ day: r.day, creator: r.creator_id, model_id: r.model_id, at: r.at, ...JSON.parse(r.data || "{}") })) });
   });
   app.post("/api/admin/agence/bulletin/run", auth, admin, founderOnly, (req, res) => { if (BX.run) return res.json({ busy: true }); runBulletin().catch(() => {}); res.json({ started: true }); });
   // tous les jours vers 7 h (heure de Paris), une seule fois par jour
