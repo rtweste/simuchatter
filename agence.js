@@ -54,11 +54,21 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   });
   // Pilotage (accueil du fondateur) : ventes Twizz nettes d'aujourd'hui, des 7 ou des 15 derniers jours
   app.get("/api/admin/pilotage", auth, admin, (req, res) => {
-    const days = [1, 7, 15, 30].includes(+req.query.days) ? +req.query.days : 15, P = ms => compta.parisDate(ms - 3600e3), now = Date.now();   // une journée va de 1 h à 1 h (heure de Paris)
-    const dayKey = n => P(now - n * 864e5), from = dayKey(days - 1), today = dayKey(0), from15 = dayKey(14);
+    const P = ms => compta.parisDate(ms - 3600e3), now = Date.now();   // une journée va de 1 h à 1 h (heure de Paris)
+    const dayKey = n => P(now - n * 864e5), today = dayKey(0), from15 = dayKey(14);
+    // période : ?per=jour | quinzaine (1–15 ou 16–fin du mois en cours) | mois (mois en cours) | mois-1 (mois dernier) ; sinon ?days=N jours glissants
+    const PER = String(req.query.per || ""), pad = n => String(n).padStart(2, "0"), [yy, mm, dd] = today.split("-").map(Number);
+    const prevM = mm === 1 ? `${yy - 1}-12` : `${yy}-${pad(mm - 1)}`, lastOf = k => { const [y, m] = k.split("-").map(Number); return `${k}-${pad(new Date(Date.UTC(y, m, 0)).getUTCDate())}`; };
+    let from, to = today;
+    if (PER === "jour") from = today;
+    else if (PER === "quinzaine") from = dd <= 15 ? today.slice(0, 8) + "01" : today.slice(0, 8) + "16";
+    else if (PER === "mois") from = today.slice(0, 8) + "01";
+    else if (PER === "mois-1") { from = prevM + "-01"; to = lastOf(prevM); }
+    else { const days = Math.max(1, Math.min(62, +req.query.days || 15)); from = dayKey(days - 1); }
+    const days = PER || +req.query.days || 15;
     const cat = t => { t = String(t || "").toLowerCase(); return t.includes("private") ? "chat" : t.includes("collection") ? "coll" : t.includes("subscription") ? "abo"
       : t.includes("push") ? "push" : t.includes("stream") || t.includes("tip") ? "live" : "autre"; };
-    let rows = []; try { rows = db.prepare("SELECT model_id, type, net, at FROM twizz_tx WHERE refund = 0 AND net > 0 AND at >= ?").all(now - 32 * 864e5); } catch (e) {}
+    let rows = []; try { rows = db.prepare("SELECT model_id, type, net, at FROM twizz_tx WHERE refund = 0 AND net > 0 AND at >= ?").all(now - 64 * 864e5); } catch (e) {}
     const M = {}; db.prepare("SELECT id, name, creator_pct, archived FROM models").all().forEach(m => { M[m.id] = m; });
     const p = pct(), sums = { chat: 0, coll: 0, abo: 0, live: 0, push: 0, autre: 0 }, per = {}, series = {};
     for (let i = 14; i >= 0; i--) series[dayKey(i)] = 0;
@@ -66,7 +76,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     rows.forEach(r => { const d = P(r.at); if (r.at > last) last = r.at;
       if (d >= from15 && d in series) series[d] = r2(series[d] + r.net);
       if (d === today) { todayNet += r.net; todayN++; }
-      if (d < from) return; const c = cat(r.type); net += r.net; sums[c] += r.net;
+      if (d < from || d > to) return; const c = cat(r.type); net += r.net; sums[c] += r.net;
       const o = per[r.model_id] || (per[r.model_id] = { id: r.model_id, name: (M[r.model_id] || {}).name || "Sans modèle", net: 0, chat: 0, src: {} });
       o.net += r.net; if (c === "chat") o.chat += r.net; o.src[c] = (o.src[c] || 0) + r.net; });
     const spark = {}; rows.forEach(r => { const d = P(r.at); if (!(d in series)) return; const o = spark[r.model_id] || (spark[r.model_id] = {}); o[d] = (o[d] || 0) + r.net; });
@@ -75,7 +85,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       src: Object.fromEntries(Object.entries(o.src).map(([k, v]) => [k, r2(v)])), spark: Object.keys(series).map(d => r2(((spark[o.id] || {})[d]) || 0)) })).sort((a, b) => b.net - a.net);
     const part = r2(models.reduce((t, m) => t + m.part, 0)), commission = r2(sums.chat * p / 100);
     Object.keys(sums).forEach(k => { sums[k] = r2(sums[k]); });
-    res.json({ days, from, to: today, pct: p, net: r2(net), today: { net: r2(todayNet), n: todayN }, sums, part, commission, reste: r2(net - part - commission),
+    res.json({ days, from, to, pct: p, net: r2(net), today: { net: r2(todayNet), n: todayN }, sums, part, commission, reste: r2(net - part - commission),
       models: req.query.all ? models.filter(m => !m.archived) : models, archived: req.query.all ? Object.values(M).filter(m => m.archived).map(m => ({ id: m.id, name: m.name })) : undefined, series: Object.entries(series).map(([d, v]) => ({ d, v })), last: last || null });
   });
   // LTV : ce que rapporte un fan payant en moyenne (net, toutes ventes Twizz depuis le début du suivi), par créatrice
