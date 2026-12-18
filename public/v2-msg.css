@@ -16,3 +16,6 @@ body{background:radial-gradient(900px circle at 85% -10%,rgba(255,255,255,.07),t
 .mx-g:not(.me) .mx-b{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important}
 .mx-cp{background:rgba(0,0,0,.4)!important;border:1px solid rgba(255,255,255,.1)!important}
 .fc-card{background:rgba(0,0,0,.3)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:16px!important}
+.mx-mod{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.mx-mod .vbox{background:linear-gradient(180deg,rgba(40,40,40,.94),rgba(16,16,16,.96))!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 50px 140px rgba(0,0,0,.8),0 0 90px rgba(255,255,255,.07)!important}
+.mx-kpi span{transition:border-color .3s}.mx-kpi span:hover{border-color:rgba(255,255,255,.2)}
