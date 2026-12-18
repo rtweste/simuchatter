@@ -575,7 +575,7 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     if (h !== 7 || BX.run) return; if (db.prepare("SELECT 1 FROM agency_reports WHERE day = ?").get(dayOf(Date.now()))) return; runBulletin().catch(() => {}); }, 10 * 60e3).unref();
   // chiffres du haut de la messagerie : chatting du jour (Twizz) et dernier bulletin de l'agence
   app.get("/api/twizz/inbox/:cid/stats", auth, inbox, (req, res) => {
-    const cid = req.params.cid, d0 = Date.parse(dayOf(Date.now()) + "T00:00:00") - (new Date().getTimezoneOffset() === 0 ? 3600e3 : 0);
+    const cid = req.params.cid, d0 = Date.parse(dayOf(Date.now() - 3600e3) + "T00:00:00") - (new Date().getTimezoneOffset() === 0 ? 3600e3 : 0) + 3600e3;   // journée de 1 h à 1 h
     let today = { net: 0, n: 0 }; try { const r = db.prepare("SELECT COALESCE(SUM(net),0) net, COUNT(*) n FROM twizz_tx WHERE creator_id = ? AND refund = 0 AND net > 0 AND type LIKE '%private%' AND at >= ?").get(cid, d0); today = { net: Math.round(r.net * 100) / 100, n: r.n }; } catch (e) {}
     const b = db.prepare("SELECT day, data FROM agency_reports WHERE creator_id = ? ORDER BY day DESC LIMIT 1").get(cid); let rep = null; try { if (b) { const x = JSON.parse(b.data); rep = { day: b.day, score: x.score, delayMin: x.metrics && x.metrics.delayMin }; } } catch (e) {}
     res.json({ today, report: rep });

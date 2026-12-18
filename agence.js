@@ -25,7 +25,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   function daily(days) {
     const since = Date.now() - days * 864e5, out = {};
     try { db.prepare("SELECT model_id, net, at FROM twizz_tx WHERE refund = 0 AND net > 0 AND model_id IS NOT NULL AND type LIKE '%private%' AND at >= ?").all(since)
-      .forEach(r => { const d = compta.parisDate(r.at), o = out[r.model_id] || (out[r.model_id] = {}); o[d] = r2((o[d] || 0) + r.net); }); } catch (e) {}
+      .forEach(r => { const d = compta.parisDate(r.at - 3600e3), o = out[r.model_id] || (out[r.model_id] = {}); o[d] = r2((o[d] || 0) + r.net); }); } catch (e) {}
     return out;
   }
 
@@ -42,7 +42,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
 
   // Pilotage (accueil du fondateur) : ventes Twizz nettes d'aujourd'hui, des 7 ou des 15 derniers jours
   app.get("/api/admin/pilotage", auth, admin, (req, res) => {
-    const days = [1, 7, 15, 30].includes(+req.query.days) ? +req.query.days : 15, P = compta.parisDate, now = Date.now();
+    const days = [1, 7, 15, 30].includes(+req.query.days) ? +req.query.days : 15, P = ms => compta.parisDate(ms - 3600e3), now = Date.now();   // une journée va de 1 h à 1 h (heure de Paris)
     const dayKey = n => P(now - n * 864e5), from = dayKey(days - 1), today = dayKey(0), from15 = dayKey(14);
     const cat = t => { t = String(t || "").toLowerCase(); return t.includes("private") ? "chat" : t.includes("collection") ? "coll" : t.includes("subscription") ? "abo"
       : t.includes("push") ? "push" : t.includes("stream") || t.includes("tip") ? "live" : "autre"; };

@@ -83,7 +83,7 @@
     q(".pl-sub span").textContent = ago(D.last);
     root.querySelectorAll(".pl-seg button").forEach(b => { const on = +b.dataset.d === DAYS; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     count(q("[data-k=net]"), D.net); count(q("[data-k=today]"), D.today.net); count(q("[data-k=reste]"), D.reste);
-    q("[data-n=today]").textContent = D.today.n ? D.today.n + " vente" + (D.today.n > 1 ? "s" : "") + " depuis minuit" : "pas encore de vente aujourd'hui";
+    q("[data-n=today]").textContent = D.today.n ? D.today.n + " vente" + (D.today.n > 1 ? "s" : "") + " depuis 1 h du matin" : "pas encore de vente aujourd'hui";
     q("[data-n=reste]").textContent = "après les modèles (" + eur(D.part) + ") et l'agence (" + eur(D.commission) + ")";
     [["chat", S.chat], ["coll", S.coll], ["abo", S.abo], ["live", S.live], ["push", S.push], ["part", D.part]].forEach(([k, v]) => count(q(`[data-k=${k}]`), v));
     q("[data-n=chat]").textContent = "dont " + eur(D.commission) + " pour l'agence (" + String(D.pct).replace(".", ",") + " %)";
