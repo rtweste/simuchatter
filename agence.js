@@ -55,9 +55,12 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       if (d >= from15 && d in series) series[d] = r2(series[d] + r.net);
       if (d === today) { todayNet += r.net; todayN++; }
       if (d < from) return; const c = cat(r.type); net += r.net; sums[c] += r.net;
-      const o = per[r.model_id] || (per[r.model_id] = { id: r.model_id, name: (M[r.model_id] || {}).name || "Sans modèle", net: 0, chat: 0 });
-      o.net += r.net; if (c === "chat") o.chat += r.net; });
-    const models = Object.values(per).map(o => ({ ...o, net: r2(o.net), chat: r2(o.chat), part: r2(o.net * (((M[o.id] || {}).creator_pct) ?? 50) / 100) })).sort((a, b) => b.net - a.net);
+      const o = per[r.model_id] || (per[r.model_id] = { id: r.model_id, name: (M[r.model_id] || {}).name || "Sans modèle", net: 0, chat: 0, src: {} });
+      o.net += r.net; if (c === "chat") o.chat += r.net; o.src[c] = (o.src[c] || 0) + r.net; });
+    const spark = {}; rows.forEach(r => { const d = P(r.at); if (!(d in series)) return; const o = spark[r.model_id] || (spark[r.model_id] = {}); o[d] = (o[d] || 0) + r.net; });
+    if (req.query.all) Object.values(M).forEach(m => { if (!per[m.id]) per[m.id] = { id: m.id, name: m.name, net: 0, chat: 0, src: {} }; });
+    const models = Object.values(per).map(o => ({ ...o, net: r2(o.net), chat: r2(o.chat), part: r2(o.net * (((M[o.id] || {}).creator_pct) ?? 50) / 100), pct: ((M[o.id] || {}).creator_pct) ?? 50,
+      src: Object.fromEntries(Object.entries(o.src).map(([k, v]) => [k, r2(v)])), spark: Object.keys(series).map(d => r2(((spark[o.id] || {})[d]) || 0)) })).sort((a, b) => b.net - a.net);
     const part = r2(models.reduce((t, m) => t + m.part, 0)), commission = r2(sums.chat * p / 100);
     Object.keys(sums).forEach(k => { sums[k] = r2(sums[k]); });
     res.json({ days, from, to: today, pct: p, net: r2(net), today: { net: r2(todayNet), n: todayN }, sums, part, commission, reste: r2(net - part - commission),

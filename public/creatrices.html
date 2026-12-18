@@ -168,6 +168,7 @@
 <div class="cr-scrim" id="scrim"></div>
 <aside class="cr-dw" id="dw"></aside>
 <script src="/common.js"></script>
+<script src="/modeles2-ui.js?v=1"></script>
 <script>
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ACC = [["#b388ff", "#ff7ab6"], ["#ff7ab6", "#ffb86b"], ["#5fd3a2", "#7dd3fc"], ["#7dd3fc", "#b388ff"], ["#ffd23f", "#ff6a3d"], ["#ff6b6b", "#b388ff"]];
@@ -298,7 +299,7 @@ $("scrim").onclick = closeEd;
 async function load() { const d = await api("/api/creators"); const id = C[cur]?.id; C = d.creators; ADMIN = d.admin; const i = C.findIndex(c => c.id === id); cur = i >= 0 ? i : cur; buildCar(); goC(cur, true);
   $("edW").innerHTML = ADMIN ? `<button class="cr-ed" id="ed">✎ Modifier la fiche</button>` : ""; if (ADMIN) $("ed").onclick = openEd; }
 (async () => {
-  const me = await api("/api/me"); renderShell("creatrices", me);
+  const me = await api("/api/me"); renderShell("creatrices", me); if (me.rk === "founder" && window.MODELES2) MODELES2.mount();
   if (window.RK === "founder") { try { window.LTV = await api("/api/admin/ltv"); } catch (e) {} }
   await load(); bindCar();
   const q = +new URLSearchParams(location.search).get("id"); if (q) { const i = C.findIndex(c => c.id === q); if (i >= 0) { pos = target = i; goC(i, true); } }
