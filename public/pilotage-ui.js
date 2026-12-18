@@ -51,7 +51,7 @@
 @media(max-width:1250px){.pl-r2{grid-template-columns:repeat(3,minmax(0,1fr))}.pl-big{font-size:38px}}
 @media(max-width:980px){.plt{padding:20px 16px 90px}.pl-r1,.pl-r3{grid-template-columns:1fr}.pl-r2{grid-template-columns:repeat(2,minmax(0,1fr))}.pl-hd h1{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.pl-rise,.pl-sub i{animation:none}.pl-cd,.pl-md .bar i{transition:none}}`;
-  let D = null, DAYS = 15, root = null;
+  let D = null, DAYS = "quinzaine", root = null;
   const ago = t => { if (!t) return "aucune vente Twizz lue pour l'instant"; const m = Math.round((Date.now() - t) / 60e3); return "Dernière vente lue sur Twizz " + (m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : m < 1440 ? "il y a " + Math.round(m / 60) + " h" : "il y a " + Math.round(m / 1440) + " j"); };
   function count(el, to) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, from = +el.dataset.v || 0; el.dataset.v = to;
@@ -81,7 +81,7 @@
   function paint() {
     const q = s => root.querySelector(s), S = D.sums;
     q(".pl-sub span").textContent = ago(D.last);
-    root.querySelectorAll(".pl-seg button").forEach(b => { const on = +b.dataset.d === DAYS; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    root.querySelectorAll(".pl-seg button").forEach(b => { const on = b.dataset.d === DAYS; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     count(q("[data-k=net]"), D.net); count(q("[data-k=today]"), D.today.net); count(q("[data-k=reste]"), D.reste);
     q("[data-n=today]").textContent = D.today.n ? D.today.n + " vente" + (D.today.n > 1 ? "s" : "") + " depuis 1 h du matin" : "pas encore de vente aujourd'hui";
     q("[data-n=reste]").textContent = "après les modèles (" + eur(D.part) + ") et l'agence (" + eur(D.commission) + ")";
@@ -93,14 +93,14 @@
     requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll(".pl-md .bar i").forEach(i => i.style.width = i.dataset.w)));
     chart();
   }
-  async function load() { try { D = await api("/api/admin/pilotage?days=" + DAYS); paint(); } catch (e) { root.querySelector(".pl-sub span").textContent = "Les chiffres ne se chargent pas : " + (e.message || "erreur"); } }
+  async function load() { try { D = await api("/api/admin/pilotage?per=" + DAYS); paint(); } catch (e) { root.querySelector(".pl-sub span").textContent = "Les chiffres ne se chargent pas : " + (e.message || "erreur"); } }
   const card = (k, l, i, extra = "") => `<div class="pl-cd"><div class="pl-lb"><span>${l}</span>${svg(IC[i], 16)}</div><b data-k="${k}">–</b>${extra}</div>`;
   async function mount(host) {
     if (!document.getElementById("plCss")) { const st = document.createElement("style"); st.id = "plCss"; st.textContent = CSS; document.head.appendChild(st);
       const f = document.createElement("link"); f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap"; document.head.appendChild(f); }
     host.innerHTML = `<div class="plt">
       <div class="pl-hd pl-rise"><div><h1>Accueil</h1><div class="pl-sub"><i></i><span>Lecture de Twizz…</span></div></div>
-        <div class="pl-seg" role="group" aria-label="Période"><button data-d="1">Aujourd'hui</button><button data-d="7">7 jours</button><button data-d="15">Quinzaine</button></div></div>
+        <div class="pl-seg" role="group" aria-label="Période"><button data-d="jour">Aujourd'hui</button><button data-d="quinzaine">Quinzaine</button><button data-d="mois">Mois</button></div></div>
       <div class="pl-r1 pl-rise" style="animation-delay:.08s">
         <div class="pl-cd pl-hero"><div class="pl-lb"><span>Net encaissé</span>${svg(IC.euro)}</div><div class="pl-big" data-k="net">–</div>
           <svg class="sp" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C12 30 18 26 28 27 S44 16 56 19 S74 8 84 11 S94 4 100 3" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
@@ -111,7 +111,7 @@
         <section class="pl-cd pl-sec"><h2>Tendance — net par jour</h2><div class="pl-ch"></div><div class="pl-ax"></div></section>
         <section class="pl-cd pl-sec"><h2>Modèles</h2><div class="pl-md"></div></section></div></div>`;
     host.style.maxWidth = "none"; host.style.padding = "0"; root = host.firstElementChild;
-    root.querySelectorAll(".pl-seg button").forEach(b => b.onclick = () => { DAYS = +b.dataset.d; load(); });
+    root.querySelectorAll(".pl-seg button").forEach(b => b.onclick = () => { DAYS = b.dataset.d; load(); });
     addEventListener("mousemove", e => { document.documentElement.style.setProperty("--mx", e.clientX + "px"); document.documentElement.style.setProperty("--my", e.clientY + "px"); }, { passive: true });
     await load(); setInterval(() => { if (!document.hidden) load(); }, 60000);
   }

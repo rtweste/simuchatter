@@ -38,13 +38,13 @@ window.MODELES2 = (() => {
 @media(max-width:1100px){.m2-g{grid-template-columns:1fr}.m2-f{position:static}}
 @media(max-width:640px){.m2{padding:20px 14px 90px}.m2-cards{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.m2-rise{animation:none}.m2-c,.m2-src .bar i{transition:none}}`;
-  let D = null, L = {}, SEL = null, DAYS = 30, root = null;
+  let D = null, L = {}, SEL = null, DAYS = "mois", root = null;
   const sparkPath = v => { const n = v.length, max = Math.max(1, ...v), X = i => i / (n - 1) * 100, Y = x => 30 - x / max * 26;
     let d = "M0 " + Y(v[0]).toFixed(1); for (let i = 1; i < n; i++) { const xm = (X(i - 1) + X(i)) / 2; d += ` C${xm.toFixed(1)} ${Y(v[i - 1]).toFixed(1)} ${xm.toFixed(1)} ${Y(v[i]).toFixed(1)} ${X(i).toFixed(1)} ${Y(v[i]).toFixed(1)}`; } return d; };
   function paint() {
     const ms = D.models, tot = D.net || 1, q = s => root.querySelector(s);
-    q(".m2-sub span").textContent = ms.length + " modèle" + (ms.length > 1 ? "s" : "") + " · " + (DAYS === 30 ? "30 derniers jours" : "7 derniers jours");
-    root.querySelectorAll(".m2-seg button").forEach(b => b.classList.toggle("on", +b.dataset.d === DAYS));
+    q(".m2-sub span").textContent = ms.length + " modèle" + (ms.length > 1 ? "s" : "") + " · " + (DAYS === "mois" ? "ce mois-ci" : "le mois dernier");
+    root.querySelectorAll(".m2-seg button").forEach(b => b.classList.toggle("on", b.dataset.d === DAYS));
     if (!ms.find(m => m.id === SEL)) SEL = ms.length ? ms[0].id : null;
     const ar = D.archived || [], ab = q(".m2-arc"); ab.innerHTML = ar.length ? `<div class="m2-lb">Retirées</div>${ar.map(a => `<div class="m2-ar"><span>${esc(a.name)}</span><button data-back="${a.id}">Remettre</button></div>`).join("")}` : "";
     ab.querySelectorAll("[data-back]").forEach(b => b.onclick = async () => { try { await api(`/api/admin/models/${b.dataset.back}/archive`, { body: { on: false } }); notify("Modèle remise", "", "ok"); load(); } catch (e) { notify("Impossible", e.message, "err"); } });
@@ -66,16 +66,16 @@ window.MODELES2 = (() => {
     requestAnimationFrame(() => requestAnimationFrame(() => f.querySelectorAll(".bar i").forEach(i => i.style.width = i.dataset.w)));
   }
   async function load() {
-    try { [D, L] = await Promise.all([api("/api/admin/pilotage?all=1&days=" + DAYS), api("/api/admin/ltv").catch(() => ({}))]); D.models = D.models.filter(m => m.id != null); paint(); }
+    try { [D, L] = await Promise.all([api("/api/admin/pilotage?all=1&per=" + DAYS), api("/api/admin/ltv").catch(() => ({}))]); D.models = D.models.filter(m => m.id != null); paint(); }
     catch (e) { root.querySelector(".m2-sub span").textContent = "Les modèles ne se chargent pas : " + (e.message || "erreur"); }
   }
   function mount() {
     if (!document.getElementById("m2Css")) { const st = document.createElement("style"); st.id = "m2Css"; st.textContent = CSS; document.head.appendChild(st); }
     const old = document.getElementById("cr"); root = document.createElement("div"); root.className = "m2"; old.parentNode.insertBefore(root, old); old.hidden = true; old.classList.add("m2-old");
     root.innerHTML = `<div class="m2-hd m2-rise"><div><h1>Modèles</h1><div class="m2-sub"><i></i><span>Chargement…</span></div></div>
-      <div class="m2-act"><div class="m2-seg" role="group" aria-label="Période"><button data-d="7">7 jours</button><button data-d="30">30 jours</button></div><button class="m2-add" id="m2Det" aria-expanded="false">Fiches détaillées</button><a class="m2-add" href="/admin#crea">+ Ajouter une modèle</a></div></div>
+      <div class="m2-act"><div class="m2-seg" role="group" aria-label="Période"><button data-d="mois-1">Mois dernier</button><button data-d="mois">Ce mois</button></div><button class="m2-add" id="m2Det" aria-expanded="false">Fiches détaillées</button><a class="m2-add" href="/admin#crea">+ Ajouter une modèle</a></div></div>
       <div class="m2-g m2-rise" style="animation-delay:.1s"><div><div class="m2-cards"></div><div class="m2-arc"></div></div><section class="m2-f" aria-live="polite"></section></div>`;
-    root.querySelectorAll(".m2-seg button").forEach(b => b.onclick = () => { DAYS = +b.dataset.d; load(); });
+    root.querySelectorAll(".m2-seg button").forEach(b => b.onclick = () => { DAYS = b.dataset.d; load(); });
     const det = root.querySelector("#m2Det"); det.onclick = () => { old.hidden = !old.hidden; det.setAttribute("aria-expanded", !old.hidden); det.textContent = old.hidden ? "Fiches détaillées" : "Masquer les fiches"; if (!old.hidden) old.scrollIntoView({ behavior: "smooth" }); };
     load();
   }
