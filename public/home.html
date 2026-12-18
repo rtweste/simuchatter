@@ -811,7 +811,8 @@ function heroAdm(line, brut, ahead) {
   const h = new Date().getHours(), hello = h < 5 ? "Bonne nuit" : h < 18 ? "Bonjour" : "Bonsoir";
   const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" });
   const n = D.pendingSales.n;
-  const chips = window.RK === "assistant" ? `<a class="act hot" href="/planning">${icon("calendar")}Planning</a><a class="act" href="/chat">${icon("bubbles")}Chat d'équipe</a><a class="act" href="/compta">${icon("euro")}Paies</a>`
+  const chips = window.RK === "founder" ? `<a class="act hot" href="/agence">${icon("chat")}Agence</a><a class="act" href="/compta">${icon("euro")}Compta</a><a class="act" href="/messagerie">${icon("bubbles")}Messagerie</a>`
+    : window.RK === "assistant" ? `<a class="act hot" href="/planning">${icon("calendar")}Planning</a><a class="act" href="/chat">${icon("bubbles")}Chat d'équipe</a><a class="act" href="/compta">${icon("euro")}Paies</a>`
     : `<a class="act ${n ? "hot" : "dim"}" href="/ventes">${icon("receipt")}<span>Valider<span class="lx"> les ventes</span></span><span class="n">${n}</span></a>`
     + `<a class="act ${n ? "" : "hot"}" href="/compta">${icon("euro")}Saisir le CA</a>`
     + `<a class="act" href="/planning">${icon("calendar")}Planning</a>`;
@@ -869,11 +870,22 @@ function renderAdmin() {
     + (NM ? kpiAdm("k1", "Paie <em>des chatters</em>", eur(t.chatters), mt, k1, "/compta") : kpiAdm("k1", "Marge <em>de l'agence</em>", eur(t.margin), mt, k1, "/compta"))
     + `<div class="b a-logo" style="${wv("logo")}" aria-hidden="true"><div class="lgfx la" id="lgfx"></div></div>`
     + `<div class="b a-feed" style="${wv("feed")}"><div class="fxroot" id="fxroot"></div></div>`
-    + podAdm(D.leaderboard.slice(0, 3));
+    + (window.RK === "founder" ? `<a class="b a-pod" href="/agence" style="text-decoration:none;color:inherit;${wv("pod")}"><h3>Agence <em>de chatting</em></h3><div id="agHome" class="empty2">…</div></a>` : podAdm(D.leaderboard.slice(0, 3)));
   FX = FeedFX($("fxroot"), D.feed, D.live);
+  if (window.RK === "founder") agHome();
   LogoAurora($("lgfx"));
 }
 let FX = null;
+// fondateur : carte « Agence de chatting » (commission du mois et dernier bulletin de l'IA)
+async function agHome() {
+  const el = $("agHome"); if (!el) return; const f = n => Number(n || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  try { const [a, b] = await Promise.all([api("/api/admin/agence"), api("/api/admin/agence/bulletin").catch(() => ({ items: [] }))]);
+    const last = b.items.length ? b.items[b.items.length - 1].day : null, today = b.items.filter(x => x.day === last && x.score != null);
+    const avg = today.length ? today.reduce((t, x) => t + x.score, 0) / today.length : null;
+    el.className = ""; el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:10px"><div><small style="display:block;font:700 10px Inter;letter-spacing:.14em;color:#7a7a7a;text-transform:uppercase">Commission du mois</small><b style="display:block;margin-top:6px;font:900 26px Inter;letter-spacing:-.04em">${f(a.commission)}</b><span style="font-size:12px;color:#7a7a7a">${String(a.pct).replace(".", ",")} % de ${f(a.chat)} de chatting net</span></div>
+      <div><small style="display:block;font:700 10px Inter;letter-spacing:.14em;color:#7a7a7a;text-transform:uppercase">Note de l'IA</small><b style="display:block;margin-top:6px;font:900 26px Inter;letter-spacing:-.04em">${avg == null ? "–" : avg.toFixed(1).replace(".", ",") + "<span style='font-size:14px;color:#7a7a7a'>/10</span>"}</b><span style="font-size:12px;color:#7a7a7a">${avg == null ? "premier bulletin demain matin" : "moyenne des modèles"}</span></div></div>`;
+  } catch (e) { el.textContent = "Indisponible"; }
+}
 let FEED_KEYS = new Set();
 function feedB() {
   const items = D.feed.slice(0, desk() ? 6 : 5);

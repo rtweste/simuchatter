@@ -1,0 +1,5 @@
+/* Refonte 2026-12 (fondateur) : lumière douce, panneaux en verre, noir et blanc */
+html.rk-founder body{background:radial-gradient(900px circle at 85% -10%,rgba(255,255,255,.07),transparent 60%),radial-gradient(700px circle at 25% 110%,rgba(255,255,255,.05),transparent 60%),#0a0a0a fixed}
+html.rk-founder .hm .b,html.rk-founder .c-card,html.rk-founder .it,html.rk-founder .auto{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.018))!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 60px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+html.rk-founder .hm .b::after,html.rk-founder .c-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:radial-gradient(320px circle at var(--mx,-500px) var(--my,-500px),rgba(255,255,255,.45),transparent 60%) fixed;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+html.rk-founder .tabs{background:rgba(0,0,0,.35)!important;border-color:rgba(255,255,255,.08)!important}

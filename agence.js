@@ -40,6 +40,14 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     res.json({ ok: true, pct: r2(v) });
   });
 
+  // LTV : ce que rapporte un fan payant en moyenne (net, toutes ventes Twizz depuis le début du suivi), par créatrice
+  app.get("/api/admin/ltv", auth, admin, (req, res) => {
+    const since30 = Date.now() - 30 * 864e5, out = {};
+    try { db.prepare(`SELECT model_id, COUNT(DISTINCT fan_id) fans, SUM(net) total, SUM(CASE WHEN at >= ? THEN net ELSE 0 END) n30,
+        COUNT(DISTINCT CASE WHEN at >= ? THEN fan_id END) f30, MIN(at) first FROM twizz_tx WHERE refund = 0 AND net > 0 AND fan_id IS NOT NULL AND fan_id <> '' AND model_id IS NOT NULL GROUP BY model_id`).all(since30, since30)
+      .forEach(r => { out[r.model_id] = { fans: r.fans, total: r2(r.total), ltv: r.fans ? r2(r.total / r.fans) : 0, net30: r2(r.n30), fans30: r.f30, since: compta.parisDate(r.first) }; }); } catch (e) {}
+    res.json(out);
+  });
   // partage entre associés
   function partage(mk, me) {
     const A = agencyOf(mk), [n0, n1] = names(me);
