@@ -77,6 +77,7 @@ html.rk-founder .hd .crs{margin:0 0 0 auto}
 html.rk-founder .crs button{height:52px;padding:5px 20px 5px 5px;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
 html.rk-founder .crs button.on{background:linear-gradient(135deg,#fff,#d9d9d9);box-shadow:0 10px 34px rgba(255,255,255,.2)}
 html.rk-founder .crs button .q{background:#e0484a;color:#fff}
+html.rk-founder .sw.on{background:#f5f5f5!important;border-color:#f5f5f5!important}html.rk-founder .sw.on i{background:#0a0a0a!important}
 .ct-sub{display:flex;align-items:center;gap:8px;margin:10px 0 0;color:#8f8f8f;font-size:13.5px}.ct-sub i{width:7px;height:7px;border-radius:50%;background:#f5f5f5;animation:ctPing 2.4s ease-out infinite}
 @keyframes ctPing{0%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}70%,100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
 .ct-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 18px}
@@ -170,8 +171,8 @@ async function paintFeed() {
         <input class="inp" type="time" id="tAdd" aria-label="Ajouter une heure"><button class="btn sm" id="tAddB">${SV(I.plus, 13)}Ajouter</button></div>
       <div class="rc"><label class="mini"><button class="sw ${R.recycle ? "on" : ""}" id="rRc" aria-label="Banque qui tourne"><i></i></button><span><b>Banque qui tourne</b><small>Quand la file est vide, la plus ancienne publication est retirée de Twizz puis republiée. Les photos tournent sans fin.</small></span></label></div>
       <div class="nx">${!D.auto ? "La publication automatique est coupée par le fondateur : la file ne part qu'à la main." : !R.on ? "Rythme désactivé pour cette créatrice." : nx ? `Prochaine publication : <b>${when(nx)}</b>${P.queue.filter(x => x.status === "queued").length ? "" : R.recycle && P.history.length ? " · file vide : la plus ancienne sera republiée" : " · <span style='color:#f0b54a'>la file est vide</span>"}` : "Aucune heure prévue."}</div></div>
-    <div class="pn"><div class="ph"><h3>File <em>d'attente</em></h3><div class="r"><button class="btn w" id="addB">${SV(I.vault)}Ajouter depuis le coffre</button></div></div><div id="q"></div></div>
-    <div class="pn"><div class="ph"><h3>Déjà <em>publiées</em></h3><div class="r" style="font:700 12px Inter;color:#7a7a7a">${P.history.length} dans la banque</div></div><div id="h"></div></div>`;
+    <div class="pn"><div class="ph"><h3>File <em>d'attente</em></h3><div class="r"><label class="btn" style="cursor:pointer">${SV(I.plus)}Depuis l'ordi<input type="file" id="pcF" accept="image/*,video/*" multiple hidden></label><button class="btn w" id="addB">${SV(I.vault)}Ajouter depuis le coffre</button></div></div><div id="upq"></div><div id="q"></div></div>
+    <div class="pn"><div class="ph"><h3>Déjà <em>publiées</em></h3><div class="r" style="font:700 12px Inter;color:#7a7a7a">${P.history.length} dans la banque${D.founder ? `<button class="btn sm r" id="wipeB" style="margin-left:10px">${SV(I.trash, 13)}Vider le feed Twizz</button>` : ""}</div></div>${wipeHtml(c)}<div id="h"></div></div>`;
   $("q").innerHTML = P.queue.length ? P.queue.map((p, i) => `<div class="it ${p.status === "failed" ? "fail" : ""}" data-id="${p.id}">
       <div class="th" style="background-image:url('${esc(p.file.thumb || "")}')"><span class="k">${p.file.kind === "video" ? "Vidéo" : "Photo"}</span></div>
       <div><textarea data-tx placeholder="Description de la publication (facultatif)" maxlength="2000">${esc(p.text || "")}</textarea>
@@ -189,6 +190,10 @@ async function paintFeed() {
   $("tAddB").onclick = () => { const v = $("tAdd").value; if (!v) return notify("Choisis une heure", "", "info"); rule({ times: [...R.times, v] }); };
   $("tab").querySelectorAll("[data-rm]").forEach(b => { if (b.closest(".tm")) b.onclick = () => rule({ times: R.times.filter(t => t !== b.dataset.rm) }); });
   $("addB").onclick = () => vault(c);
+  $("pcF").onchange = e => { const L = [...e.target.files]; e.target.value = ""; pcUpload(c, L); };
+  const wb = $("wipeB"); if (wb) wb.onclick = async () => { const w = prompt(`Supprimer TOUTES les publications du feed Twizz de ${c.label} ?\n\nC'est définitif sur Twizz : les publications ne pourront pas être récupérées. La file d'attente et la banque du site ne sont pas touchées.\n\nÉcris SUPPRIMER pour confirmer.`);
+    if (w === null) return; try { await api(`/api/pub/${enc(c.id)}/feed/wipe`, { body: { confirm: w } }); notify("Suppression lancée", "Les publications partent une à une", "ok"); await load(); } catch (x) { notify("Impossible", x.message, "err"); } };
+  if (c.wipe && c.wipe.running) setTimeout(() => { if (cur() && cur().id === c.id) load(); }, 4000);
   $("q").querySelectorAll(".it").forEach(el => { const id = el.dataset.id, post = b => api(`/api/pub/posts/${id}`, { body: b });
     const tx = el.querySelector("[data-tx]"); let t0 = tx.value; tx.onblur = async () => { if (tx.value === t0) return; try { await post({ text: tx.value }); t0 = tx.value; notify("Description enregistrée", "", "ok"); } catch (e) { notify("Erreur", e.message, "err"); } };
     el.querySelector("[data-bl]").onclick = async e => { const on = !e.currentTarget.classList.contains("on"); try { await post({ blurred: on }); e.currentTarget.classList.toggle("on", on); } catch (er) { notify("Erreur", er.message, "err"); } };
@@ -223,6 +228,22 @@ function founderFeed(c, P, R, nx) {
     <small>${!D.auto ? "La publication automatique est coupée." : !R.on ? "Le rythme est coupé pour " + esc(c.label) + "." : left < 0 && !R.recycle ? "La file sera vide avant la fin de la semaine : ajoute des posts." : "Chaque point est un post qui partira."}</small>`;
   L.append(pns[1], pns[2]); Rt.append(auto, pns[0], days); tab.append(L, Rt); tab.classList.add("ct-g");
   $("ctAuto").onclick = () => { const b = $("autoSw"); if (b) b.click(); };
+}
+
+// état de la suppression de tout le feed
+function wipeHtml(c) { const w = c.wipe; if (!w) return "";
+  return `<div class="nx" style="margin:4px 0 10px">${w.running ? `Suppression du feed en cours… <b>${w.done} / ${w.found || "?"}</b>` : `Feed vidé : <b>${w.done}</b> publication${w.done > 1 ? "s" : ""} supprimée${w.done > 1 ? "s" : ""}${w.failed ? ` · ${w.failed} en échec${w.error ? " (" + esc(w.error) + ")" : ""}` : ""}${w.error && !w.failed ? " · " + esc(w.error) : ""}`}</div>`; }
+// photos et vidéos envoyées depuis l'ordinateur : une à une, avec la progression
+async function pcUpload(c, L) {
+  const box = $("upq"); if (!box || !L.length) return;
+  for (let i = 0; i < L.length; i++) { const f = L[i];
+    box.innerHTML = `<div class="nx" style="margin:4px 0 10px">Envoi ${i + 1} / ${L.length} : <b>${esc(f.name)}</b> · <span id="upP">0 %</span><div style="height:4px;margin-top:8px;border-radius:4px;background:#1c1c1c;overflow:hidden"><i id="upB" style="display:block;height:100%;width:0;background:#f5f5f5;transition:width .2s"></i></div></div>`;
+    const ok = await new Promise(res => { const x = new XMLHttpRequest(); x.open("POST", `/api/pub/${enc(c.id)}/posts/upload`); x.setRequestHeader("Content-Type", f.type || "application/octet-stream"); x.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
+      x.upload.onprogress = e => { if (e.lengthComputable) { const p = Math.round(e.loaded / e.total * 100); const b = $("upB"), t = $("upP"); if (b) b.style.width = p + "%"; if (t) t.textContent = p + " %"; } };
+      x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch (e) {} if (x.status >= 400) { notify("Envoi impossible", (r.error || "Erreur") + " · " + f.name, "err"); res(false); } else res(true); };
+      x.onerror = () => { notify("Envoi interrompu", f.name, "err"); res(false); }; x.send(f); });
+    if (!ok) continue; }
+  box.innerHTML = ""; notify("Ajouté à la file", L.length > 1 ? L.length + " fichiers" : L[0].name, "ok"); await load();
 }
 
 /* ---------------- coffre (choix des médias) ---------------- */

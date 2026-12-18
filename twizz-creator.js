@@ -12,6 +12,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   const log = (...a) => { try { gest.log(...a); } catch (e) {} };
   const fail = msg => { const e = new Error(msg); e.twizz = true; return e; };
   const PRES_DIR = path.join(dataDir, "presentation"); fs.mkdirSync(PRES_DIR, { recursive: true });
+  const FEED_DIR = path.join(dataDir, "feed-files"); fs.mkdirSync(FEED_DIR, { recursive: true });   // photos et vidéos du feed envoyées depuis l'ordinateur
 
   const S = {
     get(k, d) { const r = db.prepare("SELECT value FROM settings WHERE key = ?").get(k); if (!r) return d; try { return JSON.parse(r.value); } catch (e) { return r.value; } },
@@ -37,6 +38,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   /* ---------- session de chaque créatrice ---------- */
   const SESS = S.get("twizz_csess", {}) || {};
   const saveSess = () => S.set("twizz_csess", SESS);
+  const WIPE = {};   // suppression de tout le feed en cours, par créatrice
   const CHC = cid => { const c = S.get("twizz_pub_ch:" + cid, null); return c && c.exp > Date.now() ? c : null; };   // code de sécurité en attente pour une créatrice
   const STAT = S.get("twizz_cstat", {}) || {};   // dernier test / dernière erreur par créatrice (sans aucun secret)
   const setStat = (cid, o) => { STAT[cid] = { ...(STAT[cid] || {}), ...o, at: now() }; S.set("twizz_cstat", STAT); };
@@ -151,7 +153,13 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     if (busy.has(id) || p.status === "publishing") throw fail("Publication déjà en cours");
     busy.add(id); db.prepare("UPDATE twizz_posts SET status = 'publishing', error = NULL WHERE id = ?").run(id);
     try {
-      const f = new FormData(); f.set("isPrivate", p.blurred ? "true" : "false"); f.set("type", p.file.kind === "video" ? "video" : "photo"); f.set("text", p.text || ""); f.set("quickFiles", str(p.file.id));
+      const f = new FormData(); f.set("isPrivate", p.blurred ? "true" : "false"); f.set("type", p.file.kind === "video" ? "video" : "photo"); f.set("text", p.text || "");
+      // fichier envoyé depuis l'ordinateur : une photo part dans la requête, une vidéo passe d'abord par le stockage Twizz (comme sur le site de Twizz)
+      if (p.file.local) { const fp = path.join(FEED_DIR, path.basename(p.file.local)); if (!fs.existsSync(fp)) throw fail("Fichier plus sur le serveur : ajoute-le de nouveau");
+        if (p.file.kind === "video") { const up = await upload(p.creator_id, { path: fp, name: p.file.name || "video.mp4", type: p.file.type || "video/mp4" });
+          f.append("videoFiles", JSON.stringify([{ Location: up.Location, Key: up.Key, ETag: up.ETag, Bucket: up.Bucket, filename: up.filename, size: up.size }])); }
+        else f.append("files", new Blob([fs.readFileSync(fp)], { type: p.file.type || "image/jpeg" }), p.file.name || "photo.jpg"); }
+      else f.set("quickFiles", str(p.file.id));
       // même clé à chaque nouvel essai : Twizz ne crée pas deux fois la même publication
       const j = await call(p.creator_id, "POST", "/feeds/creators", f, { "x-idempotency-key": p.idem });
       const d = dataOf(j) || {}; let fid = str(d._id || d.id || (d.feed && d.feed._id) || (d.newFeed && d.newFeed._id) || "");
@@ -277,7 +285,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     const pq = db.prepare("SELECT COUNT(*) n FROM twizz_pres WHERE creator_id = ? AND status = 'queued'").get(c.id).n;
     const last = db.prepare("SELECT MAX(published_at) t FROM twizz_posts WHERE creator_id = ? AND status = 'published'").get(c.id).t;
     return { id: c.id, label: c.label, username: c.username || null, model: c.model || null, varName: c.username ? varName(c.username) : null, hasPassword: !!passOf(c),
-      connected: !!(SESS[c.id] && SESS[c.id].token), stat: STAT[c.id] || null, challenge: (x => x ? { email: x.email, exp: x.exp } : null)(CHC(c.id)), queue: q, presQueue: pq, lastPublished: last || null, next: autoOn() ? nextSlot(c.id) : null, rule: ruleOf(c.id), presRule: presRuleOf(c.id) };
+      connected: !!(SESS[c.id] && SESS[c.id].token), stat: STAT[c.id] || null, challenge: (x => x ? { email: x.email, exp: x.exp } : null)(CHC(c.id)), wipe: WIPE[c.id] || null, queue: q, presQueue: pq, lastPublished: last || null, next: autoOn() ? nextSlot(c.id) : null, rule: ruleOf(c.id), presRule: presRuleOf(c.id) };
   };
   app.get("/api/pub", auth, mgr, wrap(async req => ({ auto: autoOn(), founder: req.user.rk === "founder", creators: creators().map(summary) })));
   app.post("/api/pub/auto", auth, founder, wrap(async req => { const on = !!(req.body && req.body.on); S.set("twizz_pub_auto", on);
@@ -321,7 +329,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     return { ok: true }; }));
   app.post("/api/pub/posts/:id", auth, mgr, wrap(async req => { const id = parseInt(req.params.id, 10), p = db.prepare("SELECT * FROM twizz_posts WHERE id = ?").get(id), b = req.body || {};
     if (!p) throw fail("Publication introuvable"); if (p.status === "published" || p.status === "publishing") throw fail("Cette publication est déjà partie");
-    if (b.remove) { db.prepare("DELETE FROM twizz_posts WHERE id = ?").run(id); return { ok: true }; }
+    if (b.remove) { db.prepare("DELETE FROM twizz_posts WHERE id = ?").run(id); try { const f = JSON.parse(p.file || "{}"); if (f.local) fs.unlinkSync(path.join(FEED_DIR, path.basename(f.local))); } catch (e) {} return { ok: true }; }
     if (typeof b.text === "string") db.prepare("UPDATE twizz_posts SET text = ? WHERE id = ?").run(b.text.slice(0, 2000), id);
     if (typeof b.blurred === "boolean") db.prepare("UPDATE twizz_posts SET blurred = ? WHERE id = ?").run(b.blurred ? 1 : 0, id);
     if (b.retry && p.status === "failed") db.prepare("UPDATE twizz_posts SET status = 'queued', error = NULL WHERE id = ?").run(id);
@@ -329,6 +337,41 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
       if (i >= 0) { if (b.move === "top" && i > 0) db.prepare("UPDATE twizz_posts SET pos = ? WHERE id = ?").run(L[0].pos - 1, id);
         else if (b.move === "up" && i > 0) { db.prepare("UPDATE twizz_posts SET pos = ? WHERE id = ?").run(L[i - 1].pos, id); db.prepare("UPDATE twizz_posts SET pos = ? WHERE id = ?").run(L[i].pos, L[i - 1].id); }
         else if (b.move === "down" && i < L.length - 1) { db.prepare("UPDATE twizz_posts SET pos = ? WHERE id = ?").run(L[i + 1].pos, id); db.prepare("UPDATE twizz_posts SET pos = ? WHERE id = ?").run(L[i].pos, L[i + 1].id); } } }
+    return { ok: true }; }));
+  app.post("/api/pub/:cid/posts/upload", auth, mgr, (req, res) => {
+    try {
+      const c = okC(req.params.cid), type = str(req.headers["content-type"]).split(";")[0], name = decodeURIComponent(str(req.headers["x-file-name"] || "media")).replace(/[\\/]/g, "_").slice(0, 120);
+      const kind = /^image\//.test(type) ? "image" : /^video\//.test(type) ? "video" : null; if (!kind) return res.status(400).json({ error: "Envoie une photo ou une vidéo" });
+      const max = (kind === "video" ? 500 : 40) * 1024 * 1024, len = parseInt(req.headers["content-length"] || "0", 10); if (len > max) return res.status(400).json({ error: kind === "video" ? "Vidéo trop lourde (500 Mo au plus)" : "Photo trop lourde (40 Mo au plus)" });
+      const ext = (path.extname(name) || (kind === "video" ? ".mp4" : ".jpg")).toLowerCase().replace(/[^.a-z0-9]/g, "").slice(0, 6), fn = crypto.randomUUID() + ext, fp = path.join(FEED_DIR, fn), out = fs.createWriteStream(fp); let n = 0, aborted = false;
+      req.on("data", ch => { n += ch.length; if (n > max && !aborted) { aborted = true; req.unpipe(out); out.destroy(); } });
+      req.pipe(out);
+      out.on("finish", () => { if (aborted) return; const pos = (db.prepare("SELECT MAX(pos) p FROM twizz_posts WHERE creator_id = ?").get(c.id).p || 0) + 1;
+        const id = db.prepare("INSERT INTO twizz_posts (creator_id, file, text, blurred, pos, idem, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)")
+          .run(c.id, JSON.stringify({ local: fn, kind, type, name, size: n }), str(req.headers["x-text"] ? decodeURIComponent(req.headers["x-text"]) : "").slice(0, 2000), req.headers["x-blurred"] === "0" ? 0 : 1, pos, crypto.randomUUID(), req.user.id, now()).lastInsertRowid;
+        db.prepare("UPDATE twizz_posts SET file = ? WHERE id = ?").run(JSON.stringify({ local: fn, kind, type, name, size: n, thumb: kind === "image" ? `/api/pub/posts/${id}/file` : "" }), id);
+        res.json({ ok: true, id }); });
+      const bad = msg => { try { fs.unlinkSync(fp); } catch (e) {} if (!res.headersSent) res.status(400).json({ error: msg }); };
+      out.on("close", () => { if (aborted) bad("Fichier trop lourd"); });
+      req.on("aborted", () => bad("Envoi interrompu"));
+    } catch (e) { res.status(400).json({ error: e.message }); }
+  });
+  app.get("/api/pub/posts/:id/file", auth, mgr, (req, res) => { const p = postRow(db.prepare("SELECT * FROM twizz_posts WHERE id = ?").get(parseInt(req.params.id, 10)));
+    if (!p || !p.file.local) return res.status(404).end(); const fp = path.join(FEED_DIR, path.basename(p.file.local)); if (!fs.existsSync(fp)) return res.status(404).end();
+    res.setHeader("Content-Type", p.file.type || "application/octet-stream"); res.setHeader("Cache-Control", "private, max-age=86400"); fs.createReadStream(fp).pipe(res); });
+  // supprimer TOUTES les publications du feed Twizz de la créatrice (en arrière-plan, une à une, au rythme d'un navigateur)
+  app.post("/api/pub/:cid/feed/wipe", auth, founder, wrap(async req => { const c = okC(req.params.cid);
+    if (WIPE[c.id] && WIPE[c.id].running) throw fail("Suppression déjà en cours");
+    if (str((req.body || {}).confirm).trim().toUpperCase() !== "SUPPRIMER") throw fail("Écris SUPPRIMER pour confirmer");
+    const W = WIPE[c.id] = { running: true, found: 0, done: 0, failed: 0, at: now(), error: null };
+    (async () => { try {
+        const ids = new Set(); for (let pg = 1; pg <= 60; pg++) { const L = dataOf(await call(c.id, "GET", "/feeds/creators?page=" + pg)); const A = Array.isArray(L) ? L : (L && (L.feeds || L.data || L.items)) || [];
+          const before = ids.size; A.forEach(x => { const id = str(x && (x._id || x.id)); if (id) ids.add(id); }); if (!A.length || ids.size === before) break; await sleep(500 + Math.random() * 500); }
+        W.found = ids.size;
+        for (const id of ids) { try { await call(c.id, "DELETE", `/feeds/creators/${encodeURIComponent(id)}`); W.done++; } catch (e) { if (/code 404|not found|introuvable/i.test(e.message)) W.done++; else { W.failed++; W.error = str(e.message).slice(0, 200); } }
+          db.prepare("UPDATE twizz_posts SET feed_id = NULL WHERE creator_id = ? AND feed_id = ?").run(c.id, id); await sleep(700 + Math.random() * 600); }
+        log(req.user.id, "a", `Feed de **${c.label}** vidé`, `${W.done} publication(s) supprimée(s)${W.failed ? `, ${W.failed} en échec` : ""}`);
+      } catch (e) { W.error = str(e.message).slice(0, 200); } finally { W.running = false; W.end = now(); } })();
     return { ok: true }; }));
   app.post("/api/pub/posts/:id/publish", auth, mgr, wrap(async req => publish(parseInt(req.params.id, 10), req.user.id, "manual")));
   app.post("/api/pub/posts/:id/recycle", auth, mgr, wrap(async req => recycle(parseInt(req.params.id, 10), req.user.id, "manual")));
