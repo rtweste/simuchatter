@@ -37,6 +37,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   /* ---------- session de chaque créatrice ---------- */
   const SESS = S.get("twizz_csess", {}) || {};
   const saveSess = () => S.set("twizz_csess", SESS);
+  const CHC = cid => { const c = S.get("twizz_pub_ch:" + cid, null); return c && c.exp > Date.now() ? c : null; };   // code de sécurité en attente pour une créatrice
   const STAT = S.get("twizz_cstat", {}) || {};   // dernier test / dernière erreur par créatrice (sans aucun secret)
   const setStat = (cid, o) => { STAT[cid] = { ...(STAT[cid] || {}), ...o, at: now() }; S.set("twizz_cstat", STAT); };
   let chain = Promise.resolve(), lastAt = 0;
@@ -61,10 +62,17 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     const c = creatorOf(cid); if (!c) throw fail("Créatrice inconnue");
     if (!c.username) throw fail("Pseudo Twizz de la créatrice inconnu : teste d'abord la connexion Twizz dans Réglages fondateur");
     const pw = passOf(c); if (!pw) throw fail(`Mot de passe absent : ajoute la variable ${varName(c.username)} dans Railway`);
-    SESS[cid] = { cookies: {}, deviceId: (SESS[cid] && SESS[cid].deviceId) || crypto.randomUUID() };
+    // un code envoyé par mail attend déjà : on n'en redemande pas un autre (sinon Twizz bloque l'envoi)
+    const pend = CHC(cid); if (pend) throw fail(`Twizz attend le code de sécurité envoyé par mail${pend.email ? " à " + pend.email : ""} : entre-le dans Contenu`);
+    const keep = {}; Object.keys((SESS[cid] && SESS[cid].cookies) || {}).forEach(k => { if (!/^(token|refreshToken)$/i.test(k)) keep[k] = SESS[cid].cookies[k]; });   // garde le cookie « appareil de confiance »
+    SESS[cid] = { cookies: keep, deviceId: (SESS[cid] && SESS[cid].deviceId) || crypto.randomUUID() };
     const r = await raw(cid, "POST", "/auth/login", { usernameOrEmail: c.username, password: pw, remember: true, device: { userAgent: UA, platform: "MacIntel", language: "fr-FR", browser: "Chrome", os: "MacOS" } });
     if (isBlocked(r)) throw fail("Twizz bloque les requêtes du serveur (protection Cloudflare)");
     const d = (r.json && (r.json.data || r.json)) || {}, tok = d.token || (SESS[cid].cookies && SESS[cid].cookies.token);
+    // nouvel appareil : Twizz envoie un code par mail à la créatrice, le fondateur le recopie dans Contenu
+    if (!tok && d.step === "device-code" && d.challengeId) { const ch = { id: String(d.challengeId), email: String(d.maskedEmail || ""), exp: now() + (+d.codeExpiresIn || 600) * 1e3 }; S.set("twizz_pub_ch:" + cid, ch);
+      throw fail(`Twizz demande un code de sécurité envoyé par mail${ch.email ? " à " + ch.email : ""} : entre-le dans Contenu`); }
+    if (!tok && r.json && r.json.message === "security-code-send-limit") throw fail("Twizz a envoyé trop de codes à ce compte : réessaie dans 30 minutes");
     if (!tok) throw fail(r.json && r.json.message ? "Connexion refusée par Twizz : " + r.json.message : `Connexion refusée par Twizz (code ${r.status})`);
     Object.assign(SESS[cid], { token: tok, refreshToken: d.refreshToken || null, deviceId: d.deviceId || SESS[cid].deviceId, at: now() }); saveSess();
   }
@@ -269,12 +277,25 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     const pq = db.prepare("SELECT COUNT(*) n FROM twizz_pres WHERE creator_id = ? AND status = 'queued'").get(c.id).n;
     const last = db.prepare("SELECT MAX(published_at) t FROM twizz_posts WHERE creator_id = ? AND status = 'published'").get(c.id).t;
     return { id: c.id, label: c.label, username: c.username || null, model: c.model || null, varName: c.username ? varName(c.username) : null, hasPassword: !!passOf(c),
-      connected: !!(SESS[c.id] && SESS[c.id].token), stat: STAT[c.id] || null, queue: q, presQueue: pq, lastPublished: last || null, next: autoOn() ? nextSlot(c.id) : null, rule: ruleOf(c.id), presRule: presRuleOf(c.id) };
+      connected: !!(SESS[c.id] && SESS[c.id].token), stat: STAT[c.id] || null, challenge: (x => x ? { email: x.email, exp: x.exp } : null)(CHC(c.id)), queue: q, presQueue: pq, lastPublished: last || null, next: autoOn() ? nextSlot(c.id) : null, rule: ruleOf(c.id), presRule: presRuleOf(c.id) };
   };
   app.get("/api/pub", auth, mgr, wrap(async req => ({ auto: autoOn(), founder: req.user.rk === "founder", creators: creators().map(summary) })));
   app.post("/api/pub/auto", auth, founder, wrap(async req => { const on = !!(req.body && req.body.on); S.set("twizz_pub_auto", on);
     log(req.user.id, "a", `**${req.user.username}** a ${on ? "activé" : "coupé"} la publication automatique Twizz`, ""); return { auto: on }; }));
   // test de connexion : on se connecte au compte de la créatrice et on lit son profil (aucune écriture)
+  // code de sécurité reçu par mail par la créatrice (nouvel appareil)
+  app.post("/api/pub/:cid/code", auth, mgr, wrap(async req => { const c = okC(req.params.cid), ch = CHC(c.id), code = str((req.body || {}).code).replace(/\D/g, "");
+    if (!ch) throw fail("Aucun code en attente : clique d'abord sur « Tester la connexion »"); if (code.length < 4) throw fail("Entre le code à 6 chiffres reçu par mail");
+    const r = await raw(c.id, "POST", "/auth/login/verify-code", { challengeId: ch.id, code, rememberDevice: true, device: { userAgent: UA, platform: "MacIntel", language: "fr-FR", browser: "Chrome", os: "MacOS" } });
+    const d = (r.json && (r.json.data || r.json)) || {}, tok = d.token || (SESS[c.id] && SESS[c.id].cookies && SESS[c.id].cookies.token), m = (r.json && r.json.message) || "";
+    if (!tok) { if (/expired|challenge/.test(m) || r.status === 404 || r.status === 410) S.set("twizz_pub_ch:" + c.id, null);
+      throw fail(m === "security-code-invalid" ? `Code incorrect${r.json.attemptsLeft != null ? ` (${r.json.attemptsLeft} essai(s) restant(s))` : ""}` : /expired|challenge/.test(m) ? "Code expiré : clique sur « Tester la connexion » pour en recevoir un nouveau" : "Twizz refuse le code" + (m ? " : " + m : ` (code ${r.status})`)); }
+    SESS[c.id] = SESS[c.id] || { cookies: {} }; Object.assign(SESS[c.id], { token: tok, refreshToken: d.refreshToken || null, deviceId: d.deviceId || SESS[c.id].deviceId, at: now() }); saveSess();
+    S.set("twizz_pub_ch:" + c.id, null); setStat(c.id, { ok: true, error: null, tested: now() }); return { ok: true }; }));
+  app.post("/api/pub/:cid/resend", auth, mgr, wrap(async req => { const c = okC(req.params.cid), ch = CHC(c.id); if (!ch) throw fail("Aucun code en attente");
+    const r = await raw(c.id, "POST", "/auth/login/resend-code", { challengeId: ch.id }), d = (r.json && (r.json.data || r.json)) || {};
+    if (r.status >= 400) throw fail(r.json && r.json.message === "security-code-resend-too-early" ? "Attends encore un peu avant de redemander un code" : "Twizz n'a pas renvoyé le code");
+    ch.exp = now() + (+d.codeExpiresIn || 600) * 1e3; S.set("twizz_pub_ch:" + c.id, ch); return { ok: true }; }));
   app.post("/api/pub/:cid/test", auth, mgr, wrap(async req => {
     const c = okC(req.params.cid);
     try { await reauth(c.id, true); const me = dataOf(await call(c.id, "GET", "/users/me")) || {};

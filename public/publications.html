@@ -139,6 +139,8 @@ function paintCrs() {
 }
 function connHtml(c) {
   const st = c.stat || {};
+  if (c.challenge) return `<div class="cn"><span class="dot"></span><div><b>Code de sécurité demandé par Twizz</b><small>Twizz vient d'envoyer un code à 6 chiffres${c.challenge.email ? " à " + esc(c.challenge.email) : ""} (le mail de ${esc(c.label)}). Recopie-le ici pour relier son compte.</small></div>
+    <form id="cdF" style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="cdI" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" aria-label="Code reçu par mail" style="width:110px;text-align:center;letter-spacing:.2em"><button class="btn sm w">Valider</button><button type="button" class="btn sm" id="cdR">Renvoyer</button></form></div>`;
   if (!c.username) return `<div class="cn"><span class="dot ko"></span><div><b>Pseudo Twizz inconnu</b><small>Le site ne connaît pas encore le pseudo de ${esc(c.label)}. Teste la connexion Twizz dans Réglages fondateur pour le récupérer.</small></div></div>`;
   if (!c.hasPassword) return `<div class="cn"><span class="dot ko"></span><div><b>Compte de ${esc(c.label)} pas encore relié</b><small>Ajoute dans Railway la variable <code>${esc(c.varName)}</code> avec le mot de passe Twizz de @${esc(c.username)}, puis teste la connexion.</small></div><button class="btn sm" id="tst" style="margin-left:auto">Tester la connexion</button></div>`;
   const ok = st.ok === true, ko = st.ok === false;
@@ -148,6 +150,9 @@ async function paintBody() {
   const c = cur(); if (!c) return;
   $("body").innerHTML = `<div class="pn up" id="conn">${connHtml(c)}</div>
     <div class="tabs"><button data-t="feed" class="${TAB === "feed" ? "on" : ""}">Feed</button><button data-t="pres" class="${TAB === "pres" ? "on" : ""}">Vidéos de présentation</button></div><div id="tab"><div class="pn emp">Chargement…</div></div>`;
+  const cf = $("cdF"); if (cf) { cf.onsubmit = async e => { e.preventDefault(); const b = cf.querySelector("button"); b.disabled = true;
+      try { await api(`/api/pub/${enc(c.id)}/code`, { body: { code: $("cdI").value } }); notify("Compte relié", `Le compte de ${c.label} est connecté`, "ok"); await load(); } catch (x) { notify("Code refusé", x.message, "err"); b.disabled = false; } };
+    $("cdR").onclick = async () => { try { await api(`/api/pub/${enc(c.id)}/resend`, { body: {} }); notify("Code renvoyé", "Regarde la boîte mail de " + c.label, "ok"); } catch (x) { notify("Impossible", x.message, "err"); } }; }
   const tb = $("tst"); if (tb) tb.onclick = async () => { tb.disabled = true; tb.textContent = "Connexion…"; try { const r = await api(`/api/pub/${enc(c.id)}/test`, { body: {} }); notify("Compte relié", `Connecté à @${r.username}`, "ok"); } catch (e) { notify("Connexion impossible", e.message, "err"); } await load(); };
   document.querySelectorAll(".tabs [data-t]").forEach(b => b.onclick = () => { TAB = b.dataset.t; try { localStorage.setItem("pb:tab", TAB); } catch (e) {} document.querySelectorAll(".tabs [data-t]").forEach(x => x.classList.toggle("on", x === b)); paintTab(); });
   paintTab();
