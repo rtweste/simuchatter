@@ -980,7 +980,7 @@
 .sup-bar i{width:7px;height:7px;border-radius:50%;background:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.22);animation:supBl 1.3s infinite;flex:none}.sup-bar b{color:#f5e6b0;font-weight:900}.sup-bar span{overflow:hidden;text-overflow:ellipsis}
 @keyframes supBl{50%{opacity:.3}}
 </style>
-<link rel="stylesheet" href="/v2-msg.css?v=4">
+<link rel="stylesheet" href="/v2-msg.css?v=5">
 <script>addEventListener("mousemove",function(e){var r=document.documentElement.style;r.setProperty("--mx",e.clientX+"px");r.setProperty("--my",e.clientY+"px")},{passive:true})</script>
 </head>
 <body>
@@ -988,7 +988,7 @@
 <aside class="sidebar" id="sidebar"></aside>
 <main class="main-area mxm">
   <div class="mx" id="mx">
-    <div class="mx-topw"><div class="mx-top"><h1>Messagerie <em>Twizz</em></h1><span id="gtabs" style="margin-left:6px"></span>
+    <div class="mx-topw"><div class="mx-top"><div class="mx-ttl"><h1>Messagerie <em>Twizz</em></h1><span class="mx-sub"><i></i>Lue en direct sur Twizz</span></div><span id="gtabs" style="margin-left:6px"></span>
       <div class="mx-cr" id="crs"></div>
       <div class="mx-kpi" id="kpi" aria-live="polite"></div>
       <div class="mx-tg"><span class="mx-live" id="live" title="Les nouveaux messages arrivent tout seuls"><i></i><span>CONNEXION…</span></span>
@@ -996,6 +996,7 @@
         <button class="tgi" id="coTopB" hidden title="Afficher un message à l'écran d'un chatter en shift" aria-label="Message à un chatter"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg></button>
         <button class="tgi" id="aiB" hidden title="IA de secours" aria-label="IA de secours"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4.5V8"/><circle cx="12" cy="3.5" r="1"/><path d="M9 14h.01M15 14h.01"/></svg></button>
         <button class="tgi" id="teamB" hidden title="Qui a accès à la messagerie" aria-label="Accès de l'équipe"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18.5 19c-.3-1.9-1.2-3.2-2.5-3.9"/></svg></button></div></div></div>
+    <div class="mx-stats" id="kst" aria-live="polite"></div>
     <div class="ai-bar" id="aiBar" hidden></div>
     <div class="mx-body blur" id="body">
       <section class="mx-ls"><div class="mx-seg"><button data-ty="QUEUE">À traiter<span class="qn" id="qCount"></span></button><button data-ty="GENERAL">Général</button></div>
@@ -1308,6 +1309,13 @@ function paintKpi() {
   const E2 = n => Number(n || 0).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + " €";
   const k = [["Sans réponse +2 h", wait == null ? "–" : String(wait), wait ? "bad" : ""], ["Réponse", KPI && KPI.report && KPI.report.delayMin != null ? KPI.report.delayMin + " min" : "–", ""], ["Aujourd'hui", KPI ? "+ " + E2(KPI.today.net) : "–", "up"]];
   el.innerHTML = k.map(([l, v, c]) => `<span class="${c}"><small>${l}</small><b>${v}</b></span>`).join("");
+  const ks = $("kst"); if (!ks) return;
+  const ic = d => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const cards = [["Ouvertes", L ? String(L.items.length) : "–", "conversations", ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>'), ""],
+    ["Sans réponse", wait == null ? "–" : String(wait), "depuis plus de 2 h", ic('<path d="M12 4 3 19h18Z"/><path d="M12 10v4M12 16.5v.5"/>'), wait ? "bad" : ""],
+    ["Réponse", KPI && KPI.report && KPI.report.delayMin != null ? KPI.report.delayMin + " min" : "–", "en moyenne", ic('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'), ""],
+    ["Chatting du jour", KPI ? "+ " + E(KPI.today.net || 0) : "–", KPI && KPI.today.count ? KPI.today.count + " vente" + (KPI.today.count > 1 ? "s" : "") + " en messagerie" : "vendus en messagerie", ic('<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.6-1.5-1.6 0-2.7 1.8-2.7 4s1.1 4 2.7 4c1.1 0 2.1-.5 2.6-1.5M8 11h5M8 13h5"/>'), ""]];
+  ks.innerHTML = cards.map(([l, v, sub, i, c], n) => `<div class="st ${c}" style="--d:${n * 60}ms"><div class="lb"><span>${l}</span>${i}</div><div class="vv"><b>${v}</b><small>${sub}</small></div></div>`).join("");
 }
 function renderList() {
   try { paintKpi(); } catch (e) {}
@@ -1328,8 +1336,8 @@ function renderList() {
   let rowsH = items.map(c => [c.id, rowHtml(c)]);
   if (!Q && items.length) { const pn = items.filter(c => pinOf(c.fan.id)), rest = items.filter(c => !pinOf(c.fan.id)), rep2 = rest.filter(c => c.last.fromFan || c.unread), oth = rest.filter(c => !(c.last.fromFan || c.unread));
     const offSh = ST && !ST.founder && !ST.manager && !(ME && ME.stage === "formation") && SPLIT && SPLIT.cid === CID && !SPLIT.users.some(u => u.id === SPLIT.me);
-    rowsH = [].concat(offSh ? [["§off", `<div class="off-bar">Hors shift sur ${esc(crLabel())} : tu vois seulement tes fans attribués ★</div>`]] : [], pn.length ? [sec("§pin", pn.every(c => (pinOf(c.fan.id) || {}).kind === "assign") ? "Attribués ★" : "Épinglés")].concat(pn.map(c => [c.id, rowHtml(c)])) : [], rep2.length ? [sec("§rep", "À répondre", rep2.length)].concat(rep2.map(c => [c.id, rowHtml(c)])) : [],
-      oth.length ? [sec("§oth", "Le reste")].concat(oth.map(c => [c.id, rowHtml(c)])) : []); }
+    rowsH = [].concat(offSh ? [["§off", `<div class="off-bar">Hors shift sur ${esc(crLabel())} : tu vois seulement tes fans attribués ★</div>`]] : [], pn.length ? [sec("§pin", pn.every(c => (pinOf(c.fan.id) || {}).kind === "assign") ? "Attribués ★" : "Épinglés")].concat(pn.map(c => [c.id, rowHtml(c)])) : [], rep2.length ? [sec("§rep", "À traiter", rep2.length)].concat(rep2.map(c => [c.id, rowHtml(c)])) : [],
+      oth.length ? [sec("§oth", "Récentes")].concat(oth.map(c => [c.id, rowHtml(c)])) : []); }
   if (!items.length) { cl.innerHTML = `<div class="mx-empty"><div><div class="big">${SV(IC.tag, 26)}</div>${waitTag ? "Recherche des fans avec ce tag…" : "Aucun fan avec ce tag"}</div></div>`; }
   else { if (cl.querySelector(".mx-empty")) cl.innerHTML = ""; paintRows(rowsH, id => byId.get(id) || LISTS[lkey()].items.find(x => x.id === id)); }
   if (L.more) { const b = document.createElement("button"); b.className = "mx-more"; b.textContent = "Charger plus"; b.onclick = () => { b.textContent = "…"; loadList(false, true); }; cl.appendChild(b); }
@@ -2322,7 +2330,8 @@ document.addEventListener("keydown", e => { if (e.key !== "ArrowDown" || e.metaK
   const me = await api("/api/me"); ME = me; renderShell("messagerie", me); setTimeout(coachLoad, 1500);
   // managers : écrire à n'importe quel chatter en shift, sans passer par une conversation
   if (["founder", "manager"].includes(me.rk)) { const b = $("coTopB"); if (b) { b.hidden = false; b.onclick = e => { e.stopPropagation(); coachPop(null, b); }; } }
-  const sb = $("sidebar"); if (sb && !sb.classList.contains("mini")) { sb.classList.add("mini"); document.documentElement.classList.add("sb-mini"); }
+  const sb = $("sidebar"); if (me.rk === "founder" && sb) { sb.classList.remove("mini"); document.documentElement.classList.remove("sb-mini"); }
+  else if (sb && !sb.classList.contains("mini")) { sb.classList.add("mini"); document.documentElement.classList.add("sb-mini"); }
   // chatter en formation : la messagerie s'ouvre seulement pendant ses shifts accompagnés
   if (me.stage === "formation" && !me.inbox) { let nx = null; try { nx = (await api("/api/parcours/shifts")).find(x => x.end_at > Date.now()); } catch (e) {}
     $("mx").innerHTML = `<div class="sup-lock"><span class="ic">🎓</span><div class="eb">SHIFT ACCOMPAGNÉ</div><h2>${nx ? "Disponible pendant ton <em>prochain shift.</em>" : "Pas encore <em>ouverte.</em>"}</h2>

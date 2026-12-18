@@ -66,3 +66,46 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 .fa-a .cap{color:#bdbdbd!important}
 .aur-bg i,.fa-aur{background:radial-gradient(circle,rgba(255,255,255,.07),transparent 65%)!important}
 .mx-th:before,.mx-th:after{filter:grayscale(1)}
+
+/* ===== v5 : mise en page de la maquette (fondateur) ===== */
+.mx-ttl{display:contents}.mx-sub,.mx-stats{display:none}
+html.rk-founder .mx-topw{padding:26px 28px 6px;background:none}
+html.rk-founder .mx-top{flex-wrap:wrap;row-gap:14px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.rk-founder .mx-ttl{display:flex;flex-direction:column;gap:8px;order:0}
+html.rk-founder .mx-top h1{font-size:36px;line-height:1;font-weight:900;letter-spacing:-.04em}
+html.rk-founder .mx-top h1 em{display:none}
+html.rk-founder .mx-sub{display:flex;align-items:center;gap:8px;font:500 13px Inter;color:#8f8f8f}
+html.rk-founder .mx-sub i{width:7px;height:7px;border-radius:50%;background:#f5f5f5;box-shadow:0 0 0 0 rgba(255,255,255,.5);animation:subPing 2.4s ease-out infinite}
+@keyframes subPing{0%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}70%,100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+html.rk-founder #gtabs{order:4;flex-basis:100%;margin:0!important}
+html.rk-founder #gtabs .gtabs{margin:0;background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.08)}
+html.rk-founder .mx-cr{order:1;margin:0 0 0 auto;gap:10px}
+html.rk-founder .mx-cr button{height:52px;padding:5px 20px 5px 5px!important}
+html.rk-founder .mx-cr button .nm{max-width:120px!important;opacity:1!important;margin-left:12px!important;letter-spacing:.04em}
+html.rk-founder .mx-cr button .dot{display:block}
+html.rk-founder .mx-tg{order:2}
+html.rk-founder .mx-kpi{display:none!important}
+html.rk-founder .mx-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:16px 28px 14px}
+.mx-stats .st{position:relative;min-width:0;padding:18px 20px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.085);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 24px 60px -30px #000;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:stIn .8s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d);transition:transform .5s cubic-bezier(.16,1,.3,1),border-color .3s}
+.mx-stats .st:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.2)}
+@keyframes stIn{from{opacity:0;transform:translateY(14px)}}
+.mx-stats .lb{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#8f8f8f;font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase}
+.mx-stats .lb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-stats .vv{margin-top:12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mx-stats b{font:800 28px Inter;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#f5f5f5}
+.mx-stats small{font-size:12px;color:#8f8f8f}
+.mx-stats .bad b{color:#ff5a5a}.mx-stats .bad{border-color:rgba(255,90,90,.28)}
+html.rk-founder .mx-body{padding:0 28px 24px!important;gap:18px!important}
+html.rk-founder .mx-ls,html.rk-founder .mx-th,html.rk-founder .mx-fan{border-radius:24px!important}
+/* liste : contrôle segmenté et rangées comme la maquette */
+html.rk-founder .mx-seg{margin:6px 8px 4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.07)}
+html.rk-founder .mx-seg button{min-height:40px;border-radius:10px}
+html.rk-founder .mx-c{border-radius:14px;margin:0 6px}
+html.rk-founder .mx-c .av{box-shadow:0 0 0 2px #0e0e0e,0 0 0 3.5px rgba(255,255,255,.22)}
+html.rk-founder .mx-c.un .av,html.rk-founder .mx-c.on .av{box-shadow:0 0 0 2px #0e0e0e,0 0 0 3.5px #f5f5f5}
+@media(max-width:1500px){html.rk-founder .mx-body{grid-template-columns:300px minmax(0,1fr) 300px!important}}
+@media(max-width:1200px){html.rk-founder .mx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){html.rk-founder .mx-topw{padding:10px 12px 2px}html.rk-founder .mx-top h1{font-size:24px}html.rk-founder .mx-stats{padding:8px 12px;gap:8px}html.rk-founder .mx-body{padding:0!important}html.rk-founder .mx-cr{order:3;margin:0;width:100%}}
+@media(prefers-reduced-motion:reduce){.mx-stats .st,html.rk-founder .mx-sub i{animation:none}}
+html.rk-founder .mx-live span{display:none}
+@media(max-width:1500px){html.rk-founder .mx-body{grid-template-columns:290px minmax(0,1fr) 290px!important}}
