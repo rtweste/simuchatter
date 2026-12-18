@@ -141,7 +141,7 @@ const MGR_GROUPS = {
 const MGR_MENU = [[null, "home"], ["Au quotidien", "planning", "g-ventes", "g-msg", "studio"], ["Équipe", "admin", "g-crea", "g-form", "g-motiv"],
   ["Communication", "chat"], ["Réglages", "g-reg", "profil", "parametres"]];
 // fondateur : menu épuré depuis que le chatting est confié à une agence (les autres pages restent accessibles par leur adresse)
-const FOUNDER_GROUPS = { "g-mod": { label: "Modèles", icon: "spark", tabs: [["creatrices", "Fiches"], ["admin#crea", "Gestion des modèles"]] } };
+const FOUNDER_GROUPS = { "g-mod": { label: "Modèles", icon: "spark", tabs: [["creatrices", "Fiches"], ["admin#crea", "Gestion des modèles"]] }, "g-reg": { label: "Réglages", short: "Réglages", icon: "crown", nodock: 1, tabs: [["fondateur", "Réglages"]] } };
 const FOUNDER_MENU = [[null, "home", "g-msg", "agence", "compta", "g-mod", "publications"], ["Réglages", "g-reg", "profil", "parametres"]];
 const MGR_HASH = ["crea", "reg", "stel"];   // onglets de Gestion rangés ailleurs dans le menu
 const mgrKey = active => active === "admin" && MGR_HASH.includes(location.hash.slice(1)) ? "admin#" + location.hash.slice(1) : active;
