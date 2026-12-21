@@ -118,13 +118,41 @@ details.adv summary{cursor:pointer;margin-top:16px;font:700 13px Inter;color:#bd
 .pdur,.pbadge{position:absolute;top:9px;background:rgba(0,0,0,.55);border-radius:9px;padding:3px 8px;font:800 10.5px Inter;color:#fff;display:flex;align-items:center;gap:5px}.pdur{left:9px}.pbadge{right:9px;font-weight:700}
 .pkb{width:84%;align-self:flex-start;display:flex;flex-direction:column;gap:4px;margin-top:-3px}.pkb>div{display:flex;gap:4px}
 .pkb span{position:relative;flex:1;min-height:38px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:9px;background:rgba(42,58,76,.92);color:#fff;font:600 13px Inter;text-align:center}.pkb span svg{position:absolute;right:6px;top:5px;color:#9fb4c7}
+.shpv{max-width:340px;background:#182533;border-radius:16px 16px 16px 6px;padding:9px 13px;color:#f1f5f8;font:400 13.5px/1.5 Inter;word-break:break-word}.shpv u{color:#5eb5f7;text-decoration:none}
 .plink{margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(94,181,247,.12);color:#5eb5f7;font:500 12px "JetBrains Mono",monospace}
 .pstart{align-self:center;width:78%;background:#182533;border-radius:16px;padding:14px 16px 15px;color:#f1f5f8;text-align:center;font:400 13px/1.5 Inter}.pstart .pav{margin:0 auto 10px}.pstart b{display:block;font-size:14px;margin-bottom:6px}.pstart span{color:#c4d0db}
 .pbot{flex:none;background:#17212b;border-top:1px solid #0b121b}.pbot .r{display:flex;align-items:center;gap:9px;padding:8px 12px 6px;color:#6d7f8f}
 .pbot .mn{height:32px;padding:0 11px;border-radius:16px;background:#5eb5f7;color:#0e1621;font:800 12.5px Inter;display:flex;align-items:center;flex:none}.pbot .box{flex:1;height:34px;border-radius:17px;background:#242f3d;display:flex;align-items:center;padding:0 14px;color:#5f7488;font:400 14px Inter}
 .pbot .cta{margin:9px 12px 4px;height:44px;border-radius:12px;background:#5eb5f7;color:#0e1621;display:grid;place-items:center;font:800 14px Inter;letter-spacing:.04em}
 .pbot .hm{display:flex;justify-content:center;padding:6px 0 8px}.pbot .hm i{width:124px;height:5px;border-radius:3px;background:#fff;opacity:.9}
-@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:0;max-width:none}.cols{grid-template-columns:minmax(0,1fr)}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---- Pilotage ---- */
+.pst{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-radius:20px;padding:12px 14px 12px 20px}
+.pst .l{flex:1 1 320px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.pst .l>i{width:9px;height:9px;border-radius:50%;background:#6f6f6f}.pst.live .l>i{background:#5fd3a2}.pst.bad .l>i{background:#ff6b6b}
+.pst b{font:800 15px Inter;color:#f5f5f5}.pst .l span{font-size:13px;color:#a8a8a8}
+.prow{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.ptiles{margin-top:16px;display:flex;flex-wrap:wrap;gap:16px}.ptiles .pn{flex:1 1 200px;min-width:0;padding:22px 24px;border-radius:26px}.ptiles .pn.hero{flex:1.5 1 300px;background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b4b4b4 100%);border-color:transparent;color:#0a0a0a}
+.ptiles .hdr{display:flex;align-items:center;justify-content:space-between;gap:10px}.ptiles .hdr>span:last-child{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.07);display:grid;place-items:center;color:#f5f5f5}.ptiles .hero .hdr>span:last-child{background:rgba(0,0,0,.08);color:#0a0a0a}.ptiles .hero .cap{color:#3a3a3a}
+.ptiles .v{margin-top:10px;display:flex;align-items:baseline;flex-wrap:wrap;gap:10px}.ptiles .v b{font:900 40px/1 Inter;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:#f5f5f5}.ptiles .hero .v b{font-size:52px;color:#0a0a0a}
+.ptiles .v em{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;background:rgba(0,0,0,.1);color:#0a0a0a;font:800 12px Inter;font-style:normal}
+.ptiles small{display:block;margin-top:8px;font-size:13px;color:#a8a8a8;line-height:1.45}.ptiles .hero small{color:#3a3a3a}.ptiles svg.sp{display:block;width:100%;height:48px;margin-top:14px}
+.pcard{padding:24px 26px;border-radius:26px;min-width:0;box-sizing:border-box}.pcard h2{font-size:19px;font-weight:800}.pcard .mut{margin-top:2px}
+.prow2{margin-top:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}.prow2>.a{flex:1.5 1 480px}.prow2>.b{flex:1 1 340px}
+.fhd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}.fhd>span{font-size:13px;color:#a8a8a8}.fhd>span b{font:900 22px Inter;letter-spacing:-.03em;color:#f5f5f5}
+.fun{margin-top:22px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 14px}.fun .c{flex:1 1 150px;min-width:0}.fun .c span{font:600 13px Inter;color:#cfcfcf}.fun .c b{display:block;margin-top:6px;font:900 38px/1.05 Inter;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#f5f5f5}
+.fun .c i{display:block;margin-top:12px;height:10px;border-radius:5px;background:#1c1c1c;overflow:hidden}.fun .c i u{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#f5f5f5,#9a9a9a);transform-origin:left;animation:growx 1s cubic-bezier(.16,1,.3,1) both}.fun .c small{display:block;margin-top:8px;font-size:12px;color:#8a8a8a}
+.fun .r{flex:none;align-self:center;display:flex;flex-direction:column;align-items:center;gap:4px;color:#6f6f6f}.fun .r em{height:28px;padding:0 10px;border-radius:99px;font:800 12.5px Inter;font-style:normal;display:flex;align-items:center;color:#e6e6e6;background:#171717;border:1px solid #2c2c2c}.fun .r.bad em{color:#ff8f8f;background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.35)}
+@keyframes growx{from{transform:scaleX(0)}}
+.leak{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 16px;border-radius:18px;background:rgba(255,107,107,.06);border:1px solid rgba(255,107,107,.28)}.leak>span{width:38px;height:38px;flex:none;border-radius:12px;background:rgba(255,107,107,.12);color:#ff8f8f;display:grid;place-items:center}
+.leak>div{flex:1 1 280px;min-width:0}.leak b{display:block;font:700 14.5px Inter;color:#f5f5f5}.leak small{display:block;margin-top:3px;font-size:13px;color:#a8a8a8}.leak.calm{background:rgba(255,255,255,.035);border:1px dashed rgba(255,255,255,.14)}.leak.calm>span{background:rgba(255,255,255,.07);color:#cfcfcf}
+.pbars{position:relative;margin-top:34px;height:250px}.pbars>s{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.06)}.pbars .bars{position:absolute;inset:0;margin:0;height:auto;justify-content:space-between}.pbars .bars div{position:relative;max-width:46px}.pbars .bars em{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);padding:3px 8px;border-radius:8px;background:#f5f5f5;color:#0a0a0a;font:800 11.5px Inter;font-style:normal}
+.plg{margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12.5px;color:#cfcfcf}.plg span{display:inline-flex;align-items:center;gap:7px}.plg i{width:10px;height:10px;border-radius:3px}.plg b{font-weight:800;color:#f5f5f5}
+.srow{padding:13px 0;border-top:1px solid rgba(255,255,255,.07)}.srow .t{display:flex;align-items:center;gap:10px}.srow .t b{font:700 14.5px Inter;color:#f5f5f5}.srow .t em{height:22px;padding:0 8px;border-radius:99px;background:#f5f5f5;color:#0a0a0a;font:800 10.5px Inter;font-style:normal;display:inline-flex;align-items:center}.srow .t span{margin-left:auto;font-size:13px;color:#a8a8a8}.srow .t span b{font-size:16px;font-weight:800}
+.srow .br{margin-top:9px;position:relative;height:8px;border-radius:4px;background:#1c1c1c}.srow .br i{position:absolute;left:0;top:0;height:100%;border-radius:4px;background:#3d3d3d}.srow .br i+i{background:#f5f5f5}.srow .ft{margin-top:7px;display:flex;justify-content:space-between;font-size:12px;color:#8a8a8a}
+.ev{display:flex;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.07)}.ev>span{width:36px;height:36px;flex:none;border-radius:12px;background:rgba(255,255,255,.07);color:#f5f5f5;display:grid;place-items:center}.ev>div{flex:1;min-width:0;font:600 13.5px/1.45 Inter;color:#f5f5f5;align-self:center;word-break:break-word}.ev>small{flex:none;font-size:11.5px;color:#8a8a8a;white-space:nowrap;padding-top:2px}.ev.e>span{background:rgba(255,107,107,.12);color:#ff8f8f}.ev.e>div{color:#ffb3b3}
+.tpr{display:flex;align-items:center;gap:12px;padding:10px 0}.tpr .rk{width:18px;font:500 12px "JetBrains Mono",monospace;color:#8a8a8a}.tpr .a{width:38px;height:38px;flex:none;border-radius:50%;background:#1c1c1c;border:1px solid #2c2c2c;color:#e6e6e6;display:grid;place-items:center;font:800 14px Inter}.tpr:first-of-type .a{background:linear-gradient(160deg,#f6f6f6,#8e8e8e);border-color:transparent;color:#0a0a0a}
+.tpr .nm{flex:1;min-width:0}.tpr .nm b{display:block;font:700 14.5px Inter;color:#f5f5f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tpr .nm small{font-size:12px;color:#8a8a8a}.tpr .v{width:34px;text-align:right;font:900 22px Inter;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#f5f5f5}
+.tpr .ok{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:99px;border:1px solid #3a3a3a;color:#e6e6e6;font:700 11.5px Inter}.tpr .pp{display:flex;gap:3px}.tpr .pp i{width:18px;height:6px;border-radius:3px;background:#2a2a2a}.tpr .pp i.f{background:#f5f5f5}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:0;max-width:none}}
 @media(max-width:760px){.lk code{display:none}.tf{padding:18px 14px 130px}.hd h1{font-size:30px}.pn{padding:18px 16px;border-radius:20px}.st b{font-size:26px}.f2{grid-template-columns:minmax(0,1fr)}.ms button{height:42px}.wtitle{font-size:24px!important}.tk{gap:10px}.cardr{flex-wrap:wrap}.cnode{width:86px}.tfw>.pn{padding:20px 16px 18px}.stage{max-width:none}}
 @media(prefers-reduced-motion:reduce){.up,.bars i{animation:none!important;transition:none!important}}
 </style>
@@ -144,12 +172,12 @@ details.adv summary{cursor:pointer;margin-top:16px;font:700 13px Inter;color:#bd
 <script>
 (() => {
 const g = document.getElementById("g"), q = s => g.querySelector(s), qa = s => [...g.querySelectorAll(s)];
-let D = null, CUR = null, T = 0, UP = false, VIEW = null, STEP = null, PHMODE = "";
+let PD = 7; let D = null, CUR = null, T = 0, UP = false, VIEW = null, STEP = null, PHMODE = "";
 const toast = (t, bad) => { const el = document.getElementById("toast"); el.textContent = t; el.classList.toggle("k", !!bad); el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), bad ? 6000 : 2800); };
 const when = ms => { const d = new Date(ms), td = new Date().toDateString() === d.toDateString(); return (td ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " · ") + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
 const stateOf = m => !m.hasToken || !m.cfg.chat ? ["À configurer", 0] : m.cfg.on ? [m.err ? "En panne" : "Actif", 2] : ["Coupé", 1];
 const mb = n => n > 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n / 1e3)) + " Ko";
-async function load(keep) { D = await api("/api/tg"); if (!CUR || !D.models.some(m => m.id === CUR)) CUR = (D.models[0] || {}).id; const busy = keep && ((document.activeElement && g.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || UP); if (!busy) draw(); }
+async function load(keep) { D = await api("/api/tg?days=" + PD); if (!CUR || !D.models.some(m => m.id === CUR)) CUR = (D.models[0] || {}).id; const busy = keep && ((document.activeElement && g.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || UP); if (!busy) draw(); }
 const put = async (body, msg) => { try { const m = await api("/api/tg/" + CUR, { method: "PUT", body }); merge(m); if (msg) toast(msg); return true; } catch (e) { toast(e.message, 1); return false; } };
 const merge = m => { const i = D.models.findIndex(x => x.id === m.id); if (i >= 0) D.models[i] = m; draw(); };
 
@@ -277,7 +305,7 @@ function stepBody(m, c, f) {
     ${task(3, !!(c.step1 || c.step2), "Les deux objectifs sous le message", `<div class="f2"><div><span class="lb" style="margin-top:0">Objectif 1</span><input class="in" id="step1" maxlength="200" value="${esc(c.step1)}" style="width:100%"></div><div><span class="lb" style="margin-top:0">Objectif 2</span><input class="in" id="step2" maxlength="200" value="${esc(c.step2)}" style="width:100%"></div></div>
       <span class="lb">Phrase sous les objectifs</span><input class="in" id="hint" maxlength="300" value="${esc(c.hint)}" style="width:100%">`)}
     ${task(4, !!c.invite, "Une fois qu'il a rejoint le canal", `<span class="lb" style="margin-top:0">Message avec son lien à partager</span><textarea class="in" id="invite" maxlength="400" style="min-height:70px">${esc(c.invite)}</textarea>
-      <span class="lb">Message que ses amis reçoivent avec le lien</span><textarea class="in" id="share" maxlength="300" style="min-height:60px">${esc(c.share)}</textarea><p style="margin-top:6px;font-size:12.5px">Telegram affiche le lien en premier, puis ce texte en dessous.</p>
+      <span class="lb">Message que ses amis reçoivent</span><textarea class="in" id="share" maxlength="400" style="min-height:92px">${esc(c.share)}</textarea><p style="margin-top:6px;font-size:12.5px">Écris <code>{lien}</code> là où tu veux le lien. Sans <code>{lien}</code>, il est ajouté à la fin.</p><span class="lb">Aperçu chez l'ami</span><div class="shpv" id="sharePv"></div>
       <div class="cardr"><span class="tx"><b>Relances automatiques</b><small>Deux messages au plus : s'il n'a pas rejoint après 3 h, puis s'il lui manque des amis après 2 jours.</small></span><button class="sw${c.nudge ? " on" : ""}" id="nudge" role="switch" aria-checked="${!!c.nudge}" aria-label="Relances automatiques"></button></div>`)}
     <div class="tipb">${sv(IC.bulb, 17, 1.8)}<span>Tu peux écrire {need} pour le nombre d'amis, {reste} pour ceux qui manquent, {modele} et {prenom}. Photos et vidéos soft, 45 Mo au plus.</span></div>`;
   return `<p class="wdesc">Dernière étape. Active le robot, mets les liens en bio, et préviens les abonnés déjà dans le canal.</p>
@@ -296,6 +324,7 @@ function bindSetup(m,c,f){
   // live phone on typing
   ["welcome","step1","step2","hint","reward","btn","twizz","invite","bName","bDesc"].forEach(k=>{const el=q("#"+k); if(el) el.addEventListener("input",livePhone);});
   qa("[data-inc]").forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.inc.split(":"); put({[k]:Math.max(k==="need"?1:0,(+c[k]||0)+(+d))});});
+  const shp=()=>{const el=q("#share"),pv=q("#sharePv"); if(!el||!pv)return; const L="t.me/"+(m.bot?esc(m.bot.username):"robot")+"?start=r…"; let t=subst(el.value||"",m,c); t=t.includes("{lien}")?t.replace(/\{lien\}/g,"<u>"+L+"</u>"):t+"<br><br>👉 <u>"+L+"</u>"; pv.innerHTML=t;}; shp(); const she=q("#share"); if(she) she.addEventListener("input",shp);
   const on2=q("#on2"); if(on2&&!on2.disabled) on2.onclick=()=>put({on:true},"Parrainage activé");
   // text fields -> save on change
   const txt=(id,n)=>{const el=q("#"+id); if(el) el.onchange=()=>put({[id]:n?+String(el.value).replace(",","."):el.value},"Enregistré");};
@@ -333,34 +362,55 @@ function bindSetup(m,c,f){
 }
 
 /* ===================== PILOT (dashboard) ===================== */
-function pilotView(m,c,f){
-  const s=m.stats, mx=Math.max(1,...s.days.map(d=>d.all));
-  return `<div class="row4 up" style="animation-delay:.05s;margin-top:18px">
-    <div class="pn st hero"><span class="cap">Amis validés</span><b>${s.counted}</b><small>amenés par un ami et restés ${c.hold} h</small></div>
-    <div class="pn st"><span class="cap">En attente</span><b>${s.pending}</b><small>dans le canal depuis moins de ${c.hold} h</small></div>
-    <div class="pn st"><span class="cap">Dans le robot</span><b>${s.users}</b><small>dont ${s.inChan} dans le canal · ${s.friends} amenés</small></div>
-    <div class="pn st"><span class="cap">Extraits envoyés</span><b>${s.rewards}</b><small>avec le bouton vers Twizz</small></div>
+const nf = n => Number(n || 0).toLocaleString("fr-FR"), pc = (a, b) => b ? Math.min(100, Math.round(100 * a / b)) : 0;
+const PI = { users: '<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3 2.800-4.600 5.500-4.600s4.900 1.600 5.500 4.600"/><path d="M16 5.200a3 3 0 0 1 0 5.600M18.500 20c-.3-1.900-1.200-3.200-2.500-3.900"/>', unlock: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 7.500-2"/>',
+  hour: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>', alert: '<path d="M12 4 2.500 20h19ZM12 10v4.500M12 17.500v.1"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15ZM10 20a2 2 0 0 0 4 0"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800"/>', trend: '<path d="M4 16l5-5 4 3 7-8M15 6h5v5"/>' };
+const LEAK = [["{n} personnes ont ouvert le robot sans rejoindre le canal", "Le message d'accueil ne donne peut-être pas assez envie.", 3, "Revoir le message d'accueil"], ["{n} abonnés sont dans le canal mais n'ont invité personne", "Le message avec le lien à partager est sûrement trop long ou pas assez clair.", 3, "Revoir ce message"], ["{n} abonnés ont invité sans atteindre le nombre d'amis demandé", "Demander moins d'amis débloquerait plus d'extraits.", 2, "Revoir la règle"]];
+function pilotView(m, c, f) {
+  const s = m.stats, p = m.period, n = s.days.length, mx = Math.max(1, ...s.days.map(d => d.all)), ready = f.ok1 && f.ok2;
+  const delta = p.joinedPrev ? Math.round(100 * (p.joined - p.joinedPrev) / p.joinedPrev) : null;
+  const sp = s.days.map(d => d.ref + d.bot), smx = Math.max(1, ...sp), pts = sp.map((v, i) => `${(i * 200 / Math.max(1, n - 1)).toFixed(1)},${(44 - 40 * v / smx).toFixed(1)}`).join(" ");
+  const st = [["Ont ouvert le robot", p.opened, "depuis tes liens"], ["Ont rejoint le canal", p.joined, "objectif 1 rempli"], ["Ont invité un ami", p.inviters, "au moins un ami arrivé"], ["Ont débloqué l'extrait", p.unlocked, "bouton Twizz envoyé"]];
+  const base = Math.max(1, ...st.map(x => x[1])), loss = [0, 1, 2].map(i => st[i][1] - st[i + 1][1]), worst = loss.indexOf(Math.max(...loss)), enough = p.opened >= 10 && loss[worst] > 0;
+  const fun = st.map((x, i) => `<div class="c"><span>${x[0]}</span><b>${nf(x[1])}</b><i><u style="width:${Math.max(x[1] ? 6 : 0, Math.round(100 * x[1] / base))}%;animation-delay:${i * .1}s"></u></i><small>${x[2]}</small></div>` + (i < 3 ? `<div class="r${enough && i === worst ? " bad" : ""}"><em>${st[i][1] ? pc(st[i + 1][1], st[i][1]) + " %" : "–"}</em>${sv(IC.next, 14, 2.2)}</div>` : "")).join("");
+  const sm = Math.max(1, ...p.src.map(x => x.starts)), best = p.src.filter(x => x.starts >= 5).sort((a, b) => pc(b.joined, b.starts) - pc(a.joined, a.starts))[0];
+  const sum = k => s.days.reduce((a, d) => a + d[k], 0), lastAt = (m.log.find(l => l.kind !== "error") || {}).at;
+  const evIc = l => l.kind === "error" ? PI.alert : /débloqu|extrait/i.test(l.text) ? PI.unlock : /relanc/i.test(l.text) ? PI.bell : PI.users;
+  const stCls = !c.on ? "" : m.err ? " bad" : " live";
+  return `<div class="pn pst up${stCls}" style="animation-delay:.05s"><div class="l"><i></i><b>${!ready ? "Pas encore en route" : !c.on ? "Parrainage en pause" : m.err ? "Le robot ne répond plus" : "Parrainage actif"}</b><span>${!ready ? "Termine la mise en route pour voir des chiffres ici." : !c.on ? "Le robot ne répond plus aux abonnés. Les compteurs sont figés." : m.err ? esc(m.err) : `${m.bot ? "@" + esc(m.bot.username) + " en ligne" : "Robot en ligne"}${lastAt ? " · dernière activité " + when(lastAt) : ""}${c.chat ? " · " + esc(c.chat.title) : ""}`}</span></div>
+      <button class="bt" data-v="setup" style="display:inline-flex;align-items:center;gap:8px;height:40px">${sv(PI.gear, 15, 1.8)}Régler le parcours</button>${ready ? `<button class="sw${c.on ? " on" : ""}" id="on" role="switch" aria-checked="${!!c.on}" aria-label="Parrainage actif"></button>` : ""}</div>
+  <div class="prow up" style="animation-delay:.08s"><span class="cap">Les ${n} derniers jours</span><div class="seg2" role="group" aria-label="Période">${[7, 14, 30].map(d => `<button class="${d === PD ? "on" : ""}" data-pd="${d}" aria-pressed="${d === PD}">${d} jours</button>`).join("")}</div></div>
+  <div class="ptiles up" style="animation-delay:.1s">
+    <div class="pn hero"><div class="hdr"><span class="cap">Nouveaux dans le canal</span><span>${sv(PI.users, 17, 1.9)}</span></div><div class="v"><b>+${nf(p.joined)}</b>${delta !== null ? `<em>${delta >= 0 ? sv(PI.trend, 13, 2.4) + "+" : ""}${delta} %</em>` : ""}</div><small>sur ${n} jours, grâce au robot</small><svg class="sp" aria-hidden="true" viewBox="0 0 200 48" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#0a0a0a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div>
+    <div class="pn"><div class="hdr"><span class="cap">Amis validés</span><span>${sv(IC.chk, 17, 1.9)}</span></div><div class="v"><b>${nf(p.valid)}</b></div><small>amenés par un ami, restés ${c.hold} h</small></div>
+    <div class="pn"><div class="hdr"><span class="cap">En attente</span><span>${sv(PI.hour, 17, 1.9)}</span></div><div class="v"><b>${nf(s.pending)}</b></div><small>dans le canal depuis moins de ${c.hold} h</small></div>
+    <div class="pn"><div class="hdr"><span class="cap">Extraits débloqués</span><span>${sv(PI.unlock, 17, 1.9)}</span></div><div class="v"><b>${nf(p.unlocked)}</b></div><small>avec le bouton vers Twizz</small></div>
   </div>
-  <div class="cols">
-    <div class="col">
-      <div class="pn up" style="animation-delay:.1s"><h2>Les liens à partager</h2><div class="mut">Un lien par réseau, en bio ou en live. Il ouvre le robot, qui envoie vers le canal puis fait inviter les amis.</div>
-        ${m.links.length?m.links.map(l=>`<div class="lk"><span class="nm"><b>${esc(l.label)}</b><small>${l.starts} ${l.starts>1?"ont":"a"} ouvert le robot · ${l.joined} dans le canal</small></span><code>${esc(l.url.replace("https://",""))}</code><button class="bt" data-cp="${esc(l.url)}">Copier</button></div>`).join(""):`<div class="mut" style="padding:14px 0 2px">Les liens apparaissent dès que la clé du robot est dans Railway.</div>`}</div>
-      <div class="pn up" style="animation-delay:.14s"><h2>Arrivées dans le canal</h2><div class="mut">Les 14 derniers jours, depuis que le robot écoute.</div>
-        <div class="bars" role="img" aria-label="Arrivées par jour sur 14 jours">${s.days.map(d=>`<div title="${d.d.slice(8)}/${d.d.slice(5,7)} : ${d.ref} amenés par un ami, ${d.bot} par tes liens, ${d.direct} sans passer par le robot"><i data-h="${(d.ref/mx*100).toFixed(1)}" style="height:0"></i><i class="m" data-h="${(d.bot/mx*100).toFixed(1)}" style="height:0"></i><i class="d" data-h="${(d.direct/mx*100).toFixed(1)}" style="height:0"></i></div>`).join("")}</div>
-        <div class="ax"><span>${s.days[0].d.slice(8)}/${s.days[0].d.slice(5,7)}</span><span>aujourd'hui</span></div><div class="lg"><span>Amenés par un ami</span><span class="m">Par tes liens</span><span class="d">Sans le robot</span></div></div>
-    </div>
-    <div class="col">
-      <div class="pn up" style="animation-delay:.12s"><h2>Meilleurs parrains</h2>
-        ${m.top.length?m.top.map((t,i)=>`<div class="tp"><span class="rk">${i+1}</span><span class="nm"><b>${esc(t.name||"Abonné")}</b><small>${t.username?"@"+esc(t.username):""}${t.w?`${t.username?" · ":""}${t.w} en attente`:""}</small></span>${t.rewarded_at?'<span class="ok">Débloqué</span>':""}<span class="v">${t.n}</span></div>`).join(""):'<div class="mut" style="padding:14px 0 2px">Personne n\'a encore amené d\'ami.</div>'}</div>
-      <div class="pn up" style="animation-delay:.18s"><h2>Journal</h2>
-        ${m.log.length?`<div class="lgl" style="margin-top:10px">${m.log.map(l=>`<span>${when(l.at)}</span><div class="${l.kind==="error"?"e":""}">${esc(l.text)}</div>`).join("")}</div>`:'<div class="mut" style="padding:14px 0 2px">Rien pour l\'instant.</div>'}
-        ${s.left?`<p class="mut" style="margin:12px 0 0">${s.left} ami${s.left>1?"s":""} non compté${s.left>1?"s":""} : reparti${s.left>1?"s":""} avant le délai.</p>`:""}</div>
-    </div>
+  <div class="pn pcard up" style="margin-top:16px;animation-delay:.14s"><div class="fhd"><div><h2>Le parcours des abonnés</h2><div class="mut">Du clic sur ton lien jusqu'à l'extrait débloqué.</div></div>${p.opened ? `<span><b>${pc(p.unlocked, p.opened)} %</b> vont jusqu'au bout</span>` : ""}</div>
+    <div class="fun">${fun}</div>
+    ${enough ? `<div class="leak"><span>${sv(PI.alert, 18, 1.9)}</span><div><b>La plus grosse fuite : ${LEAK[worst][0].replace("{n}", nf(loss[worst]))}</b><small>${LEAK[worst][1]}</small></div><button class="bt" data-go="${LEAK[worst][2]}" style="display:inline-flex;align-items:center;gap:8px;height:42px">${LEAK[worst][3]} ${sv(IC.next, 14, 2.4)}</button></div>` : `<div class="leak calm"><span>${sv(IC.bulb, 18, 1.8)}</span><div><b>Pas encore assez de monde pour repérer une fuite</b><small>Dès que 10 personnes ont ouvert le robot sur la période, la plus grosse perte s'affiche ici.</small></div></div>`}</div>
+  <div class="prow2">
+    <div class="pn pcard a up" style="animation-delay:.2s"><h2>Arrivées dans le canal</h2><div class="mut">Chaque jour, et grâce à quoi.</div>
+      <div class="pbars"><s style="top:0"></s><s style="top:33.3%"></s><s style="top:66.6%"></s><div class="bars" style="gap:${n <= 14 ? 6 : 3}px" role="img" aria-label="Arrivées par jour sur ${n} jours">${s.days.map((d, i) => `<div title="${d.d.slice(8)}/${d.d.slice(5, 7)} : ${d.ref} amenés par un ami, ${d.bot} par tes liens, ${d.direct} sans le robot">${i === n - 1 && d.all ? `<em>${d.all}</em>` : ""}<i class="d" data-h="${(d.direct / mx * 100).toFixed(1)}" style="height:0"></i><i class="m" data-h="${(d.bot / mx * 100).toFixed(1)}" style="height:0"></i><i data-h="${(d.ref / mx * 100).toFixed(1)}" style="height:0"></i></div>`).join("")}</div></div>
+      <div class="ax"><span>il y a ${n} jours</span><span>aujourd'hui</span></div>
+      <div class="plg"><span><i style="background:#f5f5f5"></i>Amenés par un ami <b>${nf(sum("ref"))}</b></span><span><i style="background:#9a9a9a"></i>Par tes liens <b>${nf(sum("bot"))}</b></span><span><i style="background:#3d3d3d"></i>Sans le robot <b>${nf(sum("direct"))}</b></span></div></div>
+    <div class="pn pcard b up" style="animation-delay:.24s"><div class="onl" style="align-items:flex-start;margin-bottom:12px"><div><h2>D'où ils viennent</h2><div class="mut">Un lien par réseau.</div></div><button class="bt" data-go="4" style="height:36px">Les liens</button></div>
+      ${p.src.map(x => `<div class="srow"><div class="t"><b>${esc(x.label)}</b>${best && best.key === x.key ? "<em>Le meilleur</em>" : ""}<span><b>${nf(x.joined)}</b> dans le canal</span></div><div class="br"><i style="width:${Math.round(100 * x.starts / sm)}%"></i><i style="width:${Math.round(100 * x.joined / sm)}%"></i></div><div class="ft"><span>${nf(x.starts)} ${x.starts > 1 ? "ont" : "a"} ouvert le robot</span><span>${x.starts ? pc(x.joined, x.starts) + " % rejoignent" : ""}</span></div></div>`).join("")}</div>
+  </div>
+  <div class="prow2" style="align-items:flex-start">
+    <div class="pn pcard a up" style="animation-delay:.28s"><h2 style="margin-bottom:10px">Journal</h2>
+      ${m.log.length ? m.log.slice(0, 8).map(l => `<div class="ev${l.kind === "error" ? " e" : ""}"><span>${sv(evIc(l), 16, 1.9)}</span><div>${esc(l.text)}</div><small>${when(l.at)}</small></div>`).join("") : '<div class="mut" style="padding:14px 0 2px">Rien pour l\'instant.</div>'}
+      ${s.left ? `<p class="mut" style="margin:12px 0 0">${s.left} ami${s.left > 1 ? "s" : ""} non compté${s.left > 1 ? "s" : ""} : reparti${s.left > 1 ? "s" : ""} avant le délai.</p>` : ""}</div>
+    <div class="pn pcard b up" style="animation-delay:.32s"><h2>Meilleurs parrains</h2><div class="mut" style="margin-bottom:10px">Amis validés, restés ${c.hold} h dans le canal.</div>
+      ${m.top.length ? m.top.slice(0, 6).map((t, i) => `<div class="tpr"><span class="rk">${i + 1}</span><span class="a">${esc((t.name || "A")[0])}</span><span class="nm"><b>${esc(t.name || "Abonné")}</b><small>${[t.username ? "@" + esc(t.username) : "", t.w ? t.w + " en attente" : ""].filter(Boolean).join(" · ") || "sans pseudo"}</small></span>${t.rewarded_at ? `<span class="ok">${sv(PI.unlock, 12, 2.2)}Débloqué</span>` : `<span class="pp" role="img" aria-label="${Math.min(t.n, c.need)} sur ${c.need}">${[...Array(Math.min(c.need, 6))].map((_, j) => `<i class="${j < t.n ? "f" : ""}"></i>`).join("")}</span>`}<span class="v">${t.n}</span></div>`).join("") : '<div class="mut" style="padding:14px 0 2px">Personne n\'a encore amené d\'ami.</div>'}</div>
   </div>`;
 }
-function bindPilot(m,c){
-  requestAnimationFrame(()=>requestAnimationFrame(()=>qa(".bars i").forEach(i=>i.style.height=i.dataset.h+"%")));
-  qa("[data-cp]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast("Copié");}catch(e){toast(b.dataset.cp);}});
+function bindPilot(m, c) {
+  requestAnimationFrame(() => requestAnimationFrame(() => qa(".bars i").forEach(i => i.style.height = i.dataset.h + "%")));
+  qa("[data-pd]").forEach(b => b.onclick = async () => { PD = +b.dataset.pd; try { await load(); } catch (e) { toast(e.message, 1); } });
+  qa("[data-go]").forEach(b => b.onclick = () => { VIEW = "setup"; STEP = +b.dataset.go; draw(); scrollTo({ top: 0 }); });
+  const on = q("#on"); if (on) on.onclick = () => put({ on: !c.on }, c.on ? "Parrainage coupé" : "Parrainage activé");
 }
 
 (async () => {

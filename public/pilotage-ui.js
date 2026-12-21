@@ -19,6 +19,7 @@
 .pl-sub{display:flex;align-items:center;gap:8px;margin-top:10px;color:#8f8f8f;font-size:13.5px}
 .pl-sub i{width:7px;height:7px;border-radius:50%;background:#f5f5f5;animation:plPing 2.4s ease-out infinite}
 @keyframes plPing{0%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}70%,100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+.pl-rf{display:inline-flex;align-items:center;gap:8px;min-height:54px;padding:0 18px;border-radius:18px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f5;font:700 14px Inter;cursor:pointer;transition:border-color .25s}.pl-rf:hover{border-color:#555}.pl-rf[disabled]{opacity:.6;cursor:default}.pl-rf.go svg{animation:plSpin .9s linear infinite}@keyframes plSpin{to{transform:rotate(360deg)}}
 .pl-seg{display:flex;gap:4px;padding:5px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
 .pl-seg button{min-height:44px;padding:0 20px;border:0;border-radius:13px;background:transparent;color:#a8a8a8;font:600 14.5px Inter;cursor:pointer;transition:background .3s,color .3s,box-shadow .3s}
 .pl-seg button:hover{color:#f5f5f5}.pl-seg button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;font-weight:800;box-shadow:0 8px 26px -8px rgba(255,255,255,.45)}
@@ -100,7 +101,7 @@
       const f = document.createElement("link"); f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap"; document.head.appendChild(f); }
     host.innerHTML = `<div class="plt">
       <div class="pl-hd pl-rise"><div><h1>Accueil</h1><div class="pl-sub"><i></i><span>Lecture de Twizz…</span></div></div>
-        <div class="pl-seg" role="group" aria-label="Période"><button data-d="jour">Aujourd'hui</button><button data-d="quinzaine">Quinzaine</button><button data-d="mois">Mois</button></div></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="pl-rf" id="plRf" aria-label="Rafraîchir les chiffres" title="Rafraîchir les chiffres"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.500-4.300L4 8.500M4 4v4.500h4.500M4 13a8 8 0 0 0 14.500 4.300L20 15.500M20 20v-4.500h-4.500"/></svg><span>Rafraîchir</span></button><div class="pl-seg" role="group" aria-label="Période"><button data-d="jour">Aujourd'hui</button><button data-d="quinzaine">Quinzaine</button><button data-d="mois">Mois</button></div></div></div>
       <div class="pl-r1 pl-rise" style="animation-delay:.08s">
         <div class="pl-cd pl-hero"><div class="pl-lb"><span>Net encaissé</span>${svg(IC.euro)}</div><div class="pl-big" data-k="net">–</div>
           <svg class="sp" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C12 30 18 26 28 27 S44 16 56 19 S74 8 84 11 S94 4 100 3" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
@@ -112,6 +113,9 @@
         <section class="pl-cd pl-sec"><h2>Modèles</h2><div class="pl-md"></div></section></div></div>`;
     host.style.maxWidth = "none"; host.style.padding = "0"; root = host.firstElementChild;
     root.querySelectorAll(".pl-seg button").forEach(b => b.onclick = () => { DAYS = b.dataset.d; load(); if (window.VENTES) VENTES.load(DAYS); });
+    const rf = root.querySelector("#plRf"); rf.onclick = async () => { if (rf.disabled) return; rf.disabled = true; rf.classList.add("go"); const lab = rf.querySelector("span"); lab.textContent = "Lecture de Twizz…"; let ok = true;
+      try { await api("/api/admin/twizz/sync", { body: {} }); } catch (e) { ok = false; }   // relit Twizz tout de suite, puis recharge les chiffres
+      await load(); if (window.VENTES) VENTES.load(DAYS); rf.classList.remove("go"); lab.textContent = ok ? "À jour" : "Twizz ne répond pas"; setTimeout(() => { lab.textContent = "Rafraîchir"; rf.disabled = false; }, ok ? 1800 : 3500); };
     if (window.VENTES) VENTES.mount(root, DAYS, []);
     addEventListener("mousemove", e => { document.documentElement.style.setProperty("--mx", e.clientX + "px"); document.documentElement.style.setProperty("--my", e.clientY + "px"); }, { passive: true });
     await load(); setInterval(() => { if (!document.hidden) load(); }, 60000);

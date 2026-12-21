@@ -32,8 +32,8 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const DEF = { on: false, need: 3, hold: 24, twizz: "", btn: "Voir la suite sur Twizz",
     welcome: "Salut {prenom} 👋\nJe t'envoie un extrait exclusif de {modele} dès que tu as rempli ces deux missions.\n\nRéservé aux plus de 18 ans.", nudge: true,
     reward: "Bravo, c'est débloqué 🔓\nLa suite est sur mon Twizz 👇",
-    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", step1: "1️⃣ Rejoins mon canal", step2: "2️⃣ Envoie ton lien à un max d'amis : il suffit que {need} rejoignent", share: "Viens voir le canal privé de {modele} 👀", invite: "Envoie ton lien à un maximum d'amis 👇\nDès que {reste} d'entre eux rejoignent le canal, c'est débloqué.", once: false, onceExtra: 5, onceText: "🔓 Ton extrait est prêt.\nAttention : tu ne peux le voir qu'une seule fois, il disparaît à la fin.", onceBtn: "▶️ Voir l'extrait", afterText: "⏳ L'extrait a disparu.\nLa suite est sur mon Twizz 👇", hint: "Commence par rejoindre le canal, puis appuie sur « C'est fait ».", teaser: null, chat: null, imgs: {} };
-  const cfgOf = cid => { const o = S.get("tg_cfg:" + cid, {}); return { ...DEF, ...o, imgs: { ...(o.imgs || {}) } }; };   // imgs recopié : jamais partagé entre deux modèles
+    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", step1: "1️⃣ Rejoins mon canal", step2: "2️⃣ Envoie ton lien à un max d'amis : il suffit que {need} rejoignent", share: "Viens voir le canal privé de {modele} 👀\n\n👉 {lien}", invite: "Envoie ton lien à un maximum d'amis 👇\nDès que {reste} d'entre eux rejoignent le canal, c'est débloqué.", once: false, onceExtra: 5, onceText: "🔓 Ton extrait est prêt.\nAttention : tu ne peux le voir qu'une seule fois, il disparaît à la fin.", onceBtn: "▶️ Voir l'extrait", afterText: "⏳ L'extrait a disparu.\nLa suite est sur mon Twizz 👇", hint: "Commence par rejoindre le canal, puis appuie sur « C'est fait ».", teaser: null, chat: null, imgs: {} };
+  const cfgOf = cid => { const o = S.get("tg_cfg:" + cid, {}); return { ...DEF, ...o, share: o.share || DEF.share, imgs: { ...(o.imgs || {}) } }; };   // imgs recopié : jamais partagé entre deux modèles
   const stOf = cid => S.get("tg_state:" + cid, { offset: 0, me: null, chats: [], err: null, at: null });
   const fill = (t, c, cfg, u, extra = {}) => str(t).replace(/\{(\w+)\}/g, (m, k) => ({ need: cfg.need, hold: cfg.hold, modele: nameOf(c), prenom: (u && u.name) || "toi", ...extra })[k] ?? m);
 
@@ -89,7 +89,8 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const myLink = (cid, u) => { const me = stOf(cid).me; return me ? `https://t.me/${me.username}?start=r${u.user_id}` : ""; };
   const chanUrl = cfg => cfg.chat ? (cfg.chat.username ? "https://t.me/" + cfg.chat.username : cfg.chat.link || "") : "";
   const joinKb = cfg => ({ inline_keyboard: [[{ text: "📢 Rejoindre le canal", url: chanUrl(cfg) }], [{ text: "✅ C'est fait", callback_data: "chk" }]] });
-  const shareKb = (c, link) => ({ inline_keyboard: [[{ text: "📨 Envoyer mon lien à mes amis", url: "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(fill(cfgOf(c.id).share || DEF.share, c, cfgOf(c.id))) }], [{ text: "📋 Copier mon lien", copy_text: { text: link } }], [{ text: "📊 Où j'en suis", callback_data: "st" }]] });
+  const shareUrl = (c, link) => { const cfg = cfgOf(c.id); let t = fill(cfg.share || DEF.share, c, cfg, null, { lien: link }); if (!t.includes(link)) t += "\n\n👉 " + link; return "https://t.me/share/url?url=" + encodeURIComponent(t); };   // tout le message passe dans « url » : le texte d'abord, le lien où on veut
+  const shareKb = (c, link) => ({ inline_keyboard: [[{ text: "📨 Envoyer mon lien à mes amis", url: shareUrl(c, link) }], [{ text: "📋 Copier mon lien", copy_text: { text: link } }], [{ text: "📊 Où j'en suis", callback_data: "st" }]] });
   // un message du robot, avec la photo choisie pour lui s'il y en a une (légende de 1 024 caractères au plus, sinon photo puis texte)
   async function say(c, chat, slot, text, extra = {}, strict) {
     const img = slot && (cfgOf(c.id).imgs || {})[slot], fp = img && path.join(DIR, img.file);
@@ -247,12 +248,18 @@ const slot = intro ? "welcome" : null;
   /* ---------- la page Trafic du fondateur ---------- */
   const pday = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
   const SRC = [["tiktok", "TikTok"], ["insta", "Instagram"], ["snap", "Snapchat"], ["autre", "Autre"]];
-  function summary(c) {
+  let LASTN = 7;   // période choisie sur la page (un seul fondateur)
+  function summary(c, N = LASTN) {
     const cfg = cfgOf(c.id), st = stOf(c.id), q = (s, ...a) => db.prepare(s).get(c.id, ...a).n;
-    const days = [...Array(14)].map((_, i) => pday(now() - (13 - i) * 864e5)), per = Object.fromEntries(days.map(d => [d, { ref: 0, bot: 0, direct: 0 }]));
-    db.prepare("SELECT joined_at, inviter_id, old FROM tg_users WHERE cid = ? AND joined_at >= ? AND old = 0").all(c.id, now() - 15 * 864e5).forEach(r => { const d = per[pday(r.joined_at)]; if (d) d[r.inviter_id ? "ref" : "bot"]++; });
-    db.prepare("SELECT joined_at FROM tg_joins WHERE cid = ? AND joined_at >= ? AND status = 'direct'").all(c.id, now() - 15 * 864e5).forEach(r => { const d = per[pday(r.joined_at)]; if (d) d.direct++; });
+    const days = [...Array(N)].map((_, i) => pday(now() - (N - 1 - i) * 864e5)), per = Object.fromEntries(days.map(d => [d, { ref: 0, bot: 0, direct: 0 }]));
+    db.prepare("SELECT joined_at, inviter_id, old FROM tg_users WHERE cid = ? AND joined_at >= ? AND old = 0").all(c.id, now() - (N + 1) * 864e5).forEach(r => { const d = per[pday(r.joined_at)]; if (d) d[r.inviter_id ? "ref" : "bot"]++; });
+    db.prepare("SELECT joined_at FROM tg_joins WHERE cid = ? AND joined_at >= ? AND status = 'direct'").all(c.id, now() - (N + 1) * 864e5).forEach(r => { const d = per[pday(r.joined_at)]; if (d) d.direct++; });
     const bySrc = Object.fromEntries(db.prepare("SELECT COALESCE(src, 'direct') src, COUNT(*) n, SUM(CASE WHEN joined_at IS NOT NULL THEN 1 ELSE 0 END) j FROM tg_users WHERE cid = ? GROUP BY 1").all(c.id).map(r => [r.src, r]));
+    const from = now() - N * 864e5, prev = from - N * 864e5, pj = (a, b) => q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND old = 0 AND joined_at >= ? AND joined_at < ?", a, b);
+    const pSrc = Object.fromEntries(db.prepare("SELECT COALESCE(src, 'direct') src, COUNT(*) n, SUM(CASE WHEN joined_at IS NOT NULL THEN 1 ELSE 0 END) j FROM tg_users WHERE cid = ? AND started_at >= ? GROUP BY 1").all(c.id, from).map(r => [r.src, r]));
+    const period = { days: N, opened: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND started_at >= ?", from), joined: pj(from, now() + 1), joinedPrev: pj(prev, from),
+      inviters: q("SELECT COUNT(DISTINCT inviter_id) n FROM tg_users WHERE cid = ? AND inviter_id IS NOT NULL AND joined_at >= ?", from), valid: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'counted' AND counted_at >= ?", from),
+      unlocked: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND rewarded_at >= ?", from), src: SRC.map(([k, l]) => ({ key: k, label: l, starts: (pSrc[k] || {}).n || 0, joined: (pSrc[k] || {}).j || 0 })) };
     const known = new Set([...SRC.map(x => x[0]), "ami", "canal", "direct"]), extra = Object.keys(bySrc).filter(k => !known.has(k)).map(k => [k, k]);
     return { id: c.id, name: nameOf(c), varName: varName(c), hasToken: !!tokenOf(c), running: RUN.has(c.id), cfg: { ...cfg, imgs: undefined, teaser: cfg.teaser ? { name: cfg.teaser.name, type: cfg.teaser.type, size: cfg.teaser.size } : null },
       photoAt: st.photoAt || null, bot: st.me, profile: st.profile || null, imgs: Object.fromEntries(Object.entries(cfg.imgs || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, size: v.size, video: /^video\//.test(v.type) }])), chats: st.chats || [], err: st.err, seenAt: st.at,
@@ -260,11 +267,12 @@ const slot = intro ? "welcome" : null;
       stats: { users: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ?"), inChan: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND joined_at IS NOT NULL AND left_at IS NULL"), pending: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'pending'"), counted: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'counted'"),
         left: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'left'"), friends: (bySrc.ami || {}).n || 0, fromChan: (bySrc.canal || {}).n || 0, rewards: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND rewarded_at IS NOT NULL"),
         days: days.map(d => ({ d, ...per[d], all: per[d].ref + per[d].bot + per[d].direct })) },
+      period,
       top: db.prepare("SELECT u.name, u.username, u.rewarded_at, (SELECT COUNT(*) FROM tg_users f WHERE f.cid = u.cid AND f.inviter_id = u.user_id AND f.ref_status = 'counted') n, (SELECT COUNT(*) FROM tg_users f WHERE f.cid = u.cid AND f.inviter_id = u.user_id AND f.ref_status = 'pending') w FROM tg_users u WHERE u.cid = ? ORDER BY n DESC, w DESC, u.started_at LIMIT 8").all(c.id).filter(r => r.n || r.w),
       log: db.prepare("SELECT at, kind, text FROM tg_log WHERE cid = ? ORDER BY id DESC LIMIT 12").all(c.id) };
   }
   const okC = cid => { const c = creators().find(x => x.id === cid); if (!c) throw fail("Modèle inconnue"); return c; };
-  app.get("/api/tg", auth, founder, wrap(async () => ({ models: creators().map(summary) })));
+  app.get("/api/tg", auth, founder, wrap(async req => { if ([7, 14, 30].includes(+req.query.days)) LASTN = +req.query.days; return { models: creators().map(c => summary(c)) }; }));
   // connexion : vérifie la clé, lit le nom du robot, et retrouve le canal donné (@nom) ou choisi
   app.post("/api/tg/:cid/connect", auth, founder, wrap(async req => {
     const c = okC(req.params.cid), me = await tg(c, "getMe", {}), st = stOf(c.id); st.me = { id: me.id, username: me.username, name: me.first_name }; st.err = null; S.set("tg_state:" + c.id, st);
@@ -281,7 +289,7 @@ const slot = intro ? "welcome" : null;
     const c = okC(req.params.cid), b = req.body || {}, cfg = cfgOf(c.id), T = (k, n) => { if (typeof b[k] === "string") cfg[k] = b[k].trim().slice(0, n); };
     if (typeof b.on === "boolean") { if (b.on && !tokenOf(c)) throw fail(`Ajoute d'abord la variable ${varName(c)} dans Railway`); if (b.on && !cfg.chat) throw fail("Relie d'abord le canal"); cfg.on = b.on; }
     if (b.need != null) cfg.need = Math.min(50, Math.max(1, Math.round(+b.need) || 3)); if (b.hold != null) cfg.hold = Math.min(168, Math.max(0, Math.round(+b.hold) || 0));
-    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; if (typeof b.once === "boolean") cfg.once = b.once; if (b.onceExtra != null) cfg.onceExtra = Math.min(120, Math.max(0, Math.round(+b.onceExtra) || 0)); T("onceText", 500); T("onceBtn", 40); T("afterText", 500); T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("share", 300); T("step1", 200); T("step2", 200); T("invite", 400); T("hint", 300);
+    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; if (typeof b.once === "boolean") cfg.once = b.once; if (b.onceExtra != null) cfg.onceExtra = Math.min(120, Math.max(0, Math.round(+b.onceExtra) || 0)); T("onceText", 500); T("onceBtn", 40); T("afterText", 500); T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("share", 400); T("step1", 200); T("step2", 200); T("invite", 400); T("hint", 300);
     if (typeof b.twizz === "string") { const u = b.twizz.trim(); if (u && !/^https:\/\/(www\.)?twizz\.com\//i.test(u)) throw fail("Le lien doit commencer par https://www.twizz.com/"); cfg.twizz = u.slice(0, 300); }
     S.set("tg_cfg:" + c.id, cfg); supervise(); return summary(c);
   }));
