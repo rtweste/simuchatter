@@ -163,7 +163,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
       else f.set("quickFiles", str(p.file.id));
       // même clé à chaque nouvel essai : Twizz ne crée pas deux fois la même publication
       const j = await call(p.creator_id, "POST", "/feeds/creators", f, { "x-idempotency-key": p.idem });
-      const d = dataOf(j) || {}; let fid = str(d._id || d.id || (d.feed && d.feed._id) || (d.newFeed && d.newFeed._id) || ""); PCACHE.delete("me:" + p.creator_id);
+      const d = dataOf(j) || {}; let fid = str(d._id || d.id || (d.feed && d.feed._id) || (d.newFeed && d.newFeed._id) || ""); PCACHE.delete("me:" + p.creator_id); rcDrop(p.creator_id);
       if (!fid) try { const L = dataOf(await call(p.creator_id, "GET", "/feeds/creators?page=1")); const A = Array.isArray(L) ? L : (L && (L.feeds || L.data || L.items)) || []; const top = A.slice().sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0))[0]; if (top && Date.now() - Date.parse(top.createdAt || 0) < 10 * 60e3) fid = str(top._id || top.id || ""); } catch (e) {}
       db.prepare("UPDATE twizz_posts SET status = 'published', feed_id = ?, published_at = ?, published_by = ?, via = ?, error = NULL WHERE id = ?").run(fid || null, now(), by || null, via, id);
       setStat(p.creator_id, { ok: true, error: null });
@@ -310,6 +310,15 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     if (typeof v === "string") return /^https?:\/\//i.test(v) ? "url:" + v.split("?")[0].slice(0, 70) : v.length > 40 ? v.slice(0, 40) + "…(" + v.length + ")" : v;
     return v; };
   const PROBES = { me: "/users/me", feed: "/feeds/creators?page=1", collections: "/collections/creators?page=1", promotionsUser: "/promotions/user", discover: "/discover/creator", albums: "/quick-files/albums", automation: "/automation", blocked: "/block-fans", unlock: "/unlock-link", scripts: "/scripts" };
+  // mémoire des lectures : une page déjà lue se rouvre tout de suite, sans redemander à Twizz (30 min, vidée dès qu'on modifie quelque chose sur ce profil, ou avec « Relire Twizz »)
+  app.use("/api/pub", (req, res, next) => { if (req.method !== "GET") res.on("finish", () => rcDrop()); next(); });
+  const RC = new Map(), RC_TTL = 30 * 60e3, rcDrop = cid => { for (const k of [...RC.keys()]) if (!cid || k.startsWith(cid + "|")) RC.delete(k); };
+  app.use("/api/twizz/profile/:cid", auth, founder, (req, res, next) => { const cid = str(req.params.cid);
+    if (req.method !== "GET") { res.on("finish", () => rcDrop(cid)); return next(); }
+    if (/[?&]shape=|\/probe/.test(req.originalUrl)) return next();
+    const fresh = /[?&]fresh=/.test(req.originalUrl), key = cid + "|" + req.originalUrl.replace(/([?&])fresh=[^&]*&?/, "$1").replace(/[?&]$/, ""), hit = RC.get(key);
+    if (hit && !fresh && now() - hit.at < RC_TTL) return res.json(hit.body);
+    const json = res.json.bind(res); res.json = body => { if (res.statusCode === 200 && body && !body.error && !body.histError && !body.segError && !body.statsError) { RC.set(key, { at: now(), body }); if (RC.size > 400) RC.delete(RC.keys().next().value); } return json(body); }; next(); });
   app.get("/api/twizz/profile", auth, founder, wrap(async () => ({ creators: creators().map(c => ({ id: c.id, name: c.model || c.label, username: c.username || null, hasPassword: !!passOf(c), connected: !!(SESS[c.id] && SESS[c.id].token), varName: c.username ? varName(c.username) : null })) })));
   app.get("/api/twizz/profile/:cid/probe", auth, founder, wrap(async req => { const c = okC(req.params.cid), only = str(req.query.only).split(",").filter(Boolean), out = {};
     const P = { ...PROBES, monetizations: `/users/creator/${encodeURIComponent(c.id)}/monetizations` };
