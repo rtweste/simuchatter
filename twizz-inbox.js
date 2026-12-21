@@ -653,6 +653,31 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     return { files: L.map(file).filter(f => f.id), sample: req.query.debug ? L[0] : undefined };
   }));
 
+  // téléchargement d'un média du coffre (fondateur) : le fichier d'origine, ou la vidéo en flux remise en MP4
+  app.get("/api/twizz/inbox/:cid/vault/:album/:fid/download", auth, async (req, res) => {
+    if (req.user.rk !== "founder" || req.viewAs) return res.status(403).json({ error: "Réservé au fondateur" });
+    try {
+      const cid = creatorOk(req.params.cid), j = await G(`/quick-files/album/${enc(req.params.album)}?creatorId=${enc(cid)}`, 300e3);
+      const d = j && (j.data ?? j), L = Array.isArray(d) ? d : (d && (d.files || d.quickFiles || d.items)) || [], raw = L.find(x => str(x._id || x.id || x.fileId) === req.params.fid);
+      if (!raw) return res.status(404).json({ error: "Média introuvable dans cet album" });
+      const f = file(raw), cand = [raw.originalUrl, raw.downloadUrl, raw.sourceUrl, raw.mp4Url, f.url, raw.absolutePath].map(str).filter(u => /^https:\/\//i.test(u));
+      const url = cand.find(u => !/\.m3u8(\?|$)/i.test(u)) || cand[0]; if (!url) return res.status(400).json({ error: "Twizz ne donne pas d'adresse pour ce fichier" });
+      const host = new URL(url).hostname; if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[)/i.test(host) || !host.includes(".")) return res.status(400).json({ error: "Adresse refusée" });
+      const base = (f.name || `${f.kind === "video" ? "video" : "photo"}-${f.id}`).replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[^\w .-]+/g, "_").slice(0, 80) || "media";
+      const hd = { Referer: "https://www.twizz.com/", Origin: "https://www.twizz.com", "User-Agent": "Mozilla/5.0" };
+      if (/\.m3u8(\?|$)/i.test(url)) {   // vidéo en flux : ffmpeg la recolle en un seul MP4
+        const { spawn } = require("child_process"), ff = spawn("ffmpeg", ["-loglevel", "error", "-headers", `Referer: ${hd.Referer}\r\nOrigin: ${hd.Origin}\r\n`, "-i", url, "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "frag_keyframe+empty_moov", "-f", "mp4", "pipe:1"]);
+        let sent = false; ff.on("error", () => { if (!sent) res.status(500).json({ error: "Conversion indisponible sur le serveur" }); });
+        ff.stdout.once("data", () => { sent = true; }); res.setHeader("Content-Type", "video/mp4"); res.setHeader("Content-Disposition", `attachment; filename="${base}.mp4"`);
+        ff.stdout.pipe(res); req.on("close", () => ff.kill("SIGKILL")); return; }
+      const r = await fetch(url, { headers: hd, signal: AbortSignal.timeout(600e3) }); if (!r.ok || !r.body) return res.status(502).json({ error: `Twizz a refusé le fichier (code ${r.status})` });
+      const ct = str(r.headers.get("content-type")) || (f.kind === "video" ? "video/mp4" : "image/jpeg"), ext = (url.split("?")[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || (ct.includes("mp4") ? "mp4" : ct.includes("quicktime") ? "mov" : ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : f.kind === "video" ? "mp4" : "jpg");
+      res.setHeader("Content-Type", ct); const len = r.headers.get("content-length"); if (len) res.setHeader("Content-Length", len);
+      res.setHeader("Content-Disposition", `attachment; filename="${base}.${ext.toLowerCase()}"`);
+      require("stream").Readable.fromWeb(r.body).on("error", () => res.destroy()).pipe(res);
+    } catch (e) { if (!res.headersSent) res.status(400).json({ error: e.message || "Erreur" }); }
+  });
+
   // historique d'un fan : médias envoyés (achetés ou pas), qui les a envoyés, l'équipe sur ce fan, la note d'équipe
   // chaque média vu dans une page de la conversation est gardé sur le site : il ne disparaît plus quand la conversation avance
   db.exec("CREATE TABLE IF NOT EXISTS twizz_media_hist (msg_id TEXT PRIMARY KEY, creator_id TEXT, conv_id TEXT, at TEXT, price REAL, status TEXT, n INTEGER, videos INTEGER, thumbs TEXT, keys TEXT)");
