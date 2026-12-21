@@ -467,6 +467,28 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
         await call(c.id, "PUT", "/users/me/avatar", f); PCACHE.delete("me:" + c.id); log(req.user.id, "a", `Photo de profil de **${c.label}** changée`, ""); res.json({ ok: true }); } catch (e) { res.status(400).json({ error: e.message }); } });
     req.on("error", () => { if (!res.headersSent) res.status(400).json({ error: "Envoi interrompu" }); }); });
 
+  /* ---------- envois push : un message (avec ou sans média) envoyé d'un coup à un groupe de fans ---------- */
+  const SEGS = ["subscribers", "followers", "oldFollowers"];
+  app.get("/api/twizz/profile/:cid/push", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid));
+    const sg = dataOf(await call(c.id, "GET", "/mediapush/segmentation")), hj = await call(c.id, "GET", "/earning/creator/mediaPushHistory?limit=30&offset=0"), hd = dataOf(hj) || {};
+    if (req.query.shape) return { seg: shape(sg), hist: shape(hd) };
+    const num = k => { const x = sg && sg[k]; return x == null ? null : typeof x === "object" ? numO(x.num ?? x.count ?? x.total) : numO(x); };
+    const L = Array.isArray(hd) ? hd : (hd.data || hd.items || []);
+    return { segments: SEGS.map(k => ({ id: k, n: num(k), locked: !!(sg && sg[k] && typeof sg[k] === "object" && (sg[k].disabled || sg[k].isDisabled || sg[k].locked)) })), total: numO(hd.totalGenerated),
+      history: L.map(x => { const F = Array.isArray(x.files) ? x.files : Array.isArray(x.medias) ? x.medias : []; return { id: str(x._id || x.id || x.mediaPushId), text: str(x.text || x.message || ""), price: numO(x.price), at: x.createdAt || x.date || null, sent: numO(x.totalSent ?? x.numberOfReceivers ?? x.sent ?? x.receivers), sales: numO(x.totalPurchases ?? x.numberOfPurchases ?? x.purchases ?? x.sales), revenue: numO(x.totalGenerated ?? x.totalRevenue ?? x.revenue ?? x.generated ?? x.total_amount), thumb: thumbF(F[0]) || str(x.thumbnail || ""), files: F.length }; }), readAt: now() }; }));
+  app.post("/api/twizz/profile/:cid/push", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, text = str(b.text).trim().slice(0, 2000), price = Math.max(0, Math.round(+b.price || 0));
+    const seg = (Array.isArray(b.segments) ? b.segments : []).filter(x => SEGS.includes(x)); if (!seg.length) throw fail("Choisis à qui envoyer"); if (!text) throw fail("Écris le message");
+    if (str(b.confirm) !== "ENVOYER") throw fail("Confirmation manquante");
+    const seen = new Set(), L = (Array.isArray(b.files) ? b.files : []).map(f => ({ id: str(f && f.id), fileId: str(f && f.id), isPrivate: price > 0 ? !(f && f.free) : false })).filter(f => f.id && !seen.has(f.id) && seen.add(f.id)).slice(0, 20);
+    if (price > 0 && !L.some(f => f.isPrivate)) throw fail("Avec un prix, il faut au moins un média payant"); if (price > 500) throw fail("Prix trop élevé");
+    const f = new FormData(); f.set("text", text); f.set("price", String(price)); f.set("isConversation", "false"); f.set("segmentation", JSON.stringify(seg));
+    let j; if (!L.length) j = await call(c.id, "POST", "/mediapush/message", f, { "x-idempotency-key": str(b.idem).slice(0, 80) || crypto.randomUUID() });
+    else { f.set("conversationId", ""); f.set("receivers", "[]"); f.set("fileIds", "[]"); f.set("quickFiles", JSON.stringify(L)); j = await call(c.id, "POST", "/mediapush/v2", f, { "x-idempotency-key": str(b.idem).slice(0, 80) || crypto.randomUUID() }); }
+    const msg = str(j && (j.message || (j.data && j.data.message)) || ""); if (/once-a-week/i.test(msg)) throw fail("Twizz refuse : les intéressés et les anciens abonnés ne peuvent recevoir qu'un envoi par semaine");
+    log(req.user.id, "a", `Envoi push pour **${c.label}**`, `${seg.join(", ")} · ${price ? price + " €" : "gratuit"} · ${text.slice(0, 60)}`); return { ok: true }; }));
+  app.delete("/api/twizz/profile/:cid/push/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/mediapush/mediaOrMessagePush/" + encodeURIComponent(req.params.id));
+    log(req.user.id, "a", `Envoi push retiré pour **${c.label}**`, ""); return { ok: true }; }));
+
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
   const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
   const vKind = f => /audio/i.test(str(f && (f.type || f.mimeType))) || f.isAudio ? "audio" : isVid(f) || /video/i.test(str(f && f.mimeType)) ? "video" : "image";
