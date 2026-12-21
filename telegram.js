@@ -112,7 +112,7 @@ const slot = intro ? "welcome" : null;
     await say(c, u.user_id, slot, [intro || "", `✅ Tu es dans le canal.`, fill(cfg.invite, c, cfg, u, { reste: Math.max(1, cfg.need - n) }),
       `Amis validés : ${Math.min(n, cfg.need)} sur ${cfg.need}${w ? `\n⏳ En attente : ${w} (validé${w > 1 ? "s" : ""} après ${cfg.hold} h dans le canal)` : ""}`].filter(Boolean).join("\n\n"), { reply_markup: shareKb(c, link) });
   }
-  async function start(c, cfg, from, payload) {
+  async function start(c, cfg, from, payload, greet) {
     const name = str(from.first_name || from.username || "").slice(0, 60); let u = userOf(c.id, from.id), fresh = false;
     if (!cfg.chat || !cfg.on) {   // pas encore ouvert : on note quand même la personne, pour l'essai depuis la page Trafic
       if (!u) db.prepare("INSERT INTO tg_users (cid, user_id, name, username, started_at, src) VALUES (?,?,?,?,?, 'essai')").run(c.id, from.id, name, str(from.username), now());
@@ -124,7 +124,7 @@ const slot = intro ? "welcome" : null;
       db.prepare("INSERT INTO tg_users (cid, user_id, name, username, started_at, inviter_id, src, joined_at, old) VALUES (?,?,?,?,?,?,?,?,?)").run(c.id, from.id, name, str(from.username), now(), inv ? inv.user_id : null, src, inC ? now() : null, was ? 1 : 0);
       u = userOf(c.id, from.id); }
     else upd(c.id, from.id, { name, username: str(from.username), blocked: 0 });
-    await mission(c, cfg, { ...u, name }, fresh ? fill(cfg.welcome, c, cfg, { name }) : "");
+    await mission(c, cfg, { ...u, name }, (fresh || greet) && !u.rewarded_at ? fill(cfg.welcome, c, cfg, { name }) : "");
   }
   const twizzKb = cfg => cfg.twizz ? { inline_keyboard: [[{ text: cfg.btn || DEF.btn, url: cfg.twizz }]] } : undefined;
   async function sendTeaser(c, cfg, u, once) {   // l'extrait lui-même ; en mode « une seule fois », il est effacé à la fin de la vidéo
@@ -201,7 +201,7 @@ const slot = intro ? "welcome" : null;
         if (ok) { tg(c, "answerCallbackQuery", { callback_query_id: q.id }).catch(() => {}); return joined(c, cfg, u, true); } note = "Tu n'es pas encore dans le canal. Rejoins-le, puis réessaie."; }
       tg(c, "answerCallbackQuery", { callback_query_id: q.id, ...(note ? { text: note, show_alert: true } : {}) }).catch(() => {});
       if (note) return; if (u && cfg.on) return mission(c, cfg, u); return start(c, cfg, q.from, ""); }
-    const m = up.message; if (m && m.chat && m.chat.type === "private" && m.from && !m.from.is_bot) return start(c, cfg, m.from, (/^\/start(?:@\w+)?\s+(\S+)/.exec(str(m.text)) || [])[1] || "");
+    const m = up.message; if (m && m.chat && m.chat.type === "private" && m.from && !m.from.is_bot) return start(c, cfg, m.from, (/^\/start(?:@\w+)?\s+(\S+)/.exec(str(m.text)) || [])[1] || "", true);
   }
 
   /* ---------- écoute : une boucle par robot ---------- */
