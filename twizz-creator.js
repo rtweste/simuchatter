@@ -319,10 +319,11 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     return { ...collOf(x), files: F.map(f => ({ ...vFile(f), free: f.isPrivate === false, cover: !!f.isThumbnail })) }; }));
   app.post("/api/twizz/profile/:cid/collections", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, title = str(b.title).trim().slice(0, 80), price = Math.round((+String(b.price).replace(",", ".") || 0) * 100) / 100;
     const seen = new Set(), L = (Array.isArray(b.files) ? b.files : []).map(f => ({ id: str(f && f.id), free: !!(f && f.free), cover: !!(f && f.cover) })).filter(f => f.id && !seen.has(f.id) && seen.add(f.id)).slice(0, 100);
-    if (!title) throw fail("Donne un titre à la collection"); if (!(price > 0)) throw fail("Donne un prix à la collection"); if (!L.length) throw fail("Choisis au moins un média dans le coffre");
+    const desc = str(b.description).trim().slice(0, 1000);
+    if (!title) throw fail("Donne un titre à la collection"); if (!desc) throw fail("Écris la description de la collection"); if (!(price > 0)) throw fail("Donne un prix à la collection"); if (!L.length) throw fail("Choisis au moins un média dans le coffre");
     if (L.every(f => f.free)) throw fail("Au moins un média doit rester payant");
     const ci = Math.max(0, L.findIndex(f => f.cover)), f = new FormData();
-    f.set("title", title); f.set("price", String(price)); f.set("isMediaPush", "false"); f.set("fileIds", "[]");
+    f.set("title", title); f.set("description", desc); f.set("price", String(price)); f.set("isMediaPush", "false"); f.set("fileIds", "[]");
     f.set("quickFiles", JSON.stringify(L.map((x, i) => ({ id: x.id, fileId: x.id, isPrivate: !x.free, isThumbnail: i === ci }))));
     const j = await call(c.id, "POST", "/collections/creators", f, { "x-idempotency-key": str(b.idem).slice(0, 80) || crypto.randomUUID() }), d = dataOf(j) || {}; cDrop(c.id);
     log(req.user.id, "a", `Collection créée sur le profil de **${c.label}**`, `${title} · ${price} € · ${L.length} média(s)`); return { ok: true, id: str(d._id || d.id || (d.collection && d.collection._id) || "") }; }));
