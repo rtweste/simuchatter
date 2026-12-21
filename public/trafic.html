@@ -277,6 +277,7 @@ function stepBody(m, c, f) {
     ${task(3, !!(c.step1 || c.step2), "Les deux objectifs sous le message", `<div class="f2"><div><span class="lb" style="margin-top:0">Objectif 1</span><input class="in" id="step1" maxlength="200" value="${esc(c.step1)}" style="width:100%"></div><div><span class="lb" style="margin-top:0">Objectif 2</span><input class="in" id="step2" maxlength="200" value="${esc(c.step2)}" style="width:100%"></div></div>
       <span class="lb">Phrase sous les objectifs</span><input class="in" id="hint" maxlength="300" value="${esc(c.hint)}" style="width:100%">`)}
     ${task(4, !!c.invite, "Une fois qu'il a rejoint le canal", `<span class="lb" style="margin-top:0">Message avec son lien à partager</span><textarea class="in" id="invite" maxlength="400" style="min-height:70px">${esc(c.invite)}</textarea>
+      <span class="lb">Message que ses amis reçoivent avec le lien</span><textarea class="in" id="share" maxlength="300" style="min-height:60px">${esc(c.share)}</textarea><p style="margin-top:6px;font-size:12.5px">Telegram affiche le lien en premier, puis ce texte en dessous.</p>
       <div class="cardr"><span class="tx"><b>Relances automatiques</b><small>Deux messages au plus : s'il n'a pas rejoint après 3 h, puis s'il lui manque des amis après 2 jours.</small></span><button class="sw${c.nudge ? " on" : ""}" id="nudge" role="switch" aria-checked="${!!c.nudge}" aria-label="Relances automatiques"></button></div>`)}
     <div class="tipb">${sv(IC.bulb, 17, 1.8)}<span>Tu peux écrire {need} pour le nombre d'amis, {reste} pour ceux qui manquent, {modele} et {prenom}. Photos et vidéos soft, 45 Mo au plus.</span></div>`;
   return `<p class="wdesc">Dernière étape. Active le robot, mets les liens en bio, et préviens les abonnés déjà dans le canal.</p>
@@ -286,7 +287,7 @@ function stepBody(m, c, f) {
     ${task(1, false, "Mets un lien par réseau", `${m.links.length ? m.links.map(l => `<div class="cardr"><b style="width:64px;flex:none;font:700 14px Inter;color:#f5f5f5">${esc(l.label)}</b><code class="u">${esc(l.url.replace("https://", ""))}</code><span class="mut" style="white-space:nowrap;font-size:12px">${l.starts} ouvert${l.starts > 1 ? "s" : ""}</span><button class="bt" style="height:36px" data-cp="${esc(l.url)}">Copier</button></div>`).join("") : `<p>Les liens apparaissent dès que le robot est connecté.</p>`}<p style="margin-top:8px;font-size:12.5px">Un lien par réseau : le pilotage te dira lequel ramène le plus de monde.</p>`)}
     ${task(2, false, "Préviens les abonnés du canal", `<details class="adv" style="margin-bottom:10px"><summary style="margin-top:0">Modifier le texte de l'annonce</summary><span class="lb">Texte</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo ou vidéo de l'annonce")}<span class="lb">Bouton</span><input class="in" id="annBtn" maxlength="40" value="${esc(c.annBtn)}" style="width:100%"></details>
       <div class="ln" style="margin-top:0"><button class="bt w" id="ann" ${c.on && m.bot ? "" : "disabled"}>Publier et épingler l'annonce</button><span class="mut">${c.on ? "Le robot poste le message avec le bouton, et l'épingle." : "Possible une fois le parrainage activé."}</span></div>`)}
-    ${task(3, false, "Essaie sur ton Telegram", `<div class="ln" style="margin-top:0"><input class="in" id="pvU" placeholder="@tonpseudo" aria-label="Ton pseudo Telegram"><button class="bt" id="pvW" ${m.bot ? "" : "disabled"}>Recevoir l'accueil</button><button class="bt" id="pv" ${m.bot ? "" : "disabled"}>Recevoir l'extrait</button></div><p style="margin-top:8px;font-size:12.5px">Ouvre d'abord le robot sur Telegram et appuie sur Démarrer.</p>`)}`;
+    ${task(3, false, "Essaie sur ton Telegram", `<div class="ln" style="margin-top:0"><input class="in" id="pvU" placeholder="@tonpseudo" aria-label="Ton pseudo Telegram"><button class="bt" id="pvW" ${m.bot ? "" : "disabled"}>Recevoir l'accueil</button><button class="bt" id="pv" ${m.bot ? "" : "disabled"}>Recevoir l'extrait</button><button class="bt" id="pvI" ${m.bot ? "" : "disabled"}>Recevoir le lien à partager</button></div><p style="margin-top:8px;font-size:12.5px">Ouvre d'abord le robot sur Telegram et appuie sur Démarrer.</p>`)}`;
 }
 
 function bindSetup(m,c,f){
@@ -298,7 +299,7 @@ function bindSetup(m,c,f){
   const on2=q("#on2"); if(on2&&!on2.disabled) on2.onclick=()=>put({on:true},"Parrainage activé");
   // text fields -> save on change
   const txt=(id,n)=>{const el=q("#"+id); if(el) el.onchange=()=>put({[id]:n?+String(el.value).replace(",","."):el.value},"Enregistré");};
-  ["twizz","btn","welcome","reward","announce","annBtn","step1","step2","hint","invite","onceText","onceBtn","afterText"].forEach(k=>txt(k));
+  ["twizz","btn","welcome","reward","announce","annBtn","step1","step2","hint","invite","share","onceText","onceBtn","afterText"].forEach(k=>txt(k));
   txt("need",1);txt("hold",1);txt("onceExtra",1);
   const sw=(id,on,a,b)=>{const el=q("#"+id); if(el&&!el.disabled) el.onclick=()=>put({[id]:!on},on?b:a);};
   sw("on",c.on,"Parrainage activé","Parrainage coupé");
@@ -327,6 +328,7 @@ function bindSetup(m,c,f){
   const pv=what=>async e=>{e.target.disabled=true;try{localStorage.setItem("tf:pv",q("#pvU").value);}catch(x){} try{await api(`/api/tg/${CUR}/preview`,{body:{username:q("#pvU").value,what}});toast("Envoyé : regarde ton Telegram");}catch(x){toast(x.message,1);} e.target.disabled=false;};
   const pvw=q("#pvW"); if(pvw) pvw.onclick=pv("welcome");
   const pvr=q("#pv"); if(pvr) pvr.onclick=pv("reward");
+  const pvi=q("#pvI"); if(pvi) pvi.onclick=pv("invite");
   const pvu=q("#pvU"); if(pvu){ try{if(!pvu.value)pvu.value=localStorage.getItem("tf:pv")||"";}catch(x){} }
 }
 
