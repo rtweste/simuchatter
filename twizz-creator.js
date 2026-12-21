@@ -367,6 +367,25 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     db.prepare("UPDATE twizz_posts SET feed_id = NULL WHERE creator_id = ? AND feed_id = ?").run(c.id, str(req.params.fid)); PCACHE.delete("me:" + c.id);
     log(req.user.id, "a", `Publication retirée du feed de **${c.label}**`, str(req.query.text).slice(0, 80)); return { ok: true }; }));
 
+  /* ---------- réglages : abonnement et codes promo ---------- */
+  const PDUR = { unlimited: ["UNLIMITED", 0], h6: ["HOURS", 6], h12: ["HOURS", 12], h24: ["HOURS", 24], d2: ["DAYS", 2], d7: ["DAYS", 7] };
+  const promoOf = x => ({ id: str(x._id || x.id), code: str(x.code), discount: +x.discount || 0, pct: str(x.discountType) !== "CURRENCY", on: str(x.promoOn) === "MEDIA_PUSH" ? "media" : "sub", active: x.isActive !== false, uses: +x.numberOfUses || 0, unlimited: str(x.expireTimeType) === "UNLIMITED", end: x.expiresOn || null, at: x.createdAt || null });
+  app.get("/api/twizz/profile/:cid/settings", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid));
+    const m = dataOf(await call(c.id, "GET", `/users/creator/${encodeURIComponent(c.id)}/monetizations`)) || {}, pr = listOf(dataOf(await call(c.id, "GET", "/promotions/user"))).map(promoOf).filter(x => x.id);
+    return { monthly: numO(m.monthlyPrice), quarterly: numO(m.trimestrialPrice), promos: pr, limits: { min: 5, monthly: 300, quarterly: 500 }, readAt: now() }; }));
+  app.put("/api/twizz/profile/:cid/subscription", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, mo = Math.round(+b.monthly), q = b.quarterly == null || b.quarterly === "" ? null : Math.round(+b.quarterly);
+    if (!(mo >= 5 && mo <= 300)) throw fail("Le prix du mois doit être entre 5 € et 300 €"); if (q != null && !(q >= 5 && q <= 500)) throw fail("Le prix des 3 mois doit être entre 5 € et 500 €");
+    const body = { monthlyPrice: mo }; if (q != null) body.trimestrialPrice = q;
+    const j = await call(c.id, "PUT", "/users/creator/monetizations", body); PCACHE.delete("me:" + c.id);
+    log(req.user.id, "a", `Abonnement de **${c.label}** modifié`, `${mo} € par mois${q != null ? ` · ${q} € les 3 mois` : " · pas d'offre 3 mois"}`); return { ok: true, message: str(j && (j.message || (j.data && j.data.message)) || "") }; }));
+  app.post("/api/twizz/profile/:cid/promos", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, code = str(b.code).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 30), pct = b.pct !== false, discount = Math.round(+b.discount), d = PDUR[str(b.dur)];
+    if (code.length < 3) throw fail("Le code doit faire au moins 3 lettres ou chiffres"); if (!d) throw fail("Choisis une durée"); if (!(discount > 0) || (pct && discount > 100)) throw fail(pct ? "La remise doit être entre 1 % et 100 %" : "Donne le montant de la remise");
+    const j = await call(c.id, "POST", "/promotions", { code, discount, discountType: pct ? "PERCENTAGE" : "CURRENCY", promoOn: b.on === "media" ? "MEDIA_PUSH" : "SUBSCRIBERS", expireTimeType: d[0], expireTime: d[1] });
+    if (j && j.error) throw fail(j.error === "PROMOTION_CODE_EXIST" ? "Ce code existe déjà sur Twizz" : "Twizz a refusé : " + str(j.error).slice(0, 120)); PCACHE.delete("me:" + c.id);
+    log(req.user.id, "a", `Code promo créé pour **${c.label}**`, `${code} · −${discount}${pct ? " %" : " €"}`); return { ok: true }; }));
+  app.delete("/api/twizz/profile/:cid/promos/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/promotions/" + encodeURIComponent(req.params.id)); PCACHE.delete("me:" + c.id);
+    log(req.user.id, "a", `Code promo supprimé pour **${c.label}**`, str(req.query.code).slice(0, 30)); return { ok: true }; }));
+
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
   const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
   const vKind = f => /audio/i.test(str(f && (f.type || f.mimeType))) || f.isAudio ? "audio" : isVid(f) || /video/i.test(str(f && f.mimeType)) ? "video" : "image";
