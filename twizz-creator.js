@@ -489,6 +489,32 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   app.delete("/api/twizz/profile/:cid/push/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/mediapush/mediaOrMessagePush/" + encodeURIComponent(req.params.id));
     log(req.user.id, "a", `Envoi push retiré pour **${c.label}**`, ""); return { ok: true }; }));
 
+  /* ---------- lives : voir le live programmé et l'historique, programmer un live, l'annuler ---------- */
+  const lvOf = x => { const sd = x.scheduleData || {}, m = sd.media || x.scheduleMedia || x.media || x.thumbnail || {}; return { id: str(x._id || x.id), at: sd.dateTime || x.dateTime || x.scheduledAt || x.startedAt || x.createdAt || null, text: str(sd.message || x.message || x.title || ""), access: str(x.access || ""), price: numO(x.amount ?? x.price), freeSubs: !!x.isFreeForSubscribers, chat: x.isChatAll ? "all" : x.isChatSubscribers ? "subs" : "none", status: str(x.status || ""), type: str(x.startType || ""),
+    thumb: typeof m === "string" ? m : str(m.url || m.absolutePath || thumbF(m) || ""), viewers: numO(x.totalViewers ?? x.viewers ?? x.numberOfViewers ?? x.reservationsCount), revenue: numO(x.totalRevenue ?? x.revenue ?? x.totalEarning ?? x.totalAmount), duration: numO(x.duration) }; };
+  const arrOf = d => Array.isArray(d) ? d : (d && (d.lives || d.data || d.items || d.docs || d.results)) || (d && d._id ? [d] : []);
+  app.get("/api/twizz/profile/:cid/lives", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid));
+    let sc = null, scErr = null, hi = null, hiErr = null; try { sc = dataOf(await call(c.id, "GET", "/streaming/lives/schedule/creator/" + encodeURIComponent(c.id))); } catch (e) { scErr = e.message; }
+    try { hi = dataOf(await call(c.id, "GET", "/streaming/creator/lives/history")); } catch (e) { hiErr = e.message; }
+    if (req.query.shape) return { sc: shape(sc), scErr, hi: shape(hi), hiErr };
+    return { scheduled: arrOf(sc).map(lvOf).filter(x => x.id), history: arrOf(hi).map(lvOf).filter(x => x.id).slice(0, 30), error: scErr || hiErr || null, readAt: now() }; }));
+  app.post("/api/twizz/profile/:cid/lives", auth, founder, (req, res) => { const chunks = []; let n = 0, dead = false, c, type, o;
+    try { c = needPw(okC(req.params.cid)); type = str(req.headers["content-type"]).split(";")[0]; if (!/^image\/(jpeg|png|webp)$/.test(type)) throw fail("L'image du live doit être en JPG, PNG ou WebP");
+      o = JSON.parse(decodeURIComponent(str(req.headers["x-live"]) || "{}")); if (str(o.confirm) !== "PROGRAMMER") throw fail("Confirmation manquante");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(str(o.date)) || !/^\d{2}:\d{2}$/.test(str(o.time))) throw fail("Choisis un jour et une heure"); o.due = parisMs(o.date, o.time); if (!(o.due > now() + 10 * 60e3)) throw fail("Choisis une heure à venir (10 minutes au moins)");
+      o.price = Math.max(0, Math.round(+o.price || 0)); if (o.price > 500) throw fail("Prix trop élevé"); if (!["all", "subscribers"].includes(o.access)) throw fail("Choisis qui peut venir");
+    } catch (e) { return res.status(400).json({ error: e.message }); }
+    req.on("data", ch => { n += ch.length; if (n > 15 * 1024 * 1024) { dead = true; req.destroy(); } else chunks.push(ch); });
+    req.on("end", async () => { if (dead) return; try { if (!n) throw fail("Ajoute l'image du live");
+        const f = new FormData(); f.append("access", o.access); f.append("amount", String(o.price)); f.append("isChatSubscribers", o.chat === "subs" ? "true" : "false"); f.append("isChatAll", o.chat === "all" ? "true" : "false"); f.append("isFreeForSubscribers", o.freeSubs ? "true" : "false");
+        f.append("startType", "schedule"); f.append("streamType", "normal"); f.append("isFromMobile", "false"); f.append("scheduleData[dateTime]", new Date(o.due).toString()); f.append("scheduleData[message]", str(o.text).slice(0, 500));
+        f.append("scheduleMedia", new Blob([Buffer.concat(chunks)], { type }), "live." + type.split("/")[1].replace("jpeg", "jpg"));
+        const j = await call(c.id, "POST", "/streaming/live", f), d = dataOf(j) || {}; if (d.error) throw fail(d.error === "programmed-live-already-exist" ? "Un live est déjà programmé : Twizz n'en accepte qu'un à la fois" : d.error === "live-daily-quota-consumed" ? "Le temps de live du jour est épuisé" : "Twizz a refusé : " + str(d.error).slice(0, 120));
+        log(req.user.id, "a", `Live programmé pour **${c.label}**`, `${o.date} ${o.time} · ${o.price ? o.price + " €" : "gratuit"}`); res.json({ ok: true, id: str(d._id || ""), at: o.due }); } catch (e) { res.status(400).json({ error: e.message }); } });
+    req.on("error", () => { if (!res.headersSent) res.status(400).json({ error: "Envoi interrompu" }); }); });
+  app.delete("/api/twizz/profile/:cid/lives/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/streaming/live/" + encodeURIComponent(req.params.id));
+    log(req.user.id, "a", `Live programmé annulé pour **${c.label}**`, ""); return { ok: true }; }));
+
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
   const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
   const vKind = f => /audio/i.test(str(f && (f.type || f.mimeType))) || f.isAudio ? "audio" : isVid(f) || /video/i.test(str(f && f.mimeType)) ? "video" : "image";
