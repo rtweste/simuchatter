@@ -25,6 +25,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     CREATE TABLE IF NOT EXISTS twizz_pres (id INTEGER PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT, type TEXT, size INTEGER, pos REAL NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
       discover_id TEXT, error TEXT, via TEXT, created_by INTEGER, created_at INTEGER NOT NULL, sent_at INTEGER, sent_by INTEGER);`);
   if (!db.prepare("PRAGMA table_info(twizz_posts)").all().some(x => x.name === "cycles")) db.exec("ALTER TABLE twizz_posts ADD COLUMN cycles INTEGER NOT NULL DEFAULT 0");
+  if (!db.prepare("PRAGMA table_info(twizz_posts)").all().some(x => x.name === "due_at")) db.exec("ALTER TABLE twizz_posts ADD COLUMN due_at INTEGER");
   if (!db.prepare("PRAGMA table_info(twizz_pres)").all().some(x => x.name === "cycles")) db.exec("ALTER TABLE twizz_pres ADD COLUMN cycles INTEGER NOT NULL DEFAULT 0");
   if (!db.prepare("PRAGMA table_info(twizz_pres)").all().some(x => x.name === "rejected")) db.exec("ALTER TABLE twizz_pres ADD COLUMN rejected INTEGER NOT NULL DEFAULT 0");
   const PRES_DAYS = 5, PRES_MAX = 5;   // Twizz : 5 jours au moins entre deux vidéos, 5 vidéos au plus sur le profil
@@ -162,7 +163,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
       else f.set("quickFiles", str(p.file.id));
       // même clé à chaque nouvel essai : Twizz ne crée pas deux fois la même publication
       const j = await call(p.creator_id, "POST", "/feeds/creators", f, { "x-idempotency-key": p.idem });
-      const d = dataOf(j) || {}; let fid = str(d._id || d.id || (d.feed && d.feed._id) || (d.newFeed && d.newFeed._id) || "");
+      const d = dataOf(j) || {}; let fid = str(d._id || d.id || (d.feed && d.feed._id) || (d.newFeed && d.newFeed._id) || ""); PCACHE.delete("me:" + p.creator_id);
       if (!fid) try { const L = dataOf(await call(p.creator_id, "GET", "/feeds/creators?page=1")); const A = Array.isArray(L) ? L : (L && (L.feeds || L.data || L.items)) || []; const top = A.slice().sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0))[0]; if (top && Date.now() - Date.parse(top.createdAt || 0) < 10 * 60e3) fid = str(top._id || top.id || ""); } catch (e) {}
       db.prepare("UPDATE twizz_posts SET status = 'published', feed_id = ?, published_at = ?, published_by = ?, via = ?, error = NULL WHERE id = ?").run(fid || null, now(), by || null, via, id);
       setStat(p.creator_id, { ok: true, error: null });
@@ -237,8 +238,13 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
 
   /* ---------- automatique (fondateur) : chaque minute ---------- */
   async function tick() {
-    if (!autoOn()) return;
     const t = now();
+    // publications programmées à une date précise depuis Profils Twizz : elles partent même si l'automatique est coupé
+    for (const p of db.prepare("SELECT id, due_at, creator_id FROM twizz_posts WHERE status = 'scheduled' AND due_at <= ? ORDER BY due_at").all(t)) {
+      if (t - p.due_at > 2 * 3600e3) { db.prepare("UPDATE twizz_posts SET status = 'failed', error = ? WHERE id = ?").run("Heure dépassée de plus de 2 h (site arrêté à ce moment-là) : rien n'a été publié", p.id); continue; }
+      await publish(p.id, null, "programmée").catch(e => console.error("Publication programmée", p.creator_id, e.message));
+    }
+    if (!autoOn()) return;
     for (const c of creators()) {
       const R = ruleOf(c.id);
       if (R.on && R.times.length) for (const hm of R.times) {
@@ -336,6 +342,30 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     await call(c.id, "PUT", "/collections/creators/setOrder/" + encodeURIComponent(req.params.id), { targetId }); cDrop(c.id); return { ok: true }; }));
   app.delete("/api/twizz/profile/:cid/collections/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", cPath(req.params.id)); cDrop(c.id);
     log(req.user.id, "a", `Collection supprimée du profil de **${c.label}**`, str(req.query.title).slice(0, 80)); return { ok: true }; }));
+
+  /* ---------- publications depuis Profils Twizz : maintenant ou à une date, annuler, retirer du profil ---------- */
+  const pubRow = r => { const p = postRow(r); return { id: p.id, status: p.status, text: p.text, private: p.blurred, at: p.due_at || null, error: p.error || null, kind: p.file.kind || "image", thumb: p.file.local ? (p.file.kind === "image" ? `/api/pub/posts/${p.id}/file` : "") : str(p.file.thumb) }; };
+  app.get("/api/twizz/profile/:cid/posts", auth, founder, wrap(async req => { const c = okC(req.params.cid);
+    return { scheduled: db.prepare("SELECT * FROM twizz_posts WHERE creator_id = ? AND status = 'scheduled' ORDER BY due_at").all(c.id).map(pubRow),
+      failed: db.prepare("SELECT * FROM twizz_posts WHERE creator_id = ? AND status = 'failed' AND due_at IS NOT NULL ORDER BY due_at DESC LIMIT 10").all(c.id).map(pubRow) }; }));
+  app.post("/api/twizz/profile/:cid/posts", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, text = str(b.text).slice(0, 2000), blurred = b.free ? 0 : 1;
+    let due = null; if (b.date || b.time) { if (!/^\d{4}-\d{2}-\d{2}$/.test(str(b.date)) || !/^\d{2}:\d{2}$/.test(str(b.time))) throw fail("Choisis un jour et une heure"); due = parisMs(b.date, b.time);
+      if (!(due > now() + 60e3)) throw fail("Choisis une heure à venir"); if (due > now() + 90 * 86400e3) throw fail("Pas plus de 90 jours à l'avance"); }
+    let id;
+    if (b.postId) { id = parseInt(b.postId, 10); const p = db.prepare("SELECT * FROM twizz_posts WHERE id = ? AND creator_id = ?").get(id, c.id); if (!p || p.status !== "draft") throw fail("Fichier introuvable : ajoute-le de nouveau");
+      db.prepare("UPDATE twizz_posts SET text = ?, blurred = ? WHERE id = ?").run(text, blurred, id); }
+    else { const f = b.file || {}; if (!f.id || !["image", "video"].includes(f.kind)) throw fail("Choisis un média dans le coffre");
+      id = db.prepare("INSERT INTO twizz_posts (creator_id, file, text, blurred, pos, status, idem, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        .run(c.id, JSON.stringify({ id: str(f.id), kind: f.kind, thumb: str(f.thumb).slice(0, 1500) }), text, blurred, 0, "draft", crypto.randomUUID(), req.user.id, now()).lastInsertRowid; }
+    if (due) { db.prepare("UPDATE twizz_posts SET status = 'scheduled', due_at = ? WHERE id = ?").run(due, id); log(req.user.id, "a", `Publication programmée sur le feed de **${c.label}**`, text.slice(0, 80)); return { ok: true, id, at: due }; }
+    db.prepare("UPDATE twizz_posts SET due_at = ? WHERE id = ?").run(now(), id);
+    const r = await publish(id, req.user.id, "manual"); return { ok: true, id, feedId: r.feedId }; }));
+  app.delete("/api/twizz/profile/:cid/posts/:id", auth, founder, wrap(async req => { const c = okC(req.params.cid), id = parseInt(req.params.id, 10), p = db.prepare("SELECT * FROM twizz_posts WHERE id = ? AND creator_id = ?").get(id, c.id);
+    if (!p) throw fail("Publication introuvable"); if (!["scheduled", "draft", "failed"].includes(p.status)) throw fail("Cette publication est déjà partie");
+    db.prepare("DELETE FROM twizz_posts WHERE id = ?").run(id); try { const f = JSON.parse(p.file || "{}"); if (f.local) fs.unlinkSync(path.join(FEED_DIR, path.basename(f.local))); } catch (e) {} return { ok: true }; }));
+  app.delete("/api/twizz/profile/:cid/feed/:fid", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", `/feeds/creators/${encodeURIComponent(req.params.fid)}`);
+    db.prepare("UPDATE twizz_posts SET feed_id = NULL WHERE creator_id = ? AND feed_id = ?").run(c.id, str(req.params.fid)); PCACHE.delete("me:" + c.id);
+    log(req.user.id, "a", `Publication retirée du feed de **${c.label}**`, str(req.query.text).slice(0, 80)); return { ok: true }; }));
 
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
   const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
@@ -468,6 +498,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
       out.on("finish", () => { if (aborted) return; const pos = (db.prepare("SELECT MAX(pos) p FROM twizz_posts WHERE creator_id = ?").get(c.id).p || 0) + 1;
         const id = db.prepare("INSERT INTO twizz_posts (creator_id, file, text, blurred, pos, idem, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)")
           .run(c.id, JSON.stringify({ local: fn, kind, type, name, size: n }), str(req.headers["x-text"] ? decodeURIComponent(req.headers["x-text"]) : "").slice(0, 2000), req.headers["x-blurred"] === "0" ? 0 : 1, pos, crypto.randomUUID(), req.user.id, now()).lastInsertRowid;
+        if (req.headers["x-hold"] === "1") db.prepare("UPDATE twizz_posts SET status = 'draft' WHERE id = ?").run(id);   // gardé de côté : Profils Twizz décide ensuite (maintenant ou à une date)
         db.prepare("UPDATE twizz_posts SET file = ? WHERE id = ?").run(JSON.stringify({ local: fn, kind, type, name, size: n, thumb: kind === "image" ? `/api/pub/posts/${id}/file` : "" }), id);
         res.json({ ok: true, id }); });
       const bad = msg => { try { fs.unlinkSync(fp); } catch (e) {} if (!res.headersSent) res.status(400).json({ error: msg }); };
