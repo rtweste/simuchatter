@@ -64,7 +64,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     const name = str(from.first_name || from.username || "").slice(0, 60); let u = userOf(c.id, from.id);
     if (!u) { db.prepare("INSERT INTO tg_users (cid, user_id, name, username, started_at) VALUES (?,?,?,?,?)").run(c.id, from.id, name, str(from.username), now()); u = userOf(c.id, from.id); }
     else db.prepare("UPDATE tg_users SET name = ?, username = ?, blocked = 0 WHERE cid = ? AND user_id = ?").run(name, str(from.username), c.id, from.id);
-    if (!cfg.chat) return send(c, from.id, "Le parrainage n'est pas encore ouvert. Reviens bientôt 🙏");
+    if (!cfg.chat || !cfg.on) return send(c, from.id, "Le parrainage n'est pas encore ouvert. Reviens bientôt 🙏");
     if (!u.link) { const l = await tg(c, "createChatInviteLink", { chat_id: cfg.chat.id, name: ("ref " + from.id).slice(0, 32) });
       db.prepare("UPDATE tg_users SET link = ? WHERE cid = ? AND user_id = ?").run(l.invite_link, c.id, from.id); u = userOf(c.id, from.id); }
     await status(c, cfg, { ...u, name }, fill(cfg.welcome, c, cfg, { name }));
@@ -116,7 +116,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       const st = stOf(c.id), L = (st.chats || []).filter(x => x.id !== ch.id);
       if (m.new_chat_member.status === "administrator") L.push({ id: ch.id, title: str(ch.title), username: str(ch.username), type: ch.type, invite: !!m.new_chat_member.can_invite_users });
       st.chats = L.slice(-12); S.set("tg_state:" + c.id, st); return; }
-    if (up.chat_member) return member(c, cfg, up.chat_member);
+    if (up.chat_member) return cfg.on ? member(c, cfg, up.chat_member) : null;
     if (up.callback_query) { const q = up.callback_query; tg(c, "answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
       const u = userOf(c.id, q.from.id); if (u && u.link) return status(c, cfg, u); return start(c, cfg, q.from); }
     const m = up.message; if (m && m.chat && m.chat.type === "private" && m.from && !m.from.is_bot) return start(c, cfg, m.from);
@@ -138,7 +138,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   }
   function supervise() {
     const L = creators();
-    L.forEach(c => { const want = !!tokenOf(c) && cfgOf(c.id).on, cur = RUN.get(c.id);
+    L.forEach(c => { const want = !!tokenOf(c), cur = RUN.get(c.id);   // le robot écoute dès que sa clé existe : il repère ainsi les canaux où on l'ajoute
       if (want && !cur) { const run = { on: true }; RUN.set(c.id, run); loop(c, run).catch(e => console.error("Telegram boucle", e.message)).finally(() => { if (RUN.get(c.id) === run) RUN.delete(c.id); }); }
       else if (!want && cur) { cur.on = false; RUN.delete(c.id); } });
   }
