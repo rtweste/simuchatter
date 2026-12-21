@@ -463,10 +463,12 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   /* ---------- profil : nom, bio et photo (les informations personnelles sont renvoyées telles quelles, jamais montrées ni modifiées) ---------- */
   app.put("/api/twizz/profile/:cid/me", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, name = str(b.name).trim().slice(0, 60), bio = str(b.bio).slice(0, 1000);
     if (!name) throw fail("Le nom ne peut pas être vide");
-    const me = dataOf(await call(c.id, "GET", "/users/me")) || {}, priv = me.privateInfos; if (!priv || typeof priv !== "object") throw fail("Twizz n'a pas donné les informations du compte : rien n'a été envoyé");
+    // même envoi que le site de Twizz : ses informations privées relues à l'instant (jamais montrées), plus la ville, le nom et la bio
+    const infos = async () => dataOf(await call(c.id, "GET", "/users/infos?ipi=true")) || {};
+    const me = await infos(), priv = me.privateInfos; if (!priv || typeof priv !== "object" || !Object.keys(priv).length) throw fail("Twizz n'a pas donné les informations du compte : rien n'a été envoyé");
     const snap = JSON.stringify(priv);
     await call(c.id, "PUT", "/users/me", { ...priv, city: me.city, name, description: bio });
-    const after = dataOf(await call(c.id, "GET", "/users/me")) || {}; PCACHE.delete("me:" + c.id);
+    const after = await infos(); PCACHE.delete("me:" + c.id);
     log(req.user.id, "a", `Profil de **${c.label}** modifié (nom ou bio)`, name);
     return { ok: true, name: str(after.name), bio: str(after.description), privateSame: JSON.stringify(after.privateInfos) === snap }; }));
   app.post("/api/twizz/profile/:cid/avatar", auth, founder, (req, res) => { const chunks = []; let n = 0, dead = false;
