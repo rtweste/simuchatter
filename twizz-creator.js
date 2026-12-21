@@ -468,15 +468,15 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     req.on("error", () => { if (!res.headersSent) res.status(400).json({ error: "Envoi interrompu" }); }); });
 
   /* ---------- envois push : un message (avec ou sans média) envoyé d'un coup à un groupe de fans ---------- */
-  const SEGS = ["subscribers", "followers", "oldFollowers"];
+  const SEGS = ["subscribers", "followers", "oldFollowers", "fansWhoWrote"];
   app.get("/api/twizz/profile/:cid/push", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid));
     let sg = null, sgErr = null, hd = {}, hErr = null;
     if (req.query.part !== "history") try { sg = dataOf(await call(c.id, "GET", "/mediapush/segmentation")); } catch (e) { sgErr = e.message; }
-    if (req.query.part !== "segments") try { hd = dataOf(await call(c.id, "GET", "/earning/creator/mediaPushHistory?limit=30&offset=0")) || {}; } catch (e) { hErr = e.message; }
+    if (req.query.part !== "segments") try { hd = dataOf(await call(c.id, "GET", "/earning/creator/mediaPushHistory?limit=10&offset=0")) || {}; } catch (e) { hErr = e.message; }
     if (req.query.shape) return { seg: shape(sg), sgErr, hist: shape(hd), hErr };
     const num = k => { const x = sg && sg[k]; return x == null ? null : typeof x === "object" ? numO(x.num ?? x.count ?? x.total) : numO(x); };
     const L = Array.isArray(hd) ? hd : (hd.data || hd.items || []);
-    return { segments: SEGS.map(k => ({ id: k, n: num(k), locked: !!(sg && sg[k] && typeof sg[k] === "object" && (sg[k].disabled || sg[k].isDisabled || sg[k].locked)) })), total: numO(hd.totalGenerated),
+    return { segments: SEGS.map(k => ({ id: k, n: num(k), locked: !!(sg && sg[k] && typeof sg[k] === "object" && (sg[k].isLimitReached || sg[k].disabled || sg[k].locked)) })), total: numO(hd.totalGenerated),
       history: L.map(x => { const F = Array.isArray(x.files) ? x.files : Array.isArray(x.medias) ? x.medias : []; return { id: str(x._id || x.id || x.mediaPushId), text: str(x.text || x.message || ""), price: numO(x.price), at: x.createdAt || x.date || null, sent: numO(x.totalSent ?? x.numberOfReceivers ?? x.sent ?? x.receivers), sales: numO(x.totalPurchases ?? x.numberOfPurchases ?? x.purchases ?? x.sales), revenue: numO(x.totalGenerated ?? x.totalRevenue ?? x.revenue ?? x.generated ?? x.total_amount), thumb: thumbF(F[0]) || str(x.thumbnail || ""), files: F.length }; }), segError: sgErr, histError: hErr, readAt: now() }; }));
   app.post("/api/twizz/profile/:cid/push", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, text = str(b.text).trim().slice(0, 2000), price = Math.max(0, Math.round(+b.price || 0));
     const seg = (Array.isArray(b.segments) ? b.segments : []).filter(x => SEGS.includes(x)); if (!seg.length) throw fail("Choisis à qui envoyer"); if (!text) throw fail("Écris le message");
