@@ -297,18 +297,37 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     return { id: str(x._id || x.id), title: str(x.title || x.name || "Sans titre"), price: numO(x.price ?? x.amount), hidden: !!(x.isHidden ?? x.hidden ?? x.isHide), photos: F.length ? F.length - vids : numO(x.imagesCount ?? x.filesCount), videos: F.length ? vids : numO(x.videosCount),
       cover: thumbF(th), sales: numO(x.purchaseCount ?? x.purchasesCount ?? x.salesCount ?? x.buyersCount ?? (Array.isArray(x.buyers) ? x.buyers.length : null)), net: numO(x.totalNet ?? x.revenue ?? x.earnings), at: x.createdAt || null }; };
   // forme d'une réponse Twizz, sans les valeurs sensibles : sert à brancher une nouvelle lecture sans deviner
-  const SENS = /token|pass|secret|iban|bic|bank|mail|phone|address|birth|dob|siret|stripe|card|ip$|lastname|firstname|legal|document|identity/i;
+  const SENS = /token|pass|secret|iban|bic|bank|mail|phone|address|birth|dob|siret|stripe|card|ip$|lastname|firstname|legal|document|identity|verif|selfie|sponsor/i;
   const shape = (v, k = "", d = 0) => { if (v == null) return null; if (SENS.test(k)) return "(masqué)";
     if (Array.isArray(v)) return d > 5 ? `[${v.length}]` : { "[]": v.length, of: v.length ? shape(v[0], k, d + 1) : null };
     if (typeof v === "object") return d > 5 ? "{…}" : Object.fromEntries(Object.keys(v).slice(0, 60).map(x => [x, shape(v[x], x, d + 1)]));
     if (typeof v === "string") return /^https?:\/\//i.test(v) ? "url:" + v.split("?")[0].slice(0, 70) : v.length > 40 ? v.slice(0, 40) + "…(" + v.length + ")" : v;
     return v; };
-  const PROBES = { me: "/users/me", feed: "/feeds/creators?page=1", collections: "/collections/creators?page=1", monetizations: "/monetizations", monetizations2: "/users/creator/monetizations", promotions: "/promotions", promotionsUser: "/promotions/user", tracking: "/tracking-links", discover: "/discover/creator", albums: "/quick-files/albums", automation: "/automation", blocked: "/block-fans", unlock: "/unlock-link", scripts: "/scripts" };
+  const PROBES = { me: "/users/me", feed: "/feeds/creators?page=1", collections: "/collections/creators?page=1", promotionsUser: "/promotions/user", discover: "/discover/creator", albums: "/quick-files/albums", automation: "/automation", blocked: "/block-fans", unlock: "/unlock-link", scripts: "/scripts" };
   app.get("/api/twizz/profile", auth, founder, wrap(async () => ({ creators: creators().map(c => ({ id: c.id, name: c.model || c.label, username: c.username || null, hasPassword: !!passOf(c), connected: !!(SESS[c.id] && SESS[c.id].token), varName: c.username ? varName(c.username) : null })) })));
   app.get("/api/twizz/profile/:cid/probe", auth, founder, wrap(async req => { const c = okC(req.params.cid), only = str(req.query.only).split(",").filter(Boolean), out = {};
-    for (const [k, p] of Object.entries(PROBES)) { if (only.length && !only.includes(k)) continue; try { out[k] = { path: p, shape: shape(await call(c.id, "GET", p)) }; } catch (e) { out[k] = { path: p, error: str(e.message).slice(0, 160) }; } }
+    const P = { ...PROBES, monetizations: `/users/creator/${encodeURIComponent(c.id)}/monetizations` };
+    for (const [k, p] of Object.entries(P)) { if (only.length && !only.includes(k)) continue; try { out[k] = { path: p, shape: shape(await call(c.id, "GET", p)) }; } catch (e) { out[k] = { path: p, error: str(e.message).slice(0, 160) }; } }
     return out; }));
   const PCACHE = new Map();
+  const postOf = x => { const F = Array.isArray(x.files) ? x.files : [], f = F[0]; return { id: str(x._id || x.id), text: str(x.text), likes: +x.totalLike || 0, private: !!x.isPrivate, at: x.createdAt || null, thumb: thumbF(f), video: str(x.type) === "video" || isVid(f), count: F.length }; };
+  app.get("/api/twizz/profile/:cid", auth, founder, wrap(async req => { const c = okC(req.params.cid), hit = PCACHE.get("me:" + c.id);
+    if (!passOf(c)) throw fail(`Ce profil n'est pas encore relié : ajoute le mot de passe Twizz de ${c.label} dans Railway (variable ${c.username ? varName(c.username) : "TWIZZ_PW_…"})`);
+    if (hit && !req.query.fresh && now() - hit.at < 120e3) return hit.out;
+    const me = dataOf(await call(c.id, "GET", "/users/me")) || {}, st = me.stats || {};
+    const feed = dataOf(await call(c.id, "GET", "/feeds/creators?page=1")) || {}, posts = listOf(feed).map(postOf).filter(p => p.id);
+    let promos = []; try { promos = listOf(dataOf(await call(c.id, "GET", "/promotions/user"))).map(p => ({ id: str(p._id), code: str(p.code), discount: numO(p.discount), pct: str(p.discountType) !== "CURRENCY", on: str(p.promoOn), active: !!p.isActive, uses: +p.numberOfUses || 0, unlimited: str(p.expireTimeType) === "UNLIMITED", end: p.expiresOn || null })); } catch (e) {}
+    let pres = []; try { pres = (await presStats(c.id)).filter(v => !DEAD.includes(v.status)); } catch (e) {}
+    const lastAt = Math.max(0, ...posts.map(p => Date.parse(p.at) || 0)), lastFree = Math.max(0, ...posts.filter(p => !p.private).map(p => Date.parse(p.at) || 0)), days = t => (t ? Math.floor((now() - t) / 864e5) : null);
+    const out = { id: c.id, name: str(me.name || c.label).trim(), username: str(me.username || c.username), bio: str(me.description), avatar: okU(me.avatarPath || me.avatar), cover: okU(me.coverPath), verified: !!me.verifiedAccount, instagram: str(me.instagram),
+      price: numO(me.monthlyPrice), stats: { subscribers: +st.subscribers || 0, followers: +st.followers || 0, likes: +st.likes || 0, posts: +st.totalFeeds || numO(feed.total) || posts.length, collections: +st.totalCollections || 0 },
+      posts, postsTotal: numO(feed.total) || posts.length, promos,
+      health: [{ ok: !!str(me.description).trim(), t: "Une bio", s: str(me.description).trim() ? "en place" : "Le profil n'a pas de bio." }, { ok: !!okU(me.coverPath), t: "Une bannière", s: okU(me.coverPath) ? "en place" : "Le profil n'a pas d'image de bannière." },
+        { ok: lastAt > 0 && days(lastAt) <= 2, t: "Des publications régulières", s: lastAt ? (days(lastAt) ? `dernière publication il y a ${days(lastAt)} jour${days(lastAt) > 1 ? "s" : ""}` : "dernière publication aujourd'hui") : "aucune publication" },
+        { ok: lastFree > 0 && days(lastFree) <= 5, t: "Du contenu visible sans abonnement", s: lastFree ? (days(lastFree) ? `dernière publication gratuite il y a ${days(lastFree)} jour${days(lastFree) > 1 ? "s" : ""}` : "publication gratuite aujourd'hui") : "aucune publication gratuite récente" },
+        { ok: pres.some(v => v.status === "APPROVED" || v.status === "ACTIVE"), t: "Une vidéo dans Découvrir", s: pres.length ? `${pres.filter(v => v.status === "APPROVED" || v.status === "ACTIVE").length} vidéo(s) en ligne` : "aucune vidéo de présentation en ligne" }],
+      readAt: now() };
+    PCACHE.set("me:" + c.id, { at: now(), out }); return out; }));
   app.get("/api/twizz/profile/:cid/collections", auth, founder, wrap(async req => { const c = okC(req.params.cid), hit = PCACHE.get("col:" + c.id);
     if (!passOf(c)) throw fail(`Ce profil n'est pas encore relié : ajoute le mot de passe Twizz de ${c.label} dans Railway (variable ${c.username ? varName(c.username) : "TWIZZ_PW_…"})`);
     let all; if (hit && !req.query.fresh && now() - hit.at < 120e3) all = hit.all; else { all = []; for (let p = 1; p <= 10; p++) { const L = listOf(dataOf(await call(c.id, "GET", "/collections/creators?page=" + p))); all.push(...L); if (L.length < 5) break; } PCACHE.set("col:" + c.id, { at: now(), all }); }
