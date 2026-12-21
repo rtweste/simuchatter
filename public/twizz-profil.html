@@ -53,6 +53,33 @@ html,body{overflow-x:clip}
 .hr{display:flex;gap:10px;padding:8px 0}.hr>i{width:22px;height:22px;flex:none;margin-top:1px;border-radius:50%;background:#f5f5f5;color:#0a0a0a;display:grid;place-items:center;font:800 13px Inter;font-style:normal}.hr.ko>i{background:rgba(255,107,107,.14);color:#ff8f8f}
 .hr b{display:block;font:700 13.5px Inter}.hr.ko b{color:#ffb3b3}.hr small{font-size:12px;color:#a8a8a8}
 .pr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)}.pr code{font:500 12.5px "JetBrains Mono",monospace;background:#1a1a1a;border:1px solid #2c2c2c;border-radius:8px;padding:3px 8px}.pr span{font-size:12.5px;color:#a8a8a8}.pr b{margin-left:auto;font:800 13px Inter;white-space:nowrap}.pr.off{opacity:.5}
+.sec{margin-top:16px;display:inline-flex;flex-wrap:wrap;gap:4px;padding:5px;border:1px solid #1f1f1f;border-radius:18px;background:#0f0f0f}
+.sec button{min-height:46px;padding:0 18px;border:0;border-radius:13px;background:transparent;color:#a8a8a8;font:600 14px Inter;cursor:pointer}.sec button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;font-weight:800}
+.strip{margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;border-radius:24px;padding:14px 18px;background:#121212;border:1px solid #222}.strip .a{width:56px;height:56px;flex:none;border-radius:50%;background:linear-gradient(160deg,#f6f6f6,#8e8e8e) center/cover;color:#0a0a0a;display:grid;place-items:center;font:900 22px Inter}
+.strip .x{flex:1 1 220px;min-width:0}.strip .x b{font:900 22px Inter;letter-spacing:-.03em}.strip .x small{display:block;font-size:13px;color:#8a8a8a}
+.tiles{margin-top:16px;display:flex;flex-wrap:wrap;gap:14px}.tiles .pn{flex:1 1 190px;min-width:0;padding:18px 20px;border-radius:22px}.tiles b{display:block;margin-top:8px;font:900 30px/1.1 Inter;letter-spacing:-.04em}.tiles small{display:block;margin-top:4px;font-size:12.5px;color:#a8a8a8}
+.tiles .hero{background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b4b4b4 100%);border-color:transparent;color:#0a0a0a}.tiles .hero .cap,.tiles .hero small{color:#3a3a3a}
+.vbar{margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.srch{flex:1 1 240px;min-width:0;height:50px;box-sizing:border-box;border-radius:15px;background:#0f0f0f;border:1px solid #1f1f1f;display:flex;align-items:center;gap:10px;padding:0 16px;color:#8a8a8a}.srch input{flex:1;min-width:0;background:none;border:0;outline:none;color:#f5f5f5;font:500 14px Inter}
+.albs{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.alb{min-width:0;padding:0;text-align:left;border-radius:22px;background:#121212;border:1px solid #222;overflow:hidden;color:#f5f5f5;cursor:pointer;transition:transform .5s cubic-bezier(.16,1,.3,1),border-color .3s}.alb:hover{transform:translateY(-3px);border-color:#333}
+.alb .vis{display:grid;grid-template-columns:2fr 1fr;gap:2px;height:150px;background:#161616}.alb .vis>div{position:relative;background:linear-gradient(155deg,#3f434b,#16181c);overflow:hidden}.alb .vis .r{display:grid;grid-template-rows:1fr 1fr;gap:2px;background:#121212}.alb .vis img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.alb .vis.au{display:flex;align-items:center;justify-content:center;gap:4px}.alb .vis.au i{width:5px;border-radius:3px;background:#6f6f6f}
+.alb .ft{display:flex;align-items:center;gap:12px;padding:14px 16px}.alb .ft>span:first-child{width:38px;height:38px;flex:none;border-radius:12px;background:rgba(255,255,255,.07);display:grid;place-items:center}.alb .ft div{flex:1;min-width:0}.alb .ft b{display:block;font:800 15.5px Inter;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alb .ft small{font-size:12.5px;color:#a8a8a8}
+.newc{min-width:0;min-height:216px;border-radius:22px;border:1.5px dashed rgba(255,255,255,.28);background:rgba(255,255,255,.03);color:#f5f5f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;padding:18px;box-sizing:border-box}
+.newc .plus,.addt .plus{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#fff,#cfcfcf);color:#0a0a0a;display:grid;place-items:center}.newc b{font:800 15.5px Inter}.newc small{font-size:12.5px;color:#a8a8a8}
+.newc.form{align-items:stretch;justify-content:flex-start;border:1px solid #f5f5f5;background:#121212;cursor:default}
+.in{height:48px;padding:0 14px;border-radius:13px;background:#0c0c0c;border:1px solid #2a2a2a;color:#f5f5f5;font:600 14.5px Inter;outline:none;box-sizing:border-box;width:100%}.in:focus{border-color:#8f8f8f}
+.two{display:flex;gap:6px}.two button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;border-radius:12px;border:1px solid #2c2c2c;background:transparent;color:#cfcfcf;font:600 13px Inter;cursor:pointer}.two button.on{background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a;font-weight:800}
+.bt.w{background:linear-gradient(135deg,#fff,#d4d4d4);color:#0a0a0a;border-color:transparent;font-weight:800}.bt.r{color:#ff8f8f;border-color:rgba(255,107,107,.35);background:transparent}
+.ahd{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}.ahd .bk{width:50px;height:50px;border-radius:50%;border:1px solid #2c2c2c;background:#171717;color:#f5f5f5;display:grid;place-items:center;cursor:pointer}.ahd .x{flex:1;min-width:0}.ahd .x small{font-size:12.5px;color:#8a8a8a}.ahd h2{margin:0;font:800 28px Inter;letter-spacing:-.03em;word-break:break-word}.ahd>span{font-size:13.5px;color:#a8a8a8}.ahd>span b{color:#f5f5f5;font-weight:800}
+.meds{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.med{position:relative;height:150px;padding:0;border:0;border-radius:14px;overflow:hidden;background:linear-gradient(155deg,#3f434b,#16181c);box-shadow:0 0 0 1px #262626;cursor:pointer;color:#fff}.med img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.med.sel{box-shadow:0 0 0 2px #f5f5f5}
+.med .ck{position:absolute;right:8px;top:8px;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);box-sizing:border-box;background:rgba(0,0,0,.25);display:grid;place-items:center}.med.sel .ck{background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a}
+.med .bdg{position:absolute;left:8px;bottom:8px}.med .au{position:absolute;inset:0;display:grid;place-items:center;font:600 12px Inter;color:#cfcfcf;padding:0 10px;text-align:center}
+.med.up{cursor:default}.med.up .pg{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 16px;font:800 13px Inter}.med.up .pg i{display:block;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}.med.up .pg i u{display:block;height:100%;background:#f5f5f5}.med.up.ko .pg{color:#ffb3b3;font-weight:600;font-size:12px;text-align:center}
+.addt{height:150px;border-radius:14px;border:1.5px dashed rgba(255,255,255,.28);background:rgba(255,255,255,.03);color:#f5f5f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-align:center}.addt .plus{width:42px;height:42px}.addt b{font:800 13.5px Inter}.addt small{font-size:11.5px;color:#a8a8a8}.addt.over{border-color:#f5f5f5;background:rgba(255,255,255,.08)}
+.selbar{position:sticky;bottom:18px;z-index:5;margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px 10px 20px;border-radius:20px;background:rgba(22,22,22,.96);border:1px solid #3a3a3a;box-shadow:0 24px 60px rgba(0,0,0,.6)}.selbar .x{flex:1 1 160px;font:800 14.5px Inter}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:90;padding:12px 18px;border-radius:14px;background:#f5f5f5;color:#0a0a0a;font:700 13.5px Inter;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.3,1.4,.5,1);max-width:calc(100vw - 40px)}.toast.on{opacity:1;transform:translate(-50%,0)}.toast.k{background:#2a1212;color:#ffb3b3;border:1px solid rgba(255,107,107,.4)}
 .note{margin-top:18px;font-size:12.5px;color:#8a8a8a;line-height:1.6}.soon{padding:40px 10px;color:#8f8f8f}
 .err{margin-top:16px;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,107,107,.3);color:#ff8f8f;font-size:13.5px;line-height:1.5}
 @media(max-width:760px){.tp{padding:18px 14px 130px}.hdr h1{font-size:30px}.hb{padding:0 18px 20px}.cov{height:150px}.av{width:96px;height:96px;margin-top:-48px;font-size:36px}.nm b{font-size:25px}.side{max-width:none}}
@@ -68,6 +95,7 @@ html,body{overflow-x:clip}
 </div>
 </main>
 </div>
+<div class="toast" role="status" id="toast"></div>
 <script src="/common.js"></script>
 <script>
 (() => {
@@ -81,6 +109,56 @@ const nf = n => Number(n || 0).toLocaleString("fr-FR"), pl = (n, w) => nf(n) + "
 const ago = t => { const d = (Date.now() - Date.parse(t)) / 1000; if (!isFinite(d)) return ""; if (d < 3600) return "il y a " + Math.max(1, Math.round(d / 60)) + " min"; if (d < 86400) return "il y a " + Math.round(d / 3600) + " h"; if (d < 172800) return "hier"; if (d < 30 * 86400) return "il y a " + Math.round(d / 86400) + " j"; return new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); };
 const img = u => u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
 let CR = [], CUR = null, P = null, C = null, ERR = null, CERR = null, TAB = "pub", BUSY = false; const AV = {};
+let SEC = "profil", V = null, VERR = null, VA = null, VQ = "", NEWC = null, UPS = []; const SEL = new Set();
+const VI = { folder: '<path d="M3 7.500A2.500 2.500 0 0 1 5.500 5H10l2 2.500h6.500A2.500 2.500 0 0 1 21 10v7.500A2.500 2.500 0 0 1 18.500 20h-13A2.500 2.500 0 0 1 3 17.500Z"/>', mic: '<rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V5M7.500 9.500 12 5l4.500 4.500M5 19h14"/>', back: '<path d="M15 6l-6 6 6 6"/>', next: '<path d="M9 6l6 6-6 6"/>', dl: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 19h14"/>', trash: '<path d="M5 7h14M9.500 7V5h5v2M7 7l1 12h8l1-12"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>' };
+const toast = (t, bad) => { const el = document.getElementById("toast"); el.textContent = t; el.classList.toggle("k", !!bad); el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), bad ? 6000 : 2800); };
+const vurl = s => `/api/twizz/profile/${encodeURIComponent(CUR)}/vault${s || ""}`;
+async function loadVault(fresh) { const id = CUR; VERR = null; if (!fresh) V = null; draw(); try { const d = await api(vurl(fresh ? "?fresh=1" : "")); if (id !== CUR) return; V = d.albums; } catch (e) { if (id !== CUR) return; VERR = e.message; } draw(); }
+async function openAlbum(a, fresh) { const id = CUR; if (!fresh) { VA = { id: a.id, name: a.name, type: a.type, files: null }; SEL.clear(); UPS = []; draw(); }
+  try { const d = await api(vurl("/" + encodeURIComponent(a.id) + (fresh ? "?fresh=1" : ""))); if (id !== CUR || !VA || VA.id !== a.id) return; VA.files = d.files; if (d.name) VA.name = d.name; } catch (e) { if (VA && VA.id === a.id) VA.err = e.message; } draw(); }
+function sendFiles(list) { if (!VA) return; const al = VA; [...list].forEach(file => { const kind = /^image\//.test(file.type) ? "image" : /^video\//.test(file.type) ? "video" : null, u = { name: file.name, pct: 0, err: kind ? null : "Seulement des photos ou des vidéos" }; UPS.push(u); if (!kind) return;
+    const x = new XMLHttpRequest(); x.open("POST", `/api/twizz/profile/${encodeURIComponent(CUR)}/vault/${encodeURIComponent(al.id)}/upload`); x.setRequestHeader("Content-Type", file.type); x.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+    x.upload.onprogress = e => { if (e.lengthComputable) { u.pct = Math.min(95, Math.round(e.loaded / e.total * 95)); const el = g.querySelector(`[data-up="${UPS.indexOf(u)}"]`); if (el) { el.querySelector("b").textContent = u.pct + " %"; el.querySelector("u").style.width = u.pct + "%"; } } };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} if (x.status === 200) { UPS = UPS.filter(y => y !== u); toast("Ajouté au coffre : " + file.name); if (VA && VA.id === al.id) openAlbum(al, true); V = null; } else { u.err = j.error || "L'envoi a échoué (code " + x.status + ")"; draw(); } };
+    x.onerror = () => { u.err = "L'envoi a été coupé"; draw(); }; x.send(file); }); draw(); }
+function vaultView(cur) {
+  if (VERR) return `<div class="err">${esc(VERR)}</div><div style="margin-top:14px"><button class="bt" id="vrf">${sv(IC.rf, 15)}Réessayer</button></div>`;
+  if (VA) { const F = VA.files, n = F ? F.length : 0;
+    const med = f => `<button class="med${SEL.has(f.id) ? " sel" : ""}" data-f="${esc(f.id)}" aria-pressed="${SEL.has(f.id)}" aria-label="${esc(f.name || "Média")}">${f.kind === "audio" ? `<span class="au">${sv(VI.mic, 20)}<br>${esc(f.name || "Vocal")}</span>` : img(f.thumb)}<span class="ck">${SEL.has(f.id) ? sv(IC.chk, 13, 3.2) : ""}</span>${f.kind === "video" ? `<span class="bdg">${sv(IC.play, 10)}Vidéo</span>` : ""}</button>`;
+    const ups = UPS.map((u, i) => `<div class="med up${u.err ? " ko" : ""}" data-up="${i}"><div class="pg">${u.err ? esc(u.err) : `<b>${u.pct >= 95 ? "Envoi à Twizz…" : u.pct + " %"}</b><i><u style="width:${u.pct}%"></u></i>`}</div></div>`).join("");
+    return `<div class="ahd up"><button class="bk" id="vback" aria-label="Retour au coffre">${sv(VI.back, 20, 2.4)}</button><div class="x"><small>Coffre</small><h2>${esc(VA.name)}</h2></div><span><b>${F ? pl(n, VA.type === "audio" ? "vocal" : "média").replace("vocals", "vocaux") : "…"}</b>${UPS.filter(u => !u.err).length ? " · " + UPS.filter(u => !u.err).length + " en cours d'envoi" : ""}</span><button class="bt r" id="vdelA">${sv(VI.trash, 14)}Supprimer la catégorie</button></div>
+      ${VA.err ? `<div class="err">${esc(VA.err)}</div>` : !F ? '<div class="soon">Lecture de la catégorie…</div>' : `<div class="meds">${VA.type === "audio" ? "" : `<label class="addt" id="drop"><span class="plus">${sv(VI.up, 18, 2.4)}</span><b>Ajouter</b><small>ou glisse des fichiers ici</small><input type="file" id="vfile" accept="image/*,video/*" multiple hidden></label>`}${ups}${F.map(med).join("")}</div>${!n && !UPS.length ? '<p class="note">Cette catégorie est vide.</p>' : ""}${VA.type === "audio" ? '<p class="note">L\'ajout de vocaux depuis le site n\'est pas encore prêt.</p>' : ""}`}
+      ${SEL.size ? `<div class="selbar"><div class="x">${pl(SEL.size, "média")} choisi${SEL.size > 1 ? "s" : ""}</div><button class="bt" id="vnone">Tout désélectionner</button><button class="bt" id="vdl">${sv(VI.dl, 14)}Télécharger</button><button class="bt r" id="vdel">${sv(VI.trash, 14)}Supprimer</button></div>` : ""}`; }
+  if (!V) return '<div class="soon">Lecture du coffre sur Twizz…</div>';
+  const tot = V.reduce((a, x) => a + x.count, 0), med = V.filter(x => x.type === "media"), aud = V.filter(x => x.type === "audio"), shown = V.filter(x => !VQ || x.name.toLowerCase().includes(VQ.toLowerCase()));
+  const alb = a => `<button class="alb" data-a="${esc(a.id)}">${a.type === "audio" ? `<div class="vis au">${[18, 34, 52, 28, 60, 40, 22, 46, 30, 16].map(x => `<i style="height:${x}px"></i>`).join("")}</div>` : `<div class="vis"><div>${img(a.covers[0] || a.cover)}</div><div class="r"><div>${img(a.covers[1])}</div><div>${img(a.covers[2])}</div></div></div>`}<div class="ft"><span>${sv(a.type === "audio" ? VI.mic : VI.folder, 17, 1.9)}</span><div><b>${esc(a.name)}</b><small>${a.type === "audio" ? pl(a.count, "vocal").replace("vocals", "vocaux") : pl(a.count, "média")}</small></div>${sv(VI.next, 18, 2.2)}</div></button>`;
+  const newc = NEWC ? `<div class="newc form"><span class="cap">Nouvelle catégorie</span><input class="in" id="nname" maxlength="60" placeholder="Nom de la catégorie" value="${esc(NEWC.name)}" aria-label="Nom de la catégorie"><div class="two"><button class="${NEWC.type === "media" ? "on" : ""}" data-nt="media">${sv(IC.img, 14)}Photos et vidéos</button><button class="${NEWC.type === "audio" ? "on" : ""}" data-nt="audio">${sv(VI.mic, 14)}Vocaux</button></div>
+      <div style="margin-top:auto;display:flex;gap:8px"><button class="bt" id="ncancel">Annuler</button><button class="bt w" id="nok" style="flex:1;justify-content:center" ${NEWC.busy ? "disabled" : ""}>${NEWC.busy ? "Création…" : "Créer sur Twizz"}</button></div></div>`
+    : `<button class="newc" id="nopen"><span class="plus">${sv(VI.plus, 22, 2.4)}</span><b>Nouvelle catégorie</b><small>pour ranger photos, vidéos ou vocaux</small></button>`;
+  return `<div class="tiles up"><div class="pn hero"><span class="cap">Dans le coffre</span><b>${nf(tot)}</b><small>médias et vocaux</small></div><div class="pn"><span class="cap">Photos et vidéos</span><b>${nf(med.reduce((a, x) => a + x.count, 0))}</b><small>dans ${pl(med.length, "catégorie")}</small></div><div class="pn"><span class="cap">Vocaux</span><b>${nf(aud.reduce((a, x) => a + x.count, 0))}</b><small>dans ${pl(aud.length, "catégorie")}</small></div></div>
+    <div class="vbar"><label class="srch">${sv(VI.search, 16)}<input id="vq" placeholder="Chercher une catégorie" value="${esc(VQ)}" aria-label="Chercher une catégorie"></label><button class="bt" id="vrf">${sv(IC.rf, 15)}Relire Twizz</button></div>
+    <div class="albs up">${newc}${shown.map(alb).join("")}</div>`;
+}
+function bindVault() {
+  const on = (id, fn) => { const el = q("#" + id); if (el) el.onclick = fn; };
+  on("vrf", () => loadVault(true)); on("vback", () => { VA = null; SEL.clear(); UPS = []; if (!V) loadVault(); else draw(); });
+  qa("[data-a]").forEach(b => b.onclick = () => openAlbum(V.find(a => a.id === b.dataset.a)));
+  const vq = q("#vq"); if (vq) vq.oninput = () => { VQ = vq.value; const pos = vq.selectionStart; draw(); const n = q("#vq"); n.focus(); n.setSelectionRange(pos, pos); };
+  on("nopen", () => { NEWC = { name: "", type: "media" }; draw(); const i = q("#nname"); if (i) i.focus(); }); on("ncancel", () => { NEWC = null; draw(); });
+  const nn = q("#nname"); if (nn) nn.oninput = () => { NEWC.name = nn.value; };
+  qa("[data-nt]").forEach(b => b.onclick = () => { NEWC.type = b.dataset.nt; draw(); });
+  on("nok", async () => { const name = (NEWC.name || "").trim(); if (!name) return toast("Donne un nom à la catégorie", 1); NEWC.busy = true; draw();
+    try { await api(vurl(), { body: { name, type: NEWC.type } }); NEWC = null; toast("Catégorie créée sur Twizz"); loadVault(true); } catch (e) { NEWC.busy = false; draw(); toast(e.message, 1); } });
+  qa("[data-f]").forEach(b => b.onclick = () => { const id = b.dataset.f; SEL.has(id) ? SEL.delete(id) : SEL.add(id); draw(); });
+  on("vnone", () => { SEL.clear(); draw(); });
+  on("vdl", () => { [...SEL].forEach((id, i) => setTimeout(() => { const a = document.createElement("a"); a.href = `/api/twizz/inbox/${encodeURIComponent(CUR)}/vault/${encodeURIComponent(VA.id)}/${encodeURIComponent(id)}/download`; a.download = ""; document.body.appendChild(a); a.click(); a.remove(); }, i * 700)); });
+  on("vdel", async () => { const n = SEL.size; if (!confirm(`Supprimer ${n} média${n > 1 ? "s" : ""} du coffre Twizz ? C'est définitif.`)) return;
+    try { await api(vurl("/" + encodeURIComponent(VA.id) + "/delete"), { body: { ids: [...SEL] } }); SEL.clear(); V = null; toast(n > 1 ? n + " médias supprimés" : "Média supprimé"); openAlbum(VA, true); } catch (e) { toast(e.message, 1); } });
+  on("vdelA", async () => { const t = prompt(`Supprimer la catégorie « ${VA.name} » et tous ses médias du coffre Twizz ? C'est définitif.\nÉcris SUPPRIMER pour confirmer.`); if ((t || "").trim().toUpperCase() !== "SUPPRIMER") return;
+    try { await api(vurl("/" + encodeURIComponent(VA.id) + "?name=" + encodeURIComponent(VA.name)), { method: "DELETE" }); toast("Catégorie supprimée"); VA = null; loadVault(true); } catch (e) { toast(e.message, 1); } });
+  const vf = q("#vfile"); if (vf) vf.onchange = () => { sendFiles(vf.files); };
+  const dz = q("#drop"); if (dz) { dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); }; dz.ondragleave = () => dz.classList.remove("over"); dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); sendFiles(e.dataTransfer.files); }; }
+}
 async function load(fresh) { BUSY = true; ERR = null; if (!fresh) { P = null; C = null; CERR = null; } draw();
   try { P = await api(`/api/twizz/profile/${encodeURIComponent(CUR)}${fresh ? "?fresh=1" : ""}`); AV[CUR] = P.avatar; } catch (e) { ERR = e.message; }
   BUSY = false; draw(); if (!ERR && (TAB === "col" || fresh)) loadCol(fresh); }
@@ -92,6 +170,8 @@ function draw() {
   const head = `<div class="hdr up"><div><h1>Profils Twizz</h1><p>Le profil de chaque modèle, comme les fans le voient.</p></div>${rail}</div>`;
   if (ERR) { g.innerHTML = head + `<div class="err">${esc(ERR)}</div><div style="margin-top:14px"><button class="bt rf" id="rf">${sv(IC.rf, 15)}Réessayer</button></div>`; bind(); return; }
   if (!P) { g.innerHTML = head + `<div class="hero up"><div class="cov"></div><div class="hb"><div class="top"><span class="av">${esc(cur.name[0])}</span></div><div class="nm"><b>${esc(cur.name)}</b><span>Lecture du profil sur Twizz…</span></div></div></div>`; bind(); return; }
+  const secnav = `<div class="sec up" role="tablist">${[["profil", "Profil"], ["coffre", "Coffre"]].map(x => `<button role="tab" class="${SEC === x[0] ? "on" : ""}" data-sec="${x[0]}">${x[1]}</button>`).join("")}</div>`;
+  if (SEC === "coffre") { g.innerHTML = head + `<div class="strip up"><span class="a" ${P.avatar ? `style="background-image:url('${esc(P.avatar)}')"` : ""}>${P.avatar ? "" : esc(P.name[0] || "?")}</span><div class="x"><b>${esc(P.name)}</b><small>@${esc(P.username)} · ${pl(P.stats.subscribers, "abonné")} · relié au compte Twizz</small></div><a class="bt" href="https://www.twizz.com/p/${encodeURIComponent(P.username)}" target="_blank" rel="noopener">${sv(IC.ext, 14, 2.2)}Voir sur Twizz</a></div>` + secnav + vaultView(cur); bind(); bindVault(); return; }
   const s = P.stats, okN = P.health.filter(x => x.ok).length;
   const post = p => `<div><article class="pc"><div class="cv${p.thumb ? "" : " txt"}">${img(p.thumb)}${p.thumb ? `<div class="t"><span class="bdg">${p.private ? sv(IC.lock, 11, 2.2) + "Abonnés" : sv(IC.eye, 11, 2.2) + "Gratuit"}</span></div>${p.video ? `<span class="pl">${sv(IC.play, 20)}</span>` : ""}${p.count > 1 ? `<div class="b"><span class="bdg">${sv(IC.img, 12)}${p.count}</span></div>` : ""}` : ""}</div>
     <div class="pb">${p.text ? `<p>${esc(p.text)}</p>` : ""}<div class="m"><span>${sv(IC.heart, 14, 1.9)}${nf(p.likes)}</span>${p.thumb ? "" : `<span>${p.private ? "Abonnés" : "Gratuit"}</span>`}<small>${ago(p.at)}</small></div></div></article></div>`;
@@ -109,19 +189,21 @@ function draw() {
       <div class="nm"><b>${esc(P.name)}</b>${P.verified ? `<em>${sv(IC.chk, 12, 3)}Vérifiée</em>` : ""}<span>@${esc(P.username)} · lu à ${new Date(P.readAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span></div>
       <p class="bio${P.bio ? "" : " no"}">${P.bio ? esc(P.bio) : "Pas de bio sur ce profil."}</p>
       <div class="sts"><div><b>${nf(s.subscribers)}</b><small>abonnés</small></div><div><b>${nf(s.followers)}</b><small>intéressés</small></div><div><b>${nf(s.posts)}</b><small>publications</small></div><div><b>${nf(s.collections)}</b><small>collections</small></div><div><b>${nf(s.likes)}</b><small>j'aime</small></div></div></div></div>
+  ${secnav}
   <div class="cols"><div class="mainc"><div class="tabs" role="tablist"><button role="tab" class="${TAB === "pub" ? "on" : ""}" data-t="pub">Publications<span>${nf(s.posts)}</span></button><button role="tab" class="${TAB === "col" ? "on" : ""}" data-t="col">Collections<span>${nf(s.collections)}</span></button></div>${body}</div>
     <aside class="side up" aria-label="Le profil en bref">
       <div class="pn box"><div class="h"><span class="cap">Abonnement</span></div><div class="price"><b>${px(P.price)}</b><span>par mois</span></div></div>
       <div class="pn box"><div class="h"><span class="cap">Santé du profil</span><b>${okN} sur ${P.health.length}</b></div>${P.health.map(x => `<div class="hr${x.ok ? "" : " ko"}"><i>${x.ok ? sv(IC.chk, 12, 3.2) : "!"}</i><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div></div>`).join("")}</div>
       <div class="pn box"><div class="h"><span class="cap">Codes promo</span><b>${P.promos.filter(x => x.active).length} actif${P.promos.filter(x => x.active).length > 1 ? "s" : ""}</b></div>${P.promos.length ? P.promos.map(x => `<div class="pr${x.active ? "" : " off"}"><code>${esc(x.code)}</code><span>${promoTxt(x)}</span><b>${pl(x.uses, "utilisation")}</b></div>`).join("") : '<div style="font-size:13px;color:#8a8a8a">Aucun code promo.</div>'}</div>
     </aside></div>
-  <p class="note">Pour l'instant cette page lit seulement : rien n'est modifié sur Twizz. La modification du profil, le coffre, les vidéos de présentation et les réglages arrivent aux étapes suivantes.</p>`;
+  <p class="note">Pour l'instant cette page lit seulement : rien n'est modifié sur Twizz. La modification du profil, les vidéos de présentation et les réglages arrivent aux étapes suivantes.</p>`;
   bind();
 }
 function bind() {
-  qa("[data-m]").forEach(b => b.onclick = () => { if (b.dataset.m === CUR) return; CUR = b.dataset.m; TAB = "pub"; load(); });
+  qa("[data-m]").forEach(b => b.onclick = async () => { if (b.dataset.m === CUR) return; CUR = b.dataset.m; TAB = "pub"; V = null; VA = null; VERR = null; NEWC = null; UPS = []; SEL.clear(); await load(); if (SEC === "coffre" && !ERR) loadVault(); });
   qa("[data-t]").forEach(b => b.onclick = () => { TAB = b.dataset.t; draw(); if (TAB === "col" && !C && !CERR) loadCol(); });
   const rf = q("#rf"); if (rf) rf.onclick = () => load(true);
+  qa("[data-sec]").forEach(b => b.onclick = () => { SEC = b.dataset.sec; draw(); if (SEC === "coffre" && !V && !VA && !VERR) loadVault(); });
 }
 (async () => {
   const me = await api("/api/me"); renderShell("twizz-profil", me);

@@ -310,6 +310,47 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     for (const [k, p] of Object.entries(P)) { if (only.length && !only.includes(k)) continue; try { out[k] = { path: p, shape: shape(await call(c.id, "GET", p)) }; } catch (e) { out[k] = { path: p, error: str(e.message).slice(0, 160) }; } }
     return out; }));
   const PCACHE = new Map();
+  /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
+  const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
+  const vKind = f => /audio/i.test(str(f && (f.type || f.mimeType))) || f.isAudio ? "audio" : isVid(f) || /video/i.test(str(f && f.mimeType)) ? "video" : "image";
+  const vFile = f => ({ id: str(f._id || f.id || f.fileId), kind: vKind(f), thumb: thumbF(f), name: str(f.originalFileName || f.title || f.name || "").slice(0, 120), size: numO(f.size), at: f.createdAt || null });
+  const vAlbum = a => { const F = Array.isArray(a.files) ? a.files : []; return { id: str(a._id || a.id), name: str(a.name || a.title || "Sans nom"), type: str(a.type) === "audio" ? "audio" : "media", count: +(a.filesCount ?? a.count ?? F.length) || 0, covers: F.slice(0, 3).map(thumbF).filter(Boolean), cover: thumbF(F[0] || a.cover) }; };
+  const vDrop = cid => { for (const k of [...PCACHE.keys()]) if (k.startsWith("v:" + cid)) PCACHE.delete(k); };
+  const vGet = async (cid, key, p, fresh) => { const k = "v:" + cid + ":" + key, hit = PCACHE.get(k); if (hit && !fresh && now() - hit.at < 120e3) return hit.d; const d = dataOf(await call(cid, "GET", p)); PCACHE.set(k, { at: now(), d }); return d; };
+  const needPw = c => { if (!passOf(c)) throw fail(`Ce profil n'est pas encore relié : ajoute le mot de passe Twizz de ${c.label} dans Railway (variable ${c.username ? varName(c.username) : "TWIZZ_PW_…"})`); return c; };
+  app.get("/api/twizz/profile/:cid/vault", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); return { albums: listOf(await vGet(c.id, "albums", "/quick-files/albums", req.query.fresh)).map(vAlbum).filter(a => a.id), readAt: now() }; }));
+  app.get("/api/twizz/profile/:cid/vault/:album", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), d = await vGet(c.id, "a:" + req.params.album, "/quick-files/album/" + encodeURIComponent(req.params.album), req.query.fresh);
+    const L = Array.isArray(d) ? d : (d && (d.files || d.quickFiles || d.items)) || []; return { name: str(d && !Array.isArray(d) && (d.name || d.title) || ""), files: L.map(vFile).filter(f => f.id) }; }));
+  app.post("/api/twizz/profile/:cid/vault", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), name = str((req.body || {}).name).trim().slice(0, 60), type = (req.body || {}).type === "audio" ? "audio" : "photos-videos";
+    if (!name) throw fail("Donne un nom à la catégorie"); const d = dataOf(await call(c.id, "POST", "/quick-files/album", { name, type })) || {}; vDrop(c.id);
+    log(req.user.id, "a", `Coffre de **${c.label}** : catégorie créée`, name); return { ok: true, id: str(d._id || d.id || (d.album && d.album._id) || "") }; }));
+  app.delete("/api/twizz/profile/:cid/vault/:album", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/quick-files/album/" + encodeURIComponent(req.params.album)); vDrop(c.id);
+    log(req.user.id, "a", `Coffre de **${c.label}** : catégorie supprimée`, str(req.query.name).slice(0, 60)); return { ok: true }; }));
+  app.post("/api/twizz/profile/:cid/vault/:album/delete", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), ids = (Array.isArray((req.body || {}).ids) ? req.body.ids : []).map(str).filter(Boolean).slice(0, 200);
+    if (!ids.length) throw fail("Aucun média choisi"); await call(c.id, "DELETE", "/quick-files/album/files", { albumId: str(req.params.album), filesId: ids }); vDrop(c.id);
+    log(req.user.id, "a", `Coffre de **${c.label}** : ${ids.length} média(s) supprimé(s)`); return { ok: true, n: ids.length }; }));
+  app.post("/api/twizz/profile/:cid/vault/:album/upload", auth, founder, (req, res) => {
+    let fp = null; const done = (code, o) => { if (fp) fs.unlink(fp, () => {}); if (!res.headersSent) res.status(code).json(o); };
+    try {
+      const c = needPw(okC(req.params.cid)), type = str(req.headers["content-type"]).split(";")[0], name = decodeURIComponent(str(req.headers["x-file-name"] || "media")).replace(/[\\/]/g, "_").slice(0, 120);
+      const kind = /^image\//.test(type) ? "image" : /^video\//.test(type) ? "video" : null; if (!kind) return done(400, { error: "Envoie une photo ou une vidéo" });
+      const max = (kind === "video" ? 500 : 40) * 1024 * 1024, len = parseInt(req.headers["content-length"] || "0", 10); if (len > max) return done(400, { error: kind === "video" ? "Vidéo trop lourde (500 Mo au plus)" : "Photo trop lourde (40 Mo au plus)" });
+      try { const st = fs.statfsSync(VTMP); if (st.bavail * st.bsize < (len || 0) + 50 * 1024 * 1024) return done(507, { error: "Disque du site plein : libère de la place avant d'envoyer" }); } catch (e) {}
+      fp = path.join(VTMP, crypto.randomUUID() + (path.extname(name) || "").toLowerCase().replace(/[^.a-z0-9]/g, "").slice(0, 6)); const out = fs.createWriteStream(fp); let n = 0, dead = false;
+      req.on("data", ch => { n += ch.length; if (n > max && !dead) { dead = true; req.destroy(); out.destroy(); done(400, { error: "Fichier trop lourd" }); } });
+      req.on("aborted", () => { dead = true; out.destroy(); if (fp) fs.unlink(fp, () => {}); });
+      req.pipe(out);
+      out.on("error", () => { if (!dead) { dead = true; done(500, { error: "Le fichier n'a pas pu être enregistré" }); } });
+      out.on("finish", async () => { if (dead) return;
+        try { const f = new FormData();
+          if (kind === "video") { const up = await upload(c.id, { path: fp, name, type }, "quickFiles"); f.append("videoFiles", JSON.stringify([{ Location: up.Location, isPrivate: false, Key: up.Key, ETag: up.ETag, Bucket: up.Bucket, filename: up.filename, size: up.size }])); }
+          else f.append("quickFiles", new Blob([fs.readFileSync(fp)], { type }), name);
+          await call(c.id, "POST", "/quick-files/upload/" + encodeURIComponent(req.params.album), f); vDrop(c.id);
+          log(req.user.id, "a", `Coffre de **${c.label}** : média ajouté`, name); done(200, { ok: true, kind });
+        } catch (e) { done(e.twizz ? 502 : 500, { error: str(e.message).slice(0, 300) }); } });
+    } catch (e) { done(400, { error: e.message || "Erreur" }); }
+  });
+
   const postOf = x => { const F = Array.isArray(x.files) ? x.files : [], f = F[0]; return { id: str(x._id || x.id), text: str(x.text), likes: +x.totalLike || 0, private: !!x.isPrivate, at: x.createdAt || null, thumb: thumbF(f), video: str(x.type) === "video" || isVid(f), count: F.length }; };
   app.get("/api/twizz/profile/:cid", auth, founder, wrap(async req => { const c = okC(req.params.cid), hit = PCACHE.get("me:" + c.id);
     if (!passOf(c)) throw fail(`Ce profil n'est pas encore relié : ajoute le mot de passe Twizz de ${c.label} dans Railway (variable ${c.username ? varName(c.username) : "TWIZZ_PW_…"})`);
