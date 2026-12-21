@@ -93,7 +93,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll(".pl-md .bar i").forEach(i => i.style.width = i.dataset.w)));
     chart();
   }
-  async function load() { try { D = await api("/api/admin/pilotage?per=" + DAYS); paint(); } catch (e) { root.querySelector(".pl-sub span").textContent = "Les chiffres ne se chargent pas : " + (e.message || "erreur"); } }
+  async function load() { try { D = await api("/api/admin/pilotage?per=" + DAYS); paint(); if (window.VENTES) VENTES.setModels(D.models); } catch (e) { root.querySelector(".pl-sub span").textContent = "Les chiffres ne se chargent pas : " + (e.message || "erreur"); } }
   const card = (k, l, i, extra = "") => `<div class="pl-cd"><div class="pl-lb"><span>${l}</span>${svg(IC[i], 16)}</div><b data-k="${k}">–</b>${extra}</div>`;
   async function mount(host) {
     if (!document.getElementById("plCss")) { const st = document.createElement("style"); st.id = "plCss"; st.textContent = CSS; document.head.appendChild(st);
@@ -111,7 +111,8 @@
         <section class="pl-cd pl-sec"><h2>Tendance — net par jour</h2><div class="pl-ch"></div><div class="pl-ax"></div></section>
         <section class="pl-cd pl-sec"><h2>Modèles</h2><div class="pl-md"></div></section></div></div>`;
     host.style.maxWidth = "none"; host.style.padding = "0"; root = host.firstElementChild;
-    root.querySelectorAll(".pl-seg button").forEach(b => b.onclick = () => { DAYS = b.dataset.d; load(); });
+    root.querySelectorAll(".pl-seg button").forEach(b => b.onclick = () => { DAYS = b.dataset.d; load(); if (window.VENTES) VENTES.load(DAYS); });
+    if (window.VENTES) VENTES.mount(root, DAYS, []);
     addEventListener("mousemove", e => { document.documentElement.style.setProperty("--mx", e.clientX + "px"); document.documentElement.style.setProperty("--my", e.clientY + "px"); }, { passive: true });
     await load(); setInterval(() => { if (!document.hidden) load(); }, 60000);
   }

@@ -52,6 +52,36 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     try { log(req.user.id, "s", on ? `Modèle retirée de partout : ${m.name}` : `Modèle remise : ${m.name}`, "Ses ventes passées restent dans la compta"); } catch (e) {}
     res.json({ ok: true });
   });
+  // détail des ventes Twizz (une ligne par vente) pour l'accueil : période jour, quinzaine ou mois ; une journée va de 1 h à 1 h
+  app.get("/api/admin/ventes", auth, admin, (req, res) => {
+    const P = ms => compta.parisDate(ms - 3600e3), now = Date.now(), today = P(now), per = ["jour", "quinzaine", "mois"].includes(req.query.per) ? req.query.per : "jour", dd = +today.slice(8, 10);
+    const from = per === "mois" ? today.slice(0, 8) + "01" : per === "quinzaine" ? today.slice(0, 8) + (dd <= 15 ? "01" : "16") : today;
+    const days = []; for (let k = 0; ; k++) { const d = P(now - k * 864e5); if (d < from && days.length) break; days.unshift(d); if (k > 40) break; }
+    const len = Math.max(days.length, per === "jour" ? 1 : days.length), dayKey = n => P(now - n * 864e5);
+    const pFrom = dayKey(len * 2 - 1), pTo = dayKey(len);   // période d'avant, de même longueur
+    const cat = t => { t = String(t || "").toLowerCase(); return t.includes("private") ? "chat" : t.includes("collection") ? "coll" : t.includes("subscription") ? "abo"
+      : t.includes("push") ? "push" : t.includes("stream") || t.includes("tip") ? "live" : "autre"; };
+    const lbl = t => { t = String(t || "").toLowerCase(); return t.includes("private") ? "Média privé" : t.includes("collection") ? "Collection" : t.includes("subscription") ? "Abonnement"
+      : t.includes("push") ? "Push" : t.includes("stream") && t.includes("tip") ? "Don en live" : t.includes("stream") ? "Live" : t.includes("tip") ? "Pourboire" : "Autre"; };
+    let rows = []; try { rows = db.prepare(`SELECT t.id, t.at, t.type, t.net, t.refund, t.fan_name, t.fan_id, t.conv_id, t.creator_id, t.model_id, m.name model FROM twizz_tx t LEFT JOIN models m ON m.id = t.model_id
+      WHERE t.at >= ? ORDER BY t.at DESC`).all(now - 64 * 864e5); } catch (e) {}
+    const nth = {}; try { db.prepare("SELECT fan_id, COUNT(*) n, SUM(net) s FROM twizz_tx WHERE refund = 0 AND net > 0 AND fan_id IS NOT NULL GROUP BY fan_id").all().forEach(r => { nth[r.fan_id] = r; }); } catch (e) {}
+    const mid = req.query.model ? parseInt(req.query.model, 10) : null, c0 = String(req.query.cat || ""), q = String(req.query.q || "").toLowerCase().trim();
+    const inScope = r => (!mid || r.model_id === mid) && (!q || String(r.fan_name || "").toLowerCase().includes(q));
+    const ok = r => !r.refund && r.net > 0;
+    const cats = {}; ["chat", "coll", "abo", "live", "push"].forEach(k => { cats[k] = { v: 0, prev: 0, spark: days.map(() => 0) }; });
+    const dIdx = {}; days.forEach((d, i) => { dIdx[d] = i; });
+    rows.forEach(r => { if (!inScope(r) || !ok(r)) return; const d = P(r.at), c = cats[cat(r.type)]; if (!c) return;
+      if (d >= from) { c.v += r.net; if (d in dIdx) c.spark[dIdx[d]] += r.net; } else if (d >= pFrom && d <= pTo) c.prev += r.net; });
+    Object.values(cats).forEach(c => { c.v = r2(c.v); c.prev = r2(c.prev); c.spark = c.spark.map(r2); });
+    const L = rows.filter(r => P(r.at) >= from && inScope(r) && (!c0 || cat(r.type) === c0)), good = L.filter(ok);
+    const fil = rows.filter(r => P(r.at) === today && ok(r) && inScope(r)).map(r => ({ id: r.id, at: r.at, net: r2(r.net), cat: cat(r.type), model: r.model || "", fan: r.fan_name || "" }));
+    res.json({ per, from, to: today, count: good.length, total: r2(good.reduce((t, r) => t + r.net, 0)), refunds: L.length - good.length, cats, fil,
+      dayStart: Date.parse(today + "T01:00:00+01:00"),
+      items: L.slice(0, 300).map(r => { const f = nth[r.fan_id]; return { id: r.id, at: r.at, model: r.model || "Sans modèle", model_id: r.model_id, cat: cat(r.type), type: lbl(r.type), fan: r.fan_name || "Fan", net: r2(r.net), refund: !!r.refund,
+        n: f ? f.n : 1, ltv: f ? r2(f.s) : r2(r.net), link: r.conv_id && r.creator_id ? "/messagerie?" + new URLSearchParams({ cr: r.creator_id, conv: r.conv_id, fan: r.fan_id || "", name: r.fan_name || "" }) : null }; }),
+      more: Math.max(0, L.length - 300) });
+  });
   // Pilotage (accueil du fondateur) : ventes Twizz nettes d'aujourd'hui, des 7 ou des 15 derniers jours
   app.get("/api/admin/pilotage", auth, admin, (req, res) => {
     const P = ms => compta.parisDate(ms - 3600e3), now = Date.now();   // une journée va de 1 h à 1 h (heure de Paris)
