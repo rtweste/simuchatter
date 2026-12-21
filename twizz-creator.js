@@ -437,12 +437,13 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     clicks: +(st.totalNumberOfClicks ?? st.clicks ?? st.numberOfClicks ?? st.totalClicks) || 0, subs: +(st.subscribers ?? st.numberOfSubscribers ?? st.totalSubscribers ?? st.subscriptions) || 0, signups: +(st.signups ?? st.registrations ?? st.numberOfSignups ?? st.followers) || 0, revenue: +(st.revenue ?? st.totalRevenue ?? st.earnings ?? st.totalEarning) || 0 }; };
   app.get("/api/twizz/profile/:cid/track", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), get = async on => { const j = await call(c.id, "GET", "/track-links?isActive=" + on), d = dataOf(j), dd = d && !Array.isArray(d) && d.data !== undefined ? d.data : d; return dd; };
     const a = await get(true); if (req.query.shape) return { shape: shape(a) }; const b = await get(false), arr = d => Array.isArray(d) ? d : (d && (d.trackLinks || d.trackingLinks || d.links || d.items || d.docs)) || [];
-    return { items: [...arr(a).map(x => tkOf(x, true)), ...arr(b).map(x => tkOf(x, false))].filter(x => x.id), readAt: now() }; }));
-  app.get("/api/twizz/profile/:cid/track/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), j = await call(c.id, "GET", "/track-links/details?token=" + encodeURIComponent(req.params.id)), d0 = dataOf(j), d = d0 && d0.data !== undefined && !d0._id ? d0.data : d0 || {};
-    if (req.query.shape) return { shape: shape(d) };
-    const x = d.trackLink || d.trackingLink || d.link || d, tok = str(x.token || x.slug || d.token || ""), u = str(x.link || x.url || d.link || d.url);
-    return { id: str(x._id || req.params.id), title: str(x.title || ""), url: /^https?:\/\//.test(u) ? u : tok ? "https://twizz.com/tracking/" + encodeURIComponent(tok) : "", clicks: +(x.totalNumberOfClicks ?? d.totalNumberOfClicks) || 0,
-      days: (Array.isArray(d.clicks) ? d.clicks : Array.isArray(x.clicks) ? x.clicks : []).map(k => ({ d: str(k.clicksDate || k.date).slice(0, 10), n: +k.numberOfClicks || 0 })).filter(k => k.d).slice(-60) }; }));
+    const items = [...arr(a).map(x => tkOf(x, true)), ...arr(b).map(x => tkOf(x, false))].filter(x => x.id);
+    for (const x of items.filter(y => y.on).slice(0, 8)) { try { const d = await tkDet(c.id, x.id); x.url = d.url; x.subs = d.subs; x.revenue = d.revenue; x.full = true; } catch (e) {} }   // abonnés et gains : seulement dans le détail de chaque lien
+    return { items, readAt: now() }; }));
+  const tkDet = async (cid, id) => { const d0 = dataOf(await call(cid, "GET", "/track-links/details?token=" + encodeURIComponent(id))), d = d0 && d0.data !== undefined && !d0._id ? d0.data : d0 || {}, u = str(d.publicLink);
+    return { raw: d, id: str(d._id || id), title: str(d.title || ""), url: /^https?:\/\//.test(u) ? u : "", clicks: +d.totalNumberOfClicks || 0, subs: +d.totalNumberOfSubscribers || 0, revenue: +d.totalEarnings || 0,
+      days: (Array.isArray(d.clicks) ? d.clicks : []).map(k => ({ d: str(k.clicksDate || k.date).slice(0, 10), n: +k.numberOfClicks || 0 })).filter(k => k.d).slice(-60) }; };
+  app.get("/api/twizz/profile/:cid/track/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), d = await tkDet(c.id, req.params.id); if (req.query.shape) return { shape: shape(d.raw) }; delete d.raw; return d; }));
   app.post("/api/twizz/profile/:cid/track", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), title = str((req.body || {}).title).trim().slice(0, 60); if (!title) throw fail("Donne un nom au lien");
     await call(c.id, "POST", "/track-links", { title }); log(req.user.id, "a", `Lien de suivi créé pour **${c.label}**`, title); return { ok: true }; }));
   app.post("/api/twizz/profile/:cid/track/:id/toggle", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), on = !!(req.body || {}).on; await call(c.id, "PATCH", "/track-links/pos/" + encodeURIComponent(req.params.id), { isActive: on });
