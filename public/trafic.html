@@ -37,9 +37,10 @@ textarea.in{height:auto;min-height:92px;padding:12px 14px;line-height:1.5;resize
 .onl{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .err{margin-top:10px;padding:10px 13px;border-radius:12px;border:1px solid rgba(255,107,107,.3);color:#ff8f8f;font-size:13px;line-height:1.5}
 .bars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:18px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;min-width:0}
-.bars i{display:block;border-radius:4px 4px 2px 2px;background:#f5f5f5;min-height:0;transition:height .9s cubic-bezier(.16,1,.3,1)}.bars i.d{background:#4a4a4a;border-radius:2px 2px 4px 4px}
+.bars i{display:block;border-radius:4px 4px 2px 2px;background:#f5f5f5;min-height:0;transition:height .9s cubic-bezier(.16,1,.3,1)}.bars i{border-radius:3px}.bars i.m{background:#9a9a9a}.bars i.d{background:#3d3d3d}
 .ax{display:flex;justify-content:space-between;margin-top:8px;font:500 10.5px "JetBrains Mono",monospace;color:#6f6f6f}
-.lg{display:flex;gap:16px;margin-top:12px;font-size:12px;color:#8f8f8f}.lg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:#f5f5f5;margin-right:6px}.lg span+span::before{background:#4a4a4a}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:#8f8f8f}.lg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:#f5f5f5;margin-right:6px}.lg span.m::before{background:#9a9a9a}.lg span.d::before{background:#3d3d3d}
+.lk{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}.lk:last-child{border-bottom:0;padding-bottom:2px}.lk .nm{flex:1;min-width:0}.lk .nm b{display:block;font:700 14px Inter;color:#f5f5f5}.lk .nm small{font-size:12px;color:#8f8f8f}.lk code{font:500 11.5px "JetBrains Mono",monospace;color:#bdbdbd;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk .bt{height:38px;padding:0 14px}
 .tp{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.06)}.tp:last-child{border-bottom:0}
 .tp .rk{width:26px;font:800 13px "JetBrains Mono",monospace;color:#6f6f6f}.tp .nm{flex:1;min-width:0}.tp .nm b{display:block;font:700 14px Inter;color:#f5f5f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tp .nm small{font-size:12px;color:#8f8f8f}
 .tp .v{font:900 18px Inter;font-variant-numeric:tabular-nums;color:#f5f5f5}.tp .ok{font:700 10.5px Inter;padding:2px 8px;border-radius:99px;border:1px solid #3a3a3a;color:#cfcfcf}
@@ -50,7 +51,7 @@ details.adv summary{cursor:pointer;margin-top:16px;font:700 13px Inter;color:#bd
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:90;padding:12px 18px;border-radius:14px;background:#f5f5f5;color:#0a0a0a;font:700 13.5px Inter;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.3,1.4,.5,1);max-width:calc(100vw - 40px)}.toast.on{opacity:1;transform:translate(-50%,0)}.toast.k{background:#2a1212;color:#ffb3b3;border:1px solid rgba(255,107,107,.4)}
 .soon{padding:40px 10px;color:#8f8f8f}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.tf{padding:18px 14px 130px}.hd h1{font-size:30px}.pn{padding:18px 16px;border-radius:20px}.st b{font-size:26px}.f2{grid-template-columns:minmax(0,1fr)}.ms button{height:42px}}
+@media(max-width:760px){.lk code{display:none}.tf{padding:18px 14px 130px}.hd h1{font-size:30px}.pn{padding:18px 16px;border-radius:20px}.st b{font-size:26px}.f2{grid-template-columns:minmax(0,1fr)}.ms button{height:42px}}
 @media(prefers-reduced-motion:reduce){.up,.bars i{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -59,7 +60,7 @@ details.adv summary{cursor:pointer;margin-top:16px;font:700 13px Inter;color:#bd
 <aside class="sidebar" id="sidebar"></aside>
 <main class="main-area tfm">
 <div class="tf">
-  <div class="hd up"><h1>Trafic</h1><div class="sub"><i></i><span>Parrainage sur les canaux Telegram : les abonnés invitent leurs amis et débloquent un extrait</span></div></div>
+  <div class="hd up"><h1>Trafic</h1><div class="sub"><i></i><span>Le lien ouvre un robot Telegram : rejoindre le canal, inviter des amis, débloquer un extrait qui mène à Twizz</span></div></div>
   <div id="g"><div class="soon">Chargement…</div></div>
 </div>
 </main>
@@ -85,9 +86,9 @@ function draw() {
   const step = (n, ok, t, body) => `<div class="step${ok ? " ok" : ""}"><span class="n">${ok ? "✓" : n}</span><div><b>${t}</b>${body}</div></div>`;
   g.innerHTML = `<div class="ms up" role="tablist">${D.models.map(x => `<button role="tab" aria-selected="${x.id === CUR}" class="${x.id === CUR ? "on" : ""}" data-m="${esc(x.id)}"><i>${esc(x.name[0])}</i>${esc(x.name)}<em>${stateOf(x)[0]}</em></button>`).join("")}</div>
   <div class="row4 up" style="animation-delay:.05s">
-    <div class="pn st hero"><span class="cap">Amis validés</span><b>${s.counted}</b><small>arrivés par parrainage et restés ${c.hold} h</small></div>
+    <div class="pn st hero"><span class="cap">Amis validés</span><b>${s.counted}</b><small>amenés par un ami et restés ${c.hold} h dans le canal</small></div>
     <div class="pn st"><span class="cap">En attente</span><b>${s.pending}</b><small>dans le canal depuis moins de ${c.hold} h</small></div>
-    <div class="pn st"><span class="cap">Parrains</span><b>${s.users}</b><small>abonnés qui ont pris leur lien</small></div>
+    <div class="pn st"><span class="cap">Dans le robot</span><b>${s.users}</b><small>dont ${s.inChan} dans le canal · ${s.friends} amenés par un ami</small></div>
     <div class="pn st"><span class="cap">Extraits envoyés</span><b>${s.rewards}</b><small>avec le bouton vers Twizz</small></div>
   </div>
   <div class="cols">
@@ -97,18 +98,19 @@ function draw() {
         ${m.err ? `<div class="err">${esc(m.err)}</div>` : ""}
         <div style="margin-top:8px">
         ${step(1, s1, "La clé du robot", s1 ? `<p>Variable <code>${esc(m.varName)}</code> trouvée dans Railway.${m.bot ? ` Robot : <code>@${esc(m.bot.username)}</code>` : ""}</p>` : `<p>Sur Telegram, écris à <code>@BotFather</code>, envoie <code>/newbot</code> et choisis un nom. Il te donne une clé. Colle-la dans Railway, onglet Variables, sous le nom <code>${esc(m.varName)}</code>. Ne l'envoie à personne d'autre.</p>`)}
-        ${step(2, s3, "Le canal Telegram", `<p>${s3 ? `Relié à « ${esc(c.chat.title)} »${c.chat.username ? ` (<code>@${esc(c.chat.username)}</code>)` : ""}.` : "Ajoute le robot comme administrateur du canal, avec le droit « Ajouter des abonnés ». Si le canal est public, écris son nom ici. S'il est privé, attends une minute : un bouton « Relier » avec son nom apparaît tout seul."}</p>
+        ${step(2, s3, "Le canal Telegram", `<p>${s3 ? `Relié à « ${esc(c.chat.title)} »${c.chat.username ? ` (<code>@${esc(c.chat.username)}</code>)` : ""}.` : "Ajoute le robot comme administrateur du canal. Canal public : écris son nom ici. Canal privé : donne aussi au robot le droit « Ajouter des abonnés », puis attends une minute, un bouton « Relier » avec son nom apparaît tout seul."}</p>
           <div class="ln"><input class="in" id="chat" placeholder="@nomducanal" value="${esc(c.chat ? (c.chat.username ? "@" + c.chat.username : String(c.chat.id)) : "")}" aria-label="Nom du canal" ${s1 ? "" : "disabled"}><button class="bt" id="conn" ${s1 ? "" : "disabled"}>${s3 ? "Vérifier" : "Relier"}</button></div>
           ${m.chats.filter(x => !c.chat || x.id !== c.chat.id).length ? `<div class="ln">${m.chats.filter(x => !c.chat || x.id !== c.chat.id).map(x => `<button class="bt" data-chat="${x.id}">Relier « ${esc(x.title)} »</button>`).join("")}</div>` : ""}`)}
         ${step(3, s4, "Le lien vers Twizz", `<p>Le bouton sous l'extrait mène à ce lien. Mets le profil de la modèle ou, mieux, un lien de suivi Twizz pour compter les clics.</p><div class="ln"><input class="in" id="twizz" placeholder="https://www.twizz.com/p/…" value="${esc(c.twizz)}" aria-label="Lien Twizz"></div>`)}
         ${step(4, s5, "L'extrait à débloquer", `<p>${s5 ? `Fichier : <code>${esc(c.teaser.name)}</code> · ${mb(c.teaser.size)}.` : "Une vidéo MP4 ou une photo, 45 Mo au plus."} Il doit rester soft, sans nudité : Telegram ne vérifie pas l'âge. La suite se regarde sur Twizz.</p>
           <div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${s5 ? "Changer l'extrait" : "Choisir l'extrait"}<input type="file" id="file" accept="video/mp4,video/quicktime,image/jpeg,image/png" hidden></label>${s5 ? '<button class="bt r" id="rmT">Retirer</button>' : ""}<span class="mut" id="upS" style="align-self:center"></span></div>`)}
-        ${step(5, false, "L'annonce dans le canal", `<p>Le robot poste le message avec le bouton « ${esc(c.annBtn)} » et l'épingle. À faire une fois le parrainage activé.</p><div class="ln"><button class="bt w" id="ann" ${c.on && m.bot ? "" : "disabled"}>Publier et épingler l'annonce</button></div>`)}
+        ${step(5, false, "L'annonce dans le canal", `<p>Pour les abonnés déjà dans le canal : le robot y poste le message avec le bouton « ${esc(c.annBtn)} » et l'épingle. À faire une fois le parrainage activé.</p><div class="ln"><button class="bt w" id="ann" ${c.on && m.bot ? "" : "disabled"}>Publier et épingler l'annonce</button></div>`)}
         </div>
       </div>
       <div class="pn up" style="animation-delay:.15s"><h2>Réglages</h2><div class="mut">Combien d'amis il faut, et ce que le robot écrit.</div>
         <div class="f2"><div><span class="lb">Amis à inviter</span><div class="num"><input class="in" id="need" inputmode="numeric" value="${c.need}" aria-label="Amis à inviter"><span>amis pour débloquer</span></div></div>
           <div><span class="lb">Délai anti-triche</span><div class="num"><input class="in" id="hold" inputmode="numeric" value="${c.hold}" aria-label="Délai en heures"><span>heures dans le canal</span></div></div></div>
+        <div class="onl" style="margin-top:16px"><div><b style="font:700 14px Inter;color:#f5f5f5">Relances automatiques</b><div class="mut">Deux messages au plus par personne : s'il n'a pas rejoint le canal après 3 h, puis s'il lui manque des amis après 2 jours.</div></div><button class="sw${c.nudge ? " on" : ""}" id="nudge" role="switch" aria-checked="${!!c.nudge}" aria-label="Relances automatiques"></button></div>
         <span class="lb">Texte du bouton vers Twizz</span><input class="in" id="btn" maxlength="40" value="${esc(c.btn)}" style="width:100%">
         <details class="adv"><summary>Les messages du robot</summary>
           <span class="lb">Message d'accueil</span><textarea class="in" id="welcome" maxlength="900">${esc(c.welcome)}</textarea>
@@ -121,11 +123,13 @@ function draw() {
       </div>
     </div>
     <div class="col">
+      <div class="pn up" style="animation-delay:.1s"><h2>Les liens à partager</h2><div class="mut">Un lien par réseau, à mettre en bio ou à donner en live. Il ouvre le robot, qui envoie vers le canal puis fait inviter les amis.</div>
+        ${m.links.length ? m.links.map(l => `<div class="lk"><span class="nm"><b>${esc(l.label)}</b><small>${l.starts} ${l.starts > 1 ? "ont" : "a"} ouvert le robot · ${l.joined} dans le canal</small></span><code>${esc(l.url.replace("https://", ""))}</code><button class="bt" data-cp="${esc(l.url)}">Copier</button></div>`).join("") : `<div class="mut" style="padding:14px 0 2px">Les liens apparaissent dès que la clé du robot est dans Railway.</div>`}</div>
       <div class="pn up" style="animation-delay:.12s"><h2>Arrivées dans le canal</h2><div class="mut">Les 14 derniers jours, depuis que le robot écoute.</div>
-        <div class="bars" role="img" aria-label="Arrivées par jour sur 14 jours">${s.days.map(d => `<div title="${d.d.slice(8)}/${d.d.slice(5, 7)} : ${d.ref} par parrainage, ${d.all - d.ref} autres"><i data-h="${(d.ref / mx * 100).toFixed(1)}" style="height:0"></i><i class="d" data-h="${((d.all - d.ref) / mx * 100).toFixed(1)}" style="height:0"></i></div>`).join("")}</div>
-        <div class="ax"><span>${s.days[0].d.slice(8)}/${s.days[0].d.slice(5, 7)}</span><span>aujourd'hui</span></div><div class="lg"><span>Par parrainage</span><span>Autres arrivées</span></div></div>
+        <div class="bars" role="img" aria-label="Arrivées par jour sur 14 jours">${s.days.map(d => `<div title="${d.d.slice(8)}/${d.d.slice(5, 7)} : ${d.ref} amenés par un ami, ${d.bot} par tes liens, ${d.direct} sans passer par le robot"><i data-h="${(d.ref / mx * 100).toFixed(1)}" style="height:0"></i><i class="m" data-h="${(d.bot / mx * 100).toFixed(1)}" style="height:0"></i><i class="d" data-h="${(d.direct / mx * 100).toFixed(1)}" style="height:0"></i></div>`).join("")}</div>
+        <div class="ax"><span>${s.days[0].d.slice(8)}/${s.days[0].d.slice(5, 7)}</span><span>aujourd'hui</span></div><div class="lg"><span>Amenés par un ami</span><span class="m">Par tes liens</span><span class="d">Sans le robot</span></div></div>
       <div class="pn up" style="animation-delay:.17s"><h2>Meilleurs parrains</h2>
-        ${m.top.length ? m.top.map((t, i) => `<div class="tp"><span class="rk">${i + 1}</span><span class="nm"><b>${esc(t.name || "Abonné")}</b><small>${t.username ? "@" + esc(t.username) : ""}${t.w ? `${t.username ? " · " : ""}${t.w} en attente` : ""}</small></span>${t.rewarded_at ? '<span class="ok">Débloqué</span>' : ""}<span class="v">${t.n}</span></div>`).join("") : '<div class="mut" style="padding:14px 0 2px">Personne n\'a encore invité d\'ami.</div>'}</div>
+        ${m.top.length ? m.top.map((t, i) => `<div class="tp"><span class="rk">${i + 1}</span><span class="nm"><b>${esc(t.name || "Abonné")}</b><small>${t.username ? "@" + esc(t.username) : ""}${t.w ? `${t.username ? " · " : ""}${t.w} en attente` : ""}</small></span>${t.rewarded_at ? '<span class="ok">Débloqué</span>' : ""}<span class="v">${t.n}</span></div>`).join("") : '<div class="mut" style="padding:14px 0 2px">Personne n\'a encore amené d\'ami.</div>'}</div>
       <div class="pn up" style="animation-delay:.22s"><h2>Journal</h2>
         ${m.log.length ? `<div class="lgl" style="margin-top:10px">${m.log.map(l => `<span>${when(l.at)}</span><div class="${l.kind === "error" ? "e" : ""}">${esc(l.text)}</div>`).join("")}</div>` : '<div class="mut" style="padding:14px 0 2px">Rien pour l\'instant.</div>'}
         ${s.left ? `<p class="mut" style="margin:12px 0 0">${s.left} ami${s.left > 1 ? "s" : ""} non compté${s.left > 1 ? "s" : ""} : reparti${s.left > 1 ? "s" : ""} avant le délai.</p>` : ""}</div>
@@ -134,6 +138,8 @@ function draw() {
   requestAnimationFrame(() => requestAnimationFrame(() => qa(".bars i").forEach(i => i.style.height = i.dataset.h + "%")));
   qa("[data-m]").forEach(b => b.onclick = () => { CUR = b.dataset.m; draw(); });
   const on = q("#on"); if (on && !on.disabled) on.onclick = () => put({ on: !c.on }, c.on ? "Parrainage coupé" : "Parrainage activé");
+  q("#nudge").onclick = () => put({ nudge: !c.nudge }, c.nudge ? "Relances coupées" : "Relances activées");
+  qa("[data-cp]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); toast("Lien copié"); } catch (e) { toast(b.dataset.cp); } });
   const conn = async chat => { try { merge(await api(`/api/tg/${CUR}/connect`, { body: { chat } })); toast("Canal relié"); } catch (e) { toast(e.message, 1); } };
   q("#conn").onclick = () => conn(q("#chat").value.trim()); qa("[data-chat]").forEach(b => b.onclick = () => conn(b.dataset.chat));
   const txt = (id, n) => { const el = q("#" + id); if (el) el.onchange = () => put({ [id]: n ? +String(el.value).replace(",", ".") : el.value }, "Enregistré"); };
