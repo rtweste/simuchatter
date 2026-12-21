@@ -71,7 +71,10 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   }
   async function start(c, cfg, from, payload) {
     const name = str(from.first_name || from.username || "").slice(0, 60); let u = userOf(c.id, from.id), fresh = false;
-    if (!cfg.chat || !cfg.on) return send(c, from.id, "Le parrainage n'est pas encore ouvert. Reviens bientôt 🙏");
+    if (!cfg.chat || !cfg.on) {   // pas encore ouvert : on note quand même la personne, pour l'essai depuis la page Trafic
+      if (!u) db.prepare("INSERT INTO tg_users (cid, user_id, name, username, started_at, src) VALUES (?,?,?,?,?, 'essai')").run(c.id, from.id, name, str(from.username), now());
+      else upd(c.id, from.id, { name, username: str(from.username), blocked: 0 });
+      return send(c, from.id, "Le parrainage n'est pas encore ouvert. Reviens bientôt 🙏"); }
     if (!u) { fresh = true; let was = !!db.prepare("SELECT 1 FROM tg_joins WHERE cid = ? AND user_id = ?").get(c.id, from.id); if (!was) try { was = isIn(await tg(c, "getChatMember", { chat_id: cfg.chat.id, user_id: from.id })); } catch (e) {}   // déjà venu dans le canal : son parrain ne gagne rien
       let inC = false; try { inC = isIn(await tg(c, "getChatMember", { chat_id: cfg.chat.id, user_id: from.id })); } catch (e) {}
       const m = /^r(\d+)$/.exec(str(payload)), inv = m && +m[1] !== from.id && !was ? userOf(c.id, +m[1]) : null, src = m ? "ami" : (str(payload).toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "direct");
@@ -240,7 +243,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   // aperçu : le fondateur reçoit l'extrait sur son propre Telegram (il doit avoir démarré le robot)
   app.post("/api/tg/:cid/preview", auth, founder, wrap(async req => {
     const c = okC(req.params.cid), cfg = cfgOf(c.id), who = str(req.body && req.body.username).replace(/^@/, "").toLowerCase(); if (!who) throw fail("Donne ton pseudo Telegram");
-    const u = db.prepare("SELECT * FROM tg_users WHERE cid = ? AND LOWER(username) = ?").get(c.id, who); if (!u) throw fail("Ce pseudo n'a pas encore démarré le robot : ouvre le robot sur Telegram, appuie sur Démarrer, puis réessaie");
+    const u = db.prepare("SELECT * FROM tg_users WHERE cid = ? AND LOWER(username) = ?").get(c.id, who); if (!u) throw fail(`Ce pseudo n'a pas encore écrit au robot : sur Telegram, ouvre @${(stOf(c.id).me || {}).username || "ton robot"} avec le compte @${who}, appuie sur Démarrer (ou envoie-lui un message), puis réessaie`);
     await reward(c, cfg, u, true); return { ok: true };
   }));
   return { supervise, holdScan };
