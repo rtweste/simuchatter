@@ -412,6 +412,25 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     if (on !== wasOn) throw fail(`Le message est enregistré, mais il est resté ${on ? "ACTIVÉ" : "coupé"} sur Twizz : vérifie l'interrupteur`);
     log(req.user.id, "a", `Message automatique de **${c.label}** modifié`, `${k} · ${text.slice(0, 60)}`); return { ok: true }; }));
 
+  /* ---------- réglages : liens de déblocage (un média vendu par un lien, sans compte) et fans bloqués ---------- */
+  const ulOf = x => { const f = x.file || (Array.isArray(x.files) ? x.files[0] : null) || x.media || {}; return { id: str(x._id || x.id), title: str(x.title || x.name || ""), price: numO(x.price), slug: str(x.slug || x.token || ""), expired: !!(x.isExpired || x.expired || str(x.status).toUpperCase() === "EXPIRED" || x.expiredAt), at: x.createdAt || null,
+    sales: numO(x.numberOfUnlocks ?? x.totalUnlocks ?? x.unlocks ?? x.totalPurchases ?? x.sales), revenue: numO(x.totalRevenue ?? x.revenue ?? x.totalAmount ?? x.total_amount), views: numO(x.views ?? x.totalViews ?? x.clicks), thumb: thumbF(f) || str(x.thumbnailUrl || x.thumbnail || ""), video: isVid(f) }; };
+  app.get("/api/twizz/profile/:cid/unlock", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), d = dataOf(await call(c.id, "GET", `/unlock-link/search?creatorId=${encodeURIComponent(c.id)}&limit=50&offset=0&sortBy=createdAt`));
+    if (req.query.shape) return { shape: shape(d) };
+    const L = Array.isArray(d) ? d : (d && (d.decrypts || d.unlockLinks || d.links || d.items || d.data || d.results || d.docs)) || []; return { items: L.map(ulOf).filter(x => x.id), total: numO(d && (d.total ?? d.count)) ?? L.length, readAt: now() }; }));
+  app.get("/api/twizz/profile/:cid/unlock/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), d = dataOf(await call(c.id, "GET", "/unlock-link/details/" + encodeURIComponent(req.params.id))); return { shape: shape(d) }; }));
+  app.post("/api/twizz/profile/:cid/unlock", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, title = str(b.title).trim().slice(0, 80), price = Math.round(+b.price), fileId = str(b.fileId);
+    if (!title) throw fail("Donne un titre au lien"); if (!(price >= 5)) throw fail("Le prix doit être de 5 € au moins"); if (price > 500) throw fail("Prix trop élevé"); if (!fileId) throw fail("Choisis un média dans le coffre");
+    const f = new FormData(); f.set("title", title); f.set("price", String(price)); f.set("isMultipleLink", "true"); f.set("isInfiniteUnlocks", "true"); f.set("numberMaxOfUnlocks", "1000"); f.append("quickFiles", fileId);
+    const d = dataOf(await call(c.id, "POST", "/unlock-link", f)) || {}, slug = str(d.token || d.slug || "");
+    log(req.user.id, "a", `Lien de déblocage créé pour **${c.label}**`, `${title} · ${price} €`); return { ok: true, url: str(d.url) || (slug ? "https://www.twizz.com/decrypt?token=" + encodeURIComponent(slug) : "") }; }));
+  app.post("/api/twizz/profile/:cid/unlock/:id/expire", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "PUT", "/unlock-link/expires/" + encodeURIComponent(req.params.id));
+    log(req.user.id, "a", `Lien de déblocage arrêté pour **${c.label}**`, str((req.body || {}).title).slice(0, 80)); return { ok: true }; }));
+  app.get("/api/twizz/profile/:cid/blocked", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), j = await call(c.id, "GET", "/block-fans"), L = Array.isArray(j) ? j : listOf(dataOf(j));
+    return { items: L.map(x => ({ id: str(x._id || x.id), name: str(x.name || ""), username: str(x.username || ""), since: x.blockedSince || null })).filter(x => x.id) }; }));
+  app.post("/api/twizz/profile/:cid/blocked/:id/unblock", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "POST", "/block-fans/unblock/" + encodeURIComponent(req.params.id));
+    log(req.user.id, "a", `Fan débloqué pour **${c.label}**`, str((req.body || {}).username).slice(0, 60)); return { ok: true }; }));
+
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
   const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
   const vKind = f => /audio/i.test(str(f && (f.type || f.mimeType))) || f.isAudio ? "audio" : isVid(f) || /video/i.test(str(f && f.mimeType)) ? "video" : "image";
