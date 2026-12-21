@@ -30,7 +30,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:contact@stellads.fr", VAPID.publicKey, VAPID.privateKey);
     } catch (e) { console.error("VAPID", e.message); VAPID = null; }
   }
-  const KINDS = { dm: "Messages privés", mention: "Mentions dans le chat", announce: "Annonces de #informations", shift: "Rappels de shift", help: "Demandes de renfort", coach: "Conseils et entraînements", sales: "Ventes validées ou refusées", paid: "Achats des fans (média payé)", studio: "Studio : Snap et contenus perso" };
+  const KINDS = { dm: "Messages privés", mention: "Mentions dans le chat", announce: "Annonces de #informations", shift: "Rappels de shift", help: "Demandes de renfort", coach: "Conseils et entraînements", twizz: "Chaque vente Twizz (médias, abonnements, lives…)", sales: "Ventes validées ou refusées", paid: "Achats des fans (média payé)", studio: "Studio : Snap et contenus perso" };
   const prefsOf = uid => { const r = db.prepare("SELECT prefs FROM push_prefs WHERE user_id = ?").get(uid); let p = {}; try { p = r ? JSON.parse(r.prefs) : {}; } catch (e) {} const o = {}; for (const k in KINDS) o[k] = p[k] !== false; return o; };
   const once = key => { try { db.prepare("INSERT INTO push_sent (key, at) VALUES (?,?)").run(key, Date.now()); return true; } catch (e) { return false; } };
   async function push(uid, kind, payload) {
@@ -149,7 +149,23 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       });
     } catch (e) { console.error("rappels shift", e.message); }
   }
-  setInterval(() => { try { chatScan(); otherScan(); } catch (e) { console.error("notifications", e.message); } try { studioScan(); } catch (e) { console.error("notifications studio", e.message); } }, 5000).unref();
+  // chaque nouvelle vente Twizz (médias, abonnements, lives, pourboires…) sur le téléphone du fondateur
+  C.tx = Date.now();
+  const frE = n => (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  const txLbl = t => { t = String(t || "").toLowerCase(); return t.includes("private") ? "Média privé" : t.includes("collection") ? "Collection" : t.includes("subscription") ? "Abonnement"
+    : t.includes("push") ? "Média push" : t.includes("stream") && t.includes("tip") ? "Don en live" : t.includes("stream") ? "Live" : t.includes("tip") ? "Pourboire" : "Vente"; };
+  function twizzScan() {
+    if (!has("twizz_tx")) return;
+    const rows = db.prepare(`SELECT t.id, t.type, t.net, t.at, t.refund, t.fan_name, t.seen_at, m.name model FROM twizz_tx t LEFT JOIN models m ON m.id = t.model_id
+      WHERE t.seen_at > ? ORDER BY t.seen_at, t.at LIMIT 300`).all(C.tx);
+    if (!rows.length) return; C.tx = Math.max(C.tx, ...rows.map(r => r.seen_at));
+    const L = rows.filter(r => !r.refund && r.net > 0 && r.at > Date.now() - 6 * 3600e3 && once("tx:" + r.id)); if (!L.length) return;
+    const to = db.prepare("SELECT id FROM users WHERE active = 1 AND deleted_at IS NULL AND grade = 'founder'").all().map(r => r.id); if (!to.length) return;
+    if (L.length > 4) { const tot = L.reduce((t, r) => t + r.net, 0);
+      return pushMany(to, "twizz", { title: `+ ${frE(tot)} · ${L.length} nouvelles ventes`, body: [...new Set(L.map(r => r.model || "?"))].join(", "), url: "/home", tag: "tx-lot-" + L[0].id }); }
+    L.forEach(r => pushMany(to, "twizz", { title: `+ ${frE(r.net)} · ${r.model || "Twizz"}`, body: `${txLbl(r.type)}${r.fan_name ? " · " + cut(r.fan_name, 40) : ""}`, url: "/home", tag: "tx-" + r.id }));
+  }
+  setInterval(() => { try { twizzScan(); } catch (e) { console.error("notifications twizz", e.message); } try { chatScan(); otherScan(); } catch (e) { console.error("notifications", e.message); } try { studioScan(); } catch (e) { console.error("notifications studio", e.message); } }, 5000).unref();
   setInterval(shiftScan, 60e3).unref();
   setInterval(() => { try { db.prepare("DELETE FROM push_sent WHERE at < ?").run(Date.now() - 14 * 864e5); db.prepare("DELETE FROM push_subs WHERE fails >= 15").run(); } catch (e) {} }, 6 * 3600e3).unref();
 
