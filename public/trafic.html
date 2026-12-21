@@ -70,12 +70,12 @@ details.adv summary{cursor:pointer;margin-top:16px;font:700 13px Inter;color:#bd
 <script>
 (() => {
 const g = document.getElementById("g"), q = s => g.querySelector(s), qa = s => [...g.querySelectorAll(s)];
-let D = null, CUR = null, T = 0;
+let D = null, CUR = null, T = 0, UP = false, OPEN = false; const ASKED = new Set(), keepOpen = () => { OPEN = !!(g.querySelector("details.adv") || {}).open; };
 const toast = (t, bad) => { const el = document.getElementById("toast"); el.textContent = t; el.classList.toggle("k", !!bad); el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), bad ? 6000 : 2800); };
 const when = ms => { const d = new Date(ms), td = new Date().toDateString() === d.toDateString(); return (td ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " · ") + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
 const stateOf = m => !m.hasToken || !m.cfg.chat ? ["À configurer", 0] : m.cfg.on ? [m.err ? "En panne" : "Actif", 2] : ["Coupé", 1];
 const mb = n => n > 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n / 1e3)) + " Ko";
-async function load(keep) { D = await api("/api/tg"); if (!CUR || !D.models.some(m => m.id === CUR)) CUR = (D.models[0] || {}).id; const busy = keep && (g.querySelector("details[open]") || (document.activeElement && g.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || (g.querySelector("#upS") || {}).textContent); if (!busy) draw(); }
+async function load(keep) { D = await api("/api/tg"); if (!CUR || !D.models.some(m => m.id === CUR)) CUR = (D.models[0] || {}).id; const busy = keep && (g.querySelector("details[open]") || (document.activeElement && g.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || UP); if (!busy) draw(); }
 const put = async (body, msg) => { try { const m = await api("/api/tg/" + CUR, { method: "PUT", body }); merge(m); if (msg) toast(msg); return true; } catch (e) { toast(e.message, 1); return false; } };
 const merge = m => { const i = D.models.findIndex(x => x.id === m.id); if (i >= 0) D.models[i] = m; draw(); };
 
@@ -83,6 +83,8 @@ function draw() {
   if (!D.models.length) { g.innerHTML = '<div class="soon">Aucune modèle reliée à Twizz pour l\'instant.</div>'; return; }
   const m = D.models.find(x => x.id === CUR), c = m.cfg, s = m.stats, [stT] = stateOf(m), mx = Math.max(1, ...s.days.map(d => d.all));
   const s1 = m.hasToken, s2 = !!m.bot, s3 = !!c.chat, s4 = !!c.twizz, s5 = !!c.teaser, ready = s1 && s3;
+  const pic = (slot, label) => { const f = (m.imgs || {})[slot]; return `<div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${f ? "Changer la photo" : "Ajouter une photo"}<input type="file" data-img="${slot}" accept="image/jpeg,image/png" hidden aria-label="${label}"></label>${f ? `<button class="bt r" data-rmimg="${slot}">Retirer</button><span class="mut">${esc(f.name)}</span>` : `<span class="mut">Aucune photo : le message part en texte seul.</span>`}<span class="mut" data-ups="${slot}"></span></div>`; };
+  const P = m.profile || {};
   const step = (n, ok, t, body) => `<div class="step${ok ? " ok" : ""}"><span class="n">${ok ? "✓" : n}</span><div><b>${t}</b>${body}</div></div>`;
   g.innerHTML = `<div class="ms up" role="tablist">${D.models.map(x => `<button role="tab" aria-selected="${x.id === CUR}" class="${x.id === CUR ? "on" : ""}" data-m="${esc(x.id)}"><i>${esc(x.name[0])}</i>${esc(x.name)}<em>${stateOf(x)[0]}</em></button>`).join("")}</div>
   <div class="row4 up" style="animation-delay:.05s">
@@ -113,13 +115,20 @@ function draw() {
         <div class="onl" style="margin-top:16px"><div><b style="font:700 14px Inter;color:#f5f5f5">Relances automatiques</b><div class="mut">Deux messages au plus par personne : s'il n'a pas rejoint le canal après 3 h, puis s'il lui manque des amis après 2 jours.</div></div><button class="sw${c.nudge ? " on" : ""}" id="nudge" role="switch" aria-checked="${!!c.nudge}" aria-label="Relances automatiques"></button></div>
         <span class="lb">Texte du bouton vers Twizz</span><input class="in" id="btn" maxlength="40" value="${esc(c.btn)}" style="width:100%">
         <details class="adv"><summary>Les messages du robot</summary>
-          <span class="lb">Message d'accueil</span><textarea class="in" id="welcome" maxlength="900">${esc(c.welcome)}</textarea>
+          <span class="lb">Message d'accueil</span><textarea class="in" id="welcome" maxlength="900">${esc(c.welcome)}</textarea>${pic("welcome", "Photo du message d'accueil")}
           <span class="lb">Message avec l'extrait</span><textarea class="in" id="reward" maxlength="900">${esc(c.reward)}</textarea>
-          <span class="lb">Annonce dans le canal</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>
+          <span class="lb">Annonce dans le canal</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo de l'annonce")}
           <span class="lb">Bouton de l'annonce</span><input class="in" id="annBtn" maxlength="40" value="${esc(c.annBtn)}" style="width:100%">
-          <p class="mut" style="margin:10px 0 0">Tu peux écrire {need} pour le nombre d'amis, {modele} pour le nom de la modèle et {prenom} pour le prénom de l'abonné.</p></details>
+          <p class="mut" style="margin:10px 0 0">Les photos restent soft, sans nudité : Telegram ne vérifie pas l'âge. Tu peux écrire {need} pour le nombre d'amis, {modele} pour le nom de la modèle et {prenom} pour le prénom de l'abonné.</p></details>
         <span class="lb">Essayer sur ton Telegram</span><div class="ln"><input class="in" id="pvU" placeholder="@tonpseudo" aria-label="Ton pseudo Telegram"><button class="bt" id="pv" ${m.bot ? "" : "disabled"}>M'envoyer l'extrait</button></div>
         <p class="mut" style="margin:8px 0 0">Ouvre d'abord le robot sur Telegram et appuie sur Démarrer.</p>
+      </div>
+      <div class="pn up" style="animation-delay:.2s"><h2>Apparence du robot</h2><div class="mut">Ce que les gens voient quand ils ouvrent ${m.bot ? "@" + esc(m.bot.username) : "le robot"} sur Telegram.</div>
+        ${m.hasToken ? `<span class="lb">Photo de profil</span><div class="ln"><label class="bt" style="display:inline-flex;align-items:center">Choisir une photo<input type="file" id="bph" accept="image/jpeg,image/png" hidden></label><span class="mut" id="bphS">${m.photoAt ? "Changée " + when(m.photoAt) : "Carrée de préférence, JPG ou PNG."}</span></div>
+        <span class="lb">Nom affiché</span><input class="in" id="bName" maxlength="64" value="${esc(P.name || (m.bot && m.bot.name) || "")}" style="width:100%" ${m.profile ? "" : "disabled"}>
+        <span class="lb">Phrase du profil</span><input class="in" id="bAbout" maxlength="120" value="${esc(P.about || "")}" placeholder="Ex. : Mon contenu exclusif, débloque ton extrait 🔓" style="width:100%" ${m.profile ? "" : "disabled"}>
+        <span class="lb">Texte affiché avant « Démarrer »</span><textarea class="in" id="bDesc" maxlength="512" placeholder="Ex. : Appuie sur Démarrer pour débloquer mon extrait exclusif." ${m.profile ? "" : "disabled"}>${esc(P.description || "")}</textarea>
+        <div class="ln"><button class="bt w" id="bSave" ${m.profile ? "" : "disabled"}>Enregistrer l'apparence</button><span class="mut">Telegram limite les changements de nom à quelques-uns par jour.</span></div>` : `<div class="mut" style="padding:14px 0 2px">Disponible dès que la clé du robot est dans Railway.</div>`}
       </div>
     </div>
     <div class="col">
@@ -142,13 +151,20 @@ function draw() {
   qa("[data-cp]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); toast("Lien copié"); } catch (e) { toast(b.dataset.cp); } });
   const conn = async chat => { try { merge(await api(`/api/tg/${CUR}/connect`, { body: { chat } })); toast("Canal relié"); } catch (e) { toast(e.message, 1); } };
   q("#conn").onclick = () => conn(q("#chat").value.trim()); qa("[data-chat]").forEach(b => b.onclick = () => conn(b.dataset.chat));
-  const txt = (id, n) => { const el = q("#" + id); if (el) el.onchange = () => put({ [id]: n ? +String(el.value).replace(",", ".") : el.value }, "Enregistré"); };
+  const txt = (id, n) => { const el = q("#" + id); if (el) el.onchange = () => { keepOpen(); put({ [id]: n ? +String(el.value).replace(",", ".") : el.value }, "Enregistré"); }; };
   ["twizz", "btn", "welcome", "reward", "announce", "annBtn"].forEach(k => txt(k)); txt("need", 1); txt("hold", 1);
-  q("#file").onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.size > 45e6) return toast("Fichier trop lourd : 45 Mo au plus", 1);
-    const x = new XMLHttpRequest(), sp = q("#upS"); x.open("POST", `/api/tg/${CUR}/teaser`); x.setRequestHeader("Content-Type", f.type || "video/mp4"); x.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
-    x.upload.onprogress = ev => { if (ev.lengthComputable) sp.textContent = "Envoi " + Math.round(ev.loaded / ev.total * 100) + " %"; };
-    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (er) {} if (x.status === 200) { merge(j); toast("Extrait enregistré"); } else { sp.textContent = ""; toast(j.error || "L'envoi a échoué (code " + x.status + ")", 1); } };
-    x.onerror = () => { sp.textContent = ""; toast("L'envoi a été coupé : réessaie", 1); }; x.send(f); };
+  const upFile = (url, f, sp, max, okMsg) => { if (!f) return; if (f.size > max) return toast(`Fichier trop lourd : ${Math.round(max / 1e6)} Mo au plus`, 1); UP = true;
+    const x = new XMLHttpRequest(); x.open("POST", url); x.setRequestHeader("Content-Type", f.type || "application/octet-stream"); x.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
+    x.upload.onprogress = ev => { if (ev.lengthComputable && sp) sp.textContent = "Envoi " + Math.round(ev.loaded / ev.total * 100) + " %"; };
+    x.onload = () => { UP = false; let j = {}; try { j = JSON.parse(x.responseText); } catch (er) {} if (x.status === 200) { keepOpen(); merge(j); toast(okMsg); } else { if (sp) sp.textContent = ""; toast(j.error || "L'envoi a échoué (code " + x.status + ")", 1); } };
+    x.onerror = () => { UP = false; if (sp) sp.textContent = ""; toast("L'envoi a été coupé : réessaie", 1); }; x.send(f); };
+  q("#file").onchange = e => upFile(`/api/tg/${CUR}/teaser`, e.target.files[0], q("#upS"), 45e6, "Extrait enregistré");
+  qa("[data-img]").forEach(i => i.onchange = e => upFile(`/api/tg/${CUR}/img/${i.dataset.img}`, e.target.files[0], q(`[data-ups="${i.dataset.img}"]`), 9e6, "Photo enregistrée"));
+  qa("[data-rmimg]").forEach(b => b.onclick = async () => { try { keepOpen(); merge(await api(`/api/tg/${CUR}/img/${b.dataset.rmimg}`, { method: "DELETE" })); toast("Photo retirée"); } catch (e) { toast(e.message, 1); } });
+  const bph = q("#bph"); if (bph) bph.onchange = e => upFile(`/api/tg/${CUR}/bot/photo`, e.target.files[0], q("#bphS"), 9e6, "Photo de profil changée");
+  const bs = q("#bSave"); if (bs) bs.onclick = async () => { bs.disabled = true; try { merge(await api(`/api/tg/${CUR}/bot`, { method: "PUT", body: { name: q("#bName").value, about: q("#bAbout").value, description: q("#bDesc").value } })); toast("Apparence enregistrée"); } catch (e) { toast(e.message, 1); bs.disabled = false; } };
+  if (m.hasToken && !m.profile && !ASKED.has(m.id)) { ASKED.add(m.id); api(`/api/tg/${m.id}/bot`).then(r => { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) merge(r); else { const i = D.models.findIndex(x => x.id === r.id); if (i >= 0) D.models[i] = r; } }).catch(() => {}); }
+  if (OPEN) { const d = q("details.adv"); if (d) d.open = true; OPEN = false; }
   const rm = q("#rmT"); if (rm) rm.onclick = async () => { try { merge(await api(`/api/tg/${CUR}/teaser`, { method: "DELETE" })); toast("Extrait retiré"); } catch (e) { toast(e.message, 1); } };
   q("#ann").onclick = async e => { if (!c.teaser && !confirm("Aucun extrait n'est choisi : le robot n'enverra que le message et le bouton. Publier quand même ?")) return; e.target.disabled = true;
     try { const r = await api(`/api/tg/${CUR}/announce`, { body: {} }); merge(r); toast(r.pinned ? "Annonce publiée et épinglée" : "Annonce publiée (le robot n'a pas le droit d'épingler)"); } catch (x) { toast(x.message, 1); e.target.disabled = false; } };

@@ -31,7 +31,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const DEF = { on: false, need: 3, hold: 24, twizz: "", btn: "Voir la suite sur Twizz",
     welcome: "Salut {prenom} 👋\nJe t'envoie un extrait exclusif de {modele} dès que tu as rempli ces deux missions.\n\nRéservé aux plus de 18 ans.", nudge: true,
     reward: "Bravo, c'est débloqué 🔓\nLa suite est sur mon Twizz 👇",
-    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", teaser: null, chat: null };
+    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", teaser: null, chat: null, imgs: {} };
   const cfgOf = cid => ({ ...DEF, ...S.get("tg_cfg:" + cid, {}) });
   const stOf = cid => S.get("tg_state:" + cid, { offset: 0, me: null, chats: [], err: null, at: null });
   const fill = (t, c, cfg, u, extra = {}) => str(t).replace(/\{(\w+)\}/g, (m, k) => ({ need: cfg.need, hold: cfg.hold, modele: nameOf(c), prenom: (u && u.name) || "toi", ...extra })[k] ?? m);
@@ -61,12 +61,24 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const myLink = (cid, u) => { const me = stOf(cid).me; return me ? `https://t.me/${me.username}?start=r${u.user_id}` : ""; };
   const chanUrl = cfg => cfg.chat ? (cfg.chat.username ? "https://t.me/" + cfg.chat.username : cfg.chat.link || "") : "";
   const joinKb = cfg => ({ inline_keyboard: [[{ text: "📢 Rejoindre le canal", url: chanUrl(cfg) }], [{ text: "✅ C'est fait", callback_data: "chk" }]] });
-  const shareKb = (c, link) => ({ inline_keyboard: [[{ text: "📨 Envoyer mon lien à mes amis", url: "https://t.me/share/url?" + new URLSearchParams({ url: link, text: `Viens voir le canal de ${nameOf(c)}` }) }], [{ text: "📊 Où j'en suis", callback_data: "st" }]] });
+  const shareKb = (c, link) => ({ inline_keyboard: [[{ text: "📨 Envoyer mon lien à mes amis", url: "https://t.me/share/url?" + new URLSearchParams({ url: link, text: `Viens voir le canal de ${nameOf(c)}` }) }], [{ text: "📋 Copier mon lien", copy_text: { text: link } }], [{ text: "📊 Où j'en suis", callback_data: "st" }]] });
+  // un message du robot, avec la photo choisie pour lui s'il y en a une (légende de 1 024 caractères au plus, sinon photo puis texte)
+  async function say(c, chat, slot, text, extra = {}) {
+    const img = slot && (cfgOf(c.id).imgs || {})[slot], fp = img && path.join(DIR, img.file);
+    if (!img || !(img.file_id || fs.existsSync(fp))) return send(c, chat, text, extra);
+    try { const cap = text.length <= 1024, base = { chat_id: chat, ...(cap ? { caption: text, ...extra } : {}) };
+      const m = img.file_id ? await tg(c, "sendPhoto", { ...base, photo: img.file_id }) : await tg(c, "sendPhoto", base, { field: "photo", path: fp, name: img.name || "photo.jpg", type: img.type });
+      const fid = m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
+      if (fid && !img.file_id) { const cur = cfgOf(c.id); if (cur.imgs && cur.imgs[slot] && cur.imgs[slot].file === img.file) { cur.imgs[slot].file_id = fid; S.set("tg_cfg:" + c.id, cur); } }
+      return cap ? m : send(c, chat, text, extra); }
+    catch (e) { if (e.status === 403) { upd(c.id, chat, { blocked: 1 }); return null; } log(c.id, "error", "Photo du message : " + e.message); return send(c, chat, text, extra); }
+  }
   async function mission(c, cfg, u, intro) {   // où en est l'abonné, et ce qu'il lui reste à faire
-    if (!inChan(u)) return send(c, u.user_id, [intro || "", `1️⃣ Rejoins le canal de ${nameOf(c)}\n2️⃣ Invite ${cfg.need} amis avec ton lien perso`, "Commence par rejoindre le canal, puis appuie sur « C'est fait »."].filter(Boolean).join("\n\n"), { reply_markup: joinKb(cfg) });
+const slot = intro ? "welcome" : null;
+    if (!inChan(u)) return say(c, u.user_id, slot, [intro || "", `1️⃣ Rejoins le canal de ${nameOf(c)}\n2️⃣ Invite ${cfg.need} amis avec ton lien perso`, "Commence par rejoindre le canal, puis appuie sur « C'est fait »."].filter(Boolean).join("\n\n"), { reply_markup: joinKb(cfg) });
     const n = pointsOf(c.id, u.user_id), w = waitingOf(c.id, u.user_id), link = myLink(c.id, u);
-    if (u.rewarded_at) return send(c, u.user_id, [intro || "", "🔓 Ton extrait est déjà débloqué.", `Tu peux continuer à inviter : ${link}`].filter(Boolean).join("\n\n"), { reply_markup: shareKb(c, link) });
-    await send(c, u.user_id, [intro || "", `✅ Tu es dans le canal.`, `Il te reste à inviter ${cfg.need} amis. Envoie-leur ton lien :\n${link}`,
+    if (u.rewarded_at) return say(c, u.user_id, slot, [intro || "", "🔓 Ton extrait est déjà débloqué.", "Tu peux continuer à inviter tes amis avec les boutons 👇"].filter(Boolean).join("\n\n"), { reply_markup: shareKb(c, link) });
+    await say(c, u.user_id, slot, [intro || "", `✅ Tu es dans le canal.`, `Il te reste à inviter ${Math.max(1, cfg.need - n)} ami${cfg.need - n > 1 ? "s" : ""} avec ton lien perso 👇`,
       `Amis validés : ${Math.min(n, cfg.need)} sur ${cfg.need}${w ? `\n⏳ En attente : ${w} (validé${w > 1 ? "s" : ""} après ${cfg.hold} h dans le canal)` : ""}`].filter(Boolean).join("\n\n"), { reply_markup: shareKb(c, link) });
   }
   async function start(c, cfg, from, payload) {
@@ -174,7 +186,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       for (const u of A) { upd(c.id, u.user_id, { nudge1_at: now() }); await send(c, u.user_id, `👀 Tu n'as pas encore rejoint le canal de ${nameOf(c)}. C'est la première étape pour débloquer ton extrait.`, { reply_markup: joinKb(cfg) }); await sleep(200); }
       const B = db.prepare("SELECT * FROM tg_users WHERE cid = ? AND blocked = 0 AND joined_at IS NOT NULL AND left_at IS NULL AND rewarded_at IS NULL AND nudge2_at IS NULL AND joined_at <= ? AND joined_at > ? LIMIT 20").all(c.id, now() - 48 * 3600e3, now() - 10 * 864e5);
       for (const u of B) { upd(c.id, u.user_id, { nudge2_at: now() }); const n = pointsOf(c.id, u.user_id), link = myLink(c.id, u);
-        await send(c, u.user_id, `🔓 Il te manque ${Math.max(1, cfg.need - n)} ami${cfg.need - n > 1 ? "s" : ""} pour débloquer l'extrait de ${nameOf(c)}.\n\nTon lien : ${link}`, { reply_markup: shareKb(c, link) }); await sleep(200); } } }
+        await send(c, u.user_id, `🔓 Il te manque ${Math.max(1, cfg.need - n)} ami${cfg.need - n > 1 ? "s" : ""} pour débloquer l'extrait de ${nameOf(c)}. Envoie ton lien perso 👇`, { reply_markup: shareKb(c, link) }); await sleep(200); } } }
     finally { holdBusy = false; }
   }
   if (!process.env.TG_OFF) { setTimeout(supervise, 8e3).unref(); setInterval(supervise, 30e3).unref(); setInterval(() => holdScan().catch(() => {}), (+process.env.TG_HOLD_SCAN || 300) * 1e3).unref(); }
@@ -189,8 +201,8 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     db.prepare("SELECT joined_at FROM tg_joins WHERE cid = ? AND joined_at >= ? AND status = 'direct'").all(c.id, now() - 15 * 864e5).forEach(r => { const d = per[pday(r.joined_at)]; if (d) d.direct++; });
     const bySrc = Object.fromEntries(db.prepare("SELECT COALESCE(src, 'direct') src, COUNT(*) n, SUM(CASE WHEN joined_at IS NOT NULL THEN 1 ELSE 0 END) j FROM tg_users WHERE cid = ? GROUP BY 1").all(c.id).map(r => [r.src, r]));
     const known = new Set([...SRC.map(x => x[0]), "ami", "canal", "direct"]), extra = Object.keys(bySrc).filter(k => !known.has(k)).map(k => [k, k]);
-    return { id: c.id, name: nameOf(c), varName: varName(c), hasToken: !!tokenOf(c), running: RUN.has(c.id), cfg: { ...cfg, teaser: cfg.teaser ? { name: cfg.teaser.name, type: cfg.teaser.type, size: cfg.teaser.size } : null },
-      bot: st.me, chats: st.chats || [], err: st.err, seenAt: st.at,
+    return { id: c.id, name: nameOf(c), varName: varName(c), hasToken: !!tokenOf(c), running: RUN.has(c.id), cfg: { ...cfg, imgs: undefined, teaser: cfg.teaser ? { name: cfg.teaser.name, type: cfg.teaser.type, size: cfg.teaser.size } : null },
+      photoAt: st.photoAt || null, bot: st.me, profile: st.profile || null, imgs: Object.fromEntries(Object.entries(cfg.imgs || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, size: v.size }])), chats: st.chats || [], err: st.err, seenAt: st.at,
       links: st.me ? [...SRC, ...extra].map(([k, l]) => ({ key: k, label: l, url: `https://t.me/${st.me.username}?start=${k}`, starts: (bySrc[k] || {}).n || 0, joined: (bySrc[k] || {}).j || 0 })) : [],
       stats: { users: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ?"), inChan: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND joined_at IS NOT NULL AND left_at IS NULL"), pending: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'pending'"), counted: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'counted'"),
         left: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'left'"), friends: (bySrc.ami || {}).n || 0, fromChan: (bySrc.canal || {}).n || 0, rewards: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND rewarded_at IS NOT NULL"),
@@ -220,23 +232,47 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     if (typeof b.twizz === "string") { const u = b.twizz.trim(); if (u && !/^https:\/\/(www\.)?twizz\.com\//i.test(u)) throw fail("Le lien doit commencer par https://www.twizz.com/"); cfg.twizz = u.slice(0, 300); }
     S.set("tg_cfg:" + c.id, cfg); supervise(); return summary(c);
   }));
-  // l'extrait envoyé en récompense (photo ou vidéo, 45 Mo au plus : limite de Telegram pour un robot)
-  app.post("/api/tg/:cid/teaser", auth, founder, (req, res) => {
+  // réception d'un fichier (corps brut) dans le dossier du robot
+  function upload(req, res, accept, max, tooBig, done) {
     let c; try { c = okC(req.params.cid); } catch (e) { return res.status(400).json({ error: e.message }); }
-    const type = str(req.get("content-type")).split(";")[0], name = decodeURIComponent(str(req.get("x-file-name") || "extrait")).slice(0, 120);
-    if (!/^(video\/mp4|video\/quicktime|image\/jpeg|image\/png)$/.test(type)) return res.status(400).json({ error: "Format refusé : envoie une vidéo MP4 ou une photo JPG/PNG" });
+    const type = str(req.get("content-type")).split(";")[0], name = decodeURIComponent(str(req.get("x-file-name") || "fichier")).slice(0, 120);
+    if (!accept.test(type)) return res.status(400).json({ error: "Format refusé : " + (accept.source.includes("video") ? "envoie une vidéo MP4 ou une photo JPG/PNG" : "envoie une photo JPG ou PNG") });
     const file = `${c.id}-${Date.now()}${/^video/.test(type) ? ".mp4" : type === "image/png" ? ".png" : ".jpg"}`, fp = path.join(DIR, file), out = fs.createWriteStream(fp); let size = 0, dead = false;
     const bad = m => { if (dead) return; dead = true; out.destroy(); fs.rm(fp, { force: true }, () => {}); res.status(400).json({ error: m }); };
-    req.on("data", d => { size += d.length; if (size > 45e6) { req.unpipe(out); req.resume(); bad("Fichier trop lourd : 45 Mo au plus pour un envoi par robot Telegram"); } });
+    req.on("data", d => { size += d.length; if (size > max) { req.unpipe(out); req.resume(); bad(tooBig); } });
     out.on("error", e => bad("Écriture impossible : " + e.message)); req.pipe(out);
-    out.on("finish", () => { if (dead) return; const cfg = cfgOf(c.id), old = cfg.teaser; cfg.teaser = { file, name, type, size }; S.set("tg_cfg:" + c.id, cfg);
-      if (old && old.file) fs.rm(path.join(DIR, old.file), { force: true }, () => {}); res.json(summary(c)); });
-  });
-  app.delete("/api/tg/:cid/teaser", auth, founder, wrap(async req => { const c = okC(req.params.cid), cfg = cfgOf(c.id); if (cfg.teaser && cfg.teaser.file) fs.rm(path.join(DIR, cfg.teaser.file), { force: true }, () => {}); cfg.teaser = null; S.set("tg_cfg:" + c.id, cfg); return summary(c); }));
+    out.on("finish", () => { if (dead) return; Promise.resolve(done(c, { file, name, type, size }, fp)).then(r => res.json(r || summary(c))).catch(e => { fs.rm(fp, { force: true }, () => {}); res.status(400).json({ error: e.message || "Erreur" }); }); });
+  }
+  const dropFile = f => { if (f && f.file) fs.rm(path.join(DIR, f.file), { force: true }, () => {}); };
+  // l'extrait envoyé en récompense (photo ou vidéo, 45 Mo au plus : limite de Telegram pour un robot)
+  app.post("/api/tg/:cid/teaser", auth, founder, (req, res) => upload(req, res, /^(video\/mp4|video\/quicktime|image\/jpeg|image\/png)$/, 45e6, "Fichier trop lourd : 45 Mo au plus pour un envoi par robot Telegram",
+    (c, f) => { const cfg = cfgOf(c.id); dropFile(cfg.teaser); cfg.teaser = f; S.set("tg_cfg:" + c.id, cfg); }));
+  // la photo d'un message du robot : accueil (en privé) ou annonce (dans le canal)
+  const SLOTS = ["welcome", "announce"];
+  app.post("/api/tg/:cid/img/:slot", auth, founder, (req, res) => { if (!SLOTS.includes(req.params.slot)) return res.status(400).json({ error: "Message inconnu" });
+    upload(req, res, /^image\/(jpeg|png)$/, 9e6, "Photo trop lourde : 9 Mo au plus", (c, f) => { const cfg = cfgOf(c.id); cfg.imgs = cfg.imgs || {}; dropFile(cfg.imgs[req.params.slot]); cfg.imgs[req.params.slot] = f; S.set("tg_cfg:" + c.id, cfg); }); });
+  app.delete("/api/tg/:cid/img/:slot", auth, founder, wrap(async req => { const c = okC(req.params.cid), cfg = cfgOf(c.id); if (cfg.imgs) { dropFile(cfg.imgs[req.params.slot]); delete cfg.imgs[req.params.slot]; S.set("tg_cfg:" + c.id, cfg); } return summary(c); }));
+  // l'apparence du robot sur Telegram : nom, phrase du profil, texte avant « Démarrer », photo de profil
+  async function readProfile(c) { const st = stOf(c.id), g = async (m, k) => { try { return str((await tg(c, m, {}))[k]); } catch (e) { return ""; } };
+    st.profile = { name: await g("getMyName", "name"), about: await g("getMyShortDescription", "short_description"), description: await g("getMyDescription", "description") }; S.set("tg_state:" + c.id, st); return st.profile; }
+  app.get("/api/tg/:cid/bot", auth, founder, wrap(async req => { const c = okC(req.params.cid); await readProfile(c); return summary(c); }));
+  app.put("/api/tg/:cid/bot", auth, founder, wrap(async req => {
+    const c = okC(req.params.cid), b = req.body || {}, cur = stOf(c.id).profile || await readProfile(c);
+    if (typeof b.name === "string" && b.name.trim() && b.name.trim() !== cur.name) await tg(c, "setMyName", { name: b.name.trim().slice(0, 64) });
+    if (typeof b.about === "string" && b.about.trim() !== cur.about) await tg(c, "setMyShortDescription", { short_description: b.about.trim().slice(0, 120) });
+    if (typeof b.description === "string" && b.description.trim() !== cur.description) await tg(c, "setMyDescription", { description: b.description.trim().slice(0, 512) });
+    await readProfile(c); try { const me = await tg(c, "getMe", {}), st = stOf(c.id); st.me = { id: me.id, username: me.username, name: me.first_name }; S.set("tg_state:" + c.id, st); } catch (e) {} return summary(c);
+  }));
+  app.post("/api/tg/:cid/bot/photo", auth, founder, (req, res) => upload(req, res, /^image\/(jpeg|png)$/, 9e6, "Photo trop lourde : 9 Mo au plus", async (c, f, fp) => {
+    try { await tg(c, "setMyProfilePhoto", { photo: { type: "static", photo: "attach://pic" } }, { field: "pic", path: fp, name: f.name, type: f.type }); }
+    finally { fs.rm(fp, { force: true }, () => {}); }
+    const st = stOf(c.id); st.photoAt = now(); S.set("tg_state:" + c.id, st); log(c.id, "info", "Photo de profil du robot changée"); }));
+  app.delete("/api/tg/:cid/teaser", auth, founder, wrap(async req => { const c = okC(req.params.cid), cfg = cfgOf(c.id); dropFile(cfg.teaser); cfg.teaser = null; S.set("tg_cfg:" + c.id, cfg); return summary(c); }));
   // le message d'annonce dans le canal, épinglé si le robot en a le droit
   app.post("/api/tg/:cid/announce", auth, founder, wrap(async req => {
     const c = okC(req.params.cid), cfg = cfgOf(c.id), st = stOf(c.id); if (!cfg.chat) throw fail("Relie d'abord le canal"); if (!st.me) throw fail("Teste d'abord la connexion du robot");
-    const m = await tg(c, "sendMessage", { chat_id: cfg.chat.id, text: fill(cfg.announce, c, cfg), reply_markup: { inline_keyboard: [[{ text: cfg.annBtn || DEF.annBtn, url: `https://t.me/${st.me.username}?start=canal` }]] } });
+    const m = await say(c, cfg.chat.id, "announce", fill(cfg.announce, c, cfg), { reply_markup: { inline_keyboard: [[{ text: cfg.annBtn || DEF.annBtn, url: `https://t.me/${st.me.username}?start=canal` }]] } });
+    if (!m) throw fail("Le robot n'a pas pu publier dans le canal : vérifie qu'il a le droit de publier des messages");
     let pinned = false; if (!(req.body && req.body.pin === false)) { try { await tg(c, "pinChatMessage", { chat_id: cfg.chat.id, message_id: m.message_id, disable_notification: true }); pinned = true; } catch (e) {} }
     log(c.id, "info", "Annonce publiée dans le canal" + (pinned ? " et épinglée" : "")); return { ok: true, pinned, ...summary(c) };
   }));
