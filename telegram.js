@@ -31,7 +31,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const DEF = { on: false, need: 3, hold: 24, twizz: "", btn: "Voir la suite sur Twizz",
     welcome: "Salut {prenom} 👋\nJe t'envoie un extrait exclusif de {modele} dès que tu as rempli ces deux missions.\n\nRéservé aux plus de 18 ans.", nudge: true,
     reward: "Bravo, c'est débloqué 🔓\nLa suite est sur mon Twizz 👇",
-    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", step1: "1️⃣ Rejoins mon canal", step2: "2️⃣ Invite {need} amis avec ton lien perso", hint: "Commence par rejoindre le canal, puis appuie sur « C'est fait ».", teaser: null, chat: null, imgs: {} };
+    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", step1: "1️⃣ Rejoins mon canal", step2: "2️⃣ Envoie ton lien à un max d'amis : il suffit que {need} rejoignent", invite: "Envoie ton lien à un maximum d'amis 👇\nDès que {reste} d'entre eux rejoignent le canal, c'est débloqué.", hint: "Commence par rejoindre le canal, puis appuie sur « C'est fait ».", teaser: null, chat: null, imgs: {} };
   const cfgOf = cid => { const o = S.get("tg_cfg:" + cid, {}); return { ...DEF, ...o, imgs: { ...(o.imgs || {}) } }; };   // imgs recopié : jamais partagé entre deux modèles
   const stOf = cid => S.get("tg_state:" + cid, { offset: 0, me: null, chats: [], err: null, at: null });
   const fill = (t, c, cfg, u, extra = {}) => str(t).replace(/\{(\w+)\}/g, (m, k) => ({ need: cfg.need, hold: cfg.hold, modele: nameOf(c), prenom: (u && u.name) || "toi", ...extra })[k] ?? m);
@@ -108,7 +108,7 @@ const slot = intro ? "welcome" : null;
     if (!inChan(u)) return say(c, u.user_id, slot, [intro || "", steps(c, cfg, u), fill(cfg.hint, c, cfg, u)].filter(Boolean).join("\n\n"), { reply_markup: joinKb(cfg) });
     const n = pointsOf(c.id, u.user_id), w = waitingOf(c.id, u.user_id), link = myLink(c.id, u);
     if (u.rewarded_at) return say(c, u.user_id, slot, [intro || "", "🔓 Ton extrait est déjà débloqué.", "Tu peux continuer à inviter tes amis avec les boutons 👇"].filter(Boolean).join("\n\n"), { reply_markup: shareKb(c, link) });
-    await say(c, u.user_id, slot, [intro || "", `✅ Tu es dans le canal.`, `Il te reste à inviter ${Math.max(1, cfg.need - n)} ami${cfg.need - n > 1 ? "s" : ""} avec ton lien perso 👇`,
+    await say(c, u.user_id, slot, [intro || "", `✅ Tu es dans le canal.`, fill(cfg.invite, c, cfg, u, { reste: Math.max(1, cfg.need - n) }),
       `Amis validés : ${Math.min(n, cfg.need)} sur ${cfg.need}${w ? `\n⏳ En attente : ${w} (validé${w > 1 ? "s" : ""} après ${cfg.hold} h dans le canal)` : ""}`].filter(Boolean).join("\n\n"), { reply_markup: shareKb(c, link) });
   }
   async function start(c, cfg, from, payload) {
@@ -258,7 +258,7 @@ const slot = intro ? "welcome" : null;
     const c = okC(req.params.cid), b = req.body || {}, cfg = cfgOf(c.id), T = (k, n) => { if (typeof b[k] === "string") cfg[k] = b[k].trim().slice(0, n); };
     if (typeof b.on === "boolean") { if (b.on && !tokenOf(c)) throw fail(`Ajoute d'abord la variable ${varName(c)} dans Railway`); if (b.on && !cfg.chat) throw fail("Relie d'abord le canal"); cfg.on = b.on; }
     if (b.need != null) cfg.need = Math.min(50, Math.max(1, Math.round(+b.need) || 3)); if (b.hold != null) cfg.hold = Math.min(168, Math.max(0, Math.round(+b.hold) || 0));
-    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("step1", 200); T("step2", 200); T("hint", 300);
+    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("step1", 200); T("step2", 200); T("invite", 400); T("hint", 300);
     if (typeof b.twizz === "string") { const u = b.twizz.trim(); if (u && !/^https:\/\/(www\.)?twizz\.com\//i.test(u)) throw fail("Le lien doit commencer par https://www.twizz.com/"); cfg.twizz = u.slice(0, 300); }
     S.set("tg_cfg:" + c.id, cfg); supervise(); return summary(c);
   }));
