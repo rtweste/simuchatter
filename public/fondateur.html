@@ -232,7 +232,7 @@
     root.innerHTML = `<div class="v2-hd"><div><h1>Réglages</h1><div class="v2-sub"><i></i>Connexions Twizz, parts, agence et sauvegardes</div></div></div>
       <div class="fgr"><div class="col"><div class="card" id="v2Ag"><div class="ch"><h3>Agence <em>et associés</em></h3></div><div class="ld" style="padding:14px 0">Chargement…</div></div>${creaCard()}<div class="card" id="v2Acc"><div class="ch"><h3>Comptes <em>des modèles</em></h3><span class="mut">Pour les posts automatiques</span></div><div class="ld" style="padding:14px 0">Chargement…</div></div></div>
         <div class="col"><div class="card" id="surveillance"><div class="ch"><h3>La <em>surveillance</em></h3></div><div class="ld" style="padding:14px 0">Chargement…</div></div><div id="twz"></div>${bkCard()}${logCard()}</div></div>
-      <details class="v2-old"><summary>Anciens réglages de l'équipe de chatters</summary><div class="fgr"><div class="col">${tiersCard()}${closeCard()}${resetCard()}</div><div class="col">${mgrCard()}</div></div></details><div class="toast" role="status"></div>`;
+      <details class="v2-old" hidden><summary>Anciens réglages de l'équipe de chatters</summary><div class="fgr"><div class="col">${tiersCard()}${closeCard()}${resetCard()}</div><div class="col">${mgrCard()}</div></div></details><div class="toast" role="status"></div>`;
     bind(); setTimeout(drawStair, 60);
     if (RS) bindReset(); else loadReset(); if (BK) bindBk(); else loadBk(); if (window.TWZ) TWZ.mount(q("#twz"));
     v2Load(); v2Watch();

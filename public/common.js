@@ -311,7 +311,7 @@ function renderShell(active, me) {
       loadPush(() => h.parentNode.insertBefore(c, h)); }
     else loadPush(() => PUSH.nudge(h)); }, 1400);
   if (me) { document.documentElement.classList.add("rk-" + RKOF(me)); window.RK = RKOF(me); }
-  if (me && RKOF(me) === "founder" && !document.getElementById("v2css")) { const l = document.createElement("link"); l.id = "v2css"; l.rel = "stylesheet"; l.href = "/v2.css?v=1"; document.head.appendChild(l);
+  if (me && RKOF(me) === "founder" && !document.getElementById("v2css")) { const l = document.createElement("link"); l.id = "v2css"; l.rel = "stylesheet"; l.href = "/v2.css?v=2"; document.head.appendChild(l);
     addEventListener("mousemove", e => { const r = document.documentElement.style; r.setProperty("--mx", e.clientX + "px"); r.setProperty("--my", e.clientY + "px"); }, { passive: true }); }
   // pages réservées : l'Assistante n'a ni salle de contrôle, ni ventes, ni Studio, ni défis
   if (me && ((RKOF(me) === "assistant" && ["salle", "studio", "ventes", "defis", "fondateur", "parrainage", "simu", "tests"].includes(active)) || (active === "equipe" && !["tl", "founder", "manager"].includes(RKOF(me))) || (active === "fondateur" && !["founder", "manager"].includes(RKOF(me))))) {
