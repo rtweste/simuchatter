@@ -11,7 +11,8 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     CREATE TABLE IF NOT EXISTS tg_joins (cid TEXT NOT NULL, user_id INTEGER NOT NULL, name TEXT, inviter_id INTEGER, joined_at INTEGER, left_at INTEGER, counted_at INTEGER, status TEXT NOT NULL DEFAULT 'pending', PRIMARY KEY (cid, user_id));
     CREATE TABLE IF NOT EXISTS tg_log (id INTEGER PRIMARY KEY, cid TEXT, at INTEGER, kind TEXT, text TEXT);`);
   { const cols = db.prepare("PRAGMA table_info(tg_users)").all().map(x => x.name), add = (n, t) => { if (!cols.includes(n)) db.exec(`ALTER TABLE tg_users ADD COLUMN ${n} ${t}`); };
-    add("inviter_id", "INTEGER"); add("src", "TEXT"); add("joined_at", "INTEGER"); add("left_at", "INTEGER"); add("ref_status", "TEXT"); add("ref_at", "INTEGER"); add("counted_at", "INTEGER"); add("nudge1_at", "INTEGER"); add("nudge2_at", "INTEGER"); add("old", "INTEGER NOT NULL DEFAULT 0");
+    add("inviter_id", "INTEGER"); add("src", "TEXT"); add("joined_at", "INTEGER"); add("left_at", "INTEGER"); add("ref_status", "TEXT"); add("ref_at", "INTEGER"); add("counted_at", "INTEGER"); add("nudge1_at", "INTEGER"); add("nudge2_at", "INTEGER"); add("old", "INTEGER NOT NULL DEFAULT 0"); add("seen_at", "INTEGER");
+    db.exec("CREATE TABLE IF NOT EXISTS tg_del (id INTEGER PRIMARY KEY, cid TEXT, chat INTEGER, msg INTEGER, at INTEGER)");
     db.exec("CREATE INDEX IF NOT EXISTS tg_users_inv ON tg_users (cid, inviter_id)"); }
   const now = () => Date.now(), str = v => (v == null ? "" : String(v)), sleep = ms => new Promise(r => setTimeout(r, ms));
   const S = { get(k, d) { const r = db.prepare("SELECT value FROM settings WHERE key = ?").get(k); if (!r) return d; try { return JSON.parse(r.value); } catch (e) { return d; } },
@@ -31,7 +32,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const DEF = { on: false, need: 3, hold: 24, twizz: "", btn: "Voir la suite sur Twizz",
     welcome: "Salut {prenom} 👋\nJe t'envoie un extrait exclusif de {modele} dès que tu as rempli ces deux missions.\n\nRéservé aux plus de 18 ans.", nudge: true,
     reward: "Bravo, c'est débloqué 🔓\nLa suite est sur mon Twizz 👇",
-    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", step1: "1️⃣ Rejoins mon canal", step2: "2️⃣ Envoie ton lien à un max d'amis : il suffit que {need} rejoignent", invite: "Envoie ton lien à un maximum d'amis 👇\nDès que {reste} d'entre eux rejoignent le canal, c'est débloqué.", hint: "Commence par rejoindre le canal, puis appuie sur « C'est fait ».", teaser: null, chat: null, imgs: {} };
+    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", step1: "1️⃣ Rejoins mon canal", step2: "2️⃣ Envoie ton lien à un max d'amis : il suffit que {need} rejoignent", invite: "Envoie ton lien à un maximum d'amis 👇\nDès que {reste} d'entre eux rejoignent le canal, c'est débloqué.", once: false, onceExtra: 5, onceText: "🔓 Ton extrait est prêt.\nAttention : tu ne peux le voir qu'une seule fois, il disparaît à la fin.", onceBtn: "▶️ Voir l'extrait", afterText: "⏳ L'extrait a disparu.\nLa suite est sur mon Twizz 👇", hint: "Commence par rejoindre le canal, puis appuie sur « C'est fait ».", teaser: null, chat: null, imgs: {} };
   const cfgOf = cid => { const o = S.get("tg_cfg:" + cid, {}); return { ...DEF, ...o, imgs: { ...(o.imgs || {}) } }; };   // imgs recopié : jamais partagé entre deux modèles
   const stOf = cid => S.get("tg_state:" + cid, { offset: 0, me: null, chats: [], err: null, at: null });
   const fill = (t, c, cfg, u, extra = {}) => str(t).replace(/\{(\w+)\}/g, (m, k) => ({ need: cfg.need, hold: cfg.hold, modele: nameOf(c), prenom: (u && u.name) || "toi", ...extra })[k] ?? m);
@@ -125,20 +126,37 @@ const slot = intro ? "welcome" : null;
     else upd(c.id, from.id, { name, username: str(from.username), blocked: 0 });
     await mission(c, cfg, { ...u, name }, fresh ? fill(cfg.welcome, c, cfg, { name }) : "");
   }
+  const twizzKb = cfg => cfg.twizz ? { inline_keyboard: [[{ text: cfg.btn || DEF.btn, url: cfg.twizz }]] } : undefined;
+  async function sendTeaser(c, cfg, u, once) {   // l'extrait lui-même ; en mode « une seule fois », il est effacé à la fin de la vidéo
+    const kb = once ? undefined : twizzKb(cfg), cap = once ? "" : fill(cfg.reward, c, cfg, u), t = cfg.teaser, fp = t && path.join(DIR, t.file); let m;
+    if (t && (t.file_id || fs.existsSync(fp))) { const vid = /^video\//.test(t.type), method = vid ? "sendVideo" : "sendPhoto", field = vid ? "video" : "photo";
+      const base = { chat_id: u.user_id, ...(cap ? { caption: cap } : {}), protect_content: true, ...(kb ? { reply_markup: kb } : {}), ...(vid ? { supports_streaming: true, ...vidExtra(t, fp) } : {}) };
+      m = t.file_id ? await tg(c, method, { ...base, [field]: t.file_id }) : await tg(c, method, base, { field, path: fp, name: t.name || (vid ? "teaser.mp4" : "teaser.jpg"), type: t.type });
+      const fid = vid ? m.video && m.video.file_id : m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
+      if (fid && !t.file_id) { const cur = cfgOf(c.id); if (cur.teaser && cur.teaser.file === t.file) { Object.assign(cur.teaser, { file_id: fid, w: t.w, h: t.h }); S.set("tg_cfg:" + c.id, cur); } }
+      if (once) db.prepare("INSERT INTO tg_del (cid, chat, msg, at) VALUES (?,?,?,?)").run(c.id, u.user_id, m.message_id, now() + ((vid ? (t.dur || 10) : 10) + (+cfg.onceExtra || 0)) * 1e3); }
+    else m = await tg(c, "sendMessage", { chat_id: u.user_id, text: fill(cfg.reward, c, cfg, u), protect_content: true, reply_markup: twizzKb(cfg) });
+    return m;
+  }
   async function reward(c, cfg, u, force) {
-    if (u.rewarded_at && !force) return; const kb = cfg.twizz ? { inline_keyboard: [[{ text: cfg.btn || DEF.btn, url: cfg.twizz }]] } : undefined, cap = fill(cfg.reward, c, cfg, u);
+    if (u.rewarded_at && !force) return;
     if (!force) db.prepare("UPDATE tg_users SET rewarded_at = ? WHERE cid = ? AND user_id = ? AND rewarded_at IS NULL").run(now(), c.id, u.user_id);
     try {
-      const t = cfg.teaser, fp = t && path.join(DIR, t.file);
-      if (t && (t.file_id || fs.existsSync(fp))) { const vid = /^video\//.test(t.type), method = vid ? "sendVideo" : "sendPhoto", field = vid ? "video" : "photo";
-        const base = { chat_id: u.user_id, caption: cap, protect_content: true, reply_markup: kb, ...(vid ? { supports_streaming: true, ...vidExtra(t, fp) } : {}) };
-        const m = t.file_id ? await tg(c, method, { ...base, [field]: t.file_id }) : await tg(c, method, base, { field, path: fp, name: t.name || (vid ? "teaser.mp4" : "teaser.jpg"), type: t.type });
-        const fid = vid ? m.video && m.video.file_id : m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
-        if (fid && !t.file_id) { const cur = cfgOf(c.id); if (cur.teaser && cur.teaser.file === t.file) { Object.assign(cur.teaser, { file_id: fid, w: t.w, h: t.h }); S.set("tg_cfg:" + c.id, cur); } } }
-      else await tg(c, "sendMessage", { chat_id: u.user_id, text: cap, protect_content: true, reply_markup: kb });
+      if (cfg.once && cfg.teaser) { if (force) upd(c.id, u.user_id, { seen_at: null });
+        await tg(c, "sendMessage", { chat_id: u.user_id, text: fill(cfg.onceText, c, cfg, u), reply_markup: { inline_keyboard: [[{ text: cfg.onceBtn || DEF.onceBtn, callback_data: "see" }]] } }); }
+      else await sendTeaser(c, cfg, u, false);
       if (!force) log(c.id, "reward", `${u.name || "Un abonné"} a débloqué son extrait (${cfg.need} amis)`);
     } catch (e) { if (force) throw e; upd(c.id, u.user_id, { rewarded_at: null }); log(c.id, "error", "Envoi de l'extrait : " + e.message); if (e.status === 403) upd(c.id, u.user_id, { blocked: 1 }); }
   }
+  // extraits à effacer : à l'heure dite, le robot supprime la vidéo et laisse le bouton vers Twizz
+  let delBusy = false;
+  async function delScan() { if (delBusy) return; delBusy = true;
+    try { const L = db.prepare("SELECT * FROM tg_del WHERE at <= ? ORDER BY at LIMIT 30").all(now());
+      for (const d of L) { db.prepare("DELETE FROM tg_del WHERE id = ?").run(d.id); const c = creators().find(x => x.id === d.cid); if (!c) continue; const cfg = cfgOf(c.id);
+        try { await tg(c, "deleteMessage", { chat_id: d.chat, message_id: d.msg }); } catch (e) {}
+        await send(c, d.chat, fill(cfg.afterText, c, cfg, userOf(c.id, d.chat)), { reply_markup: twizzKb(cfg) }); } }
+    catch (e) { console.error("Telegram effacement", e.message); } finally { delBusy = false; } }
+  if (!process.env.TG_OFF) setInterval(delScan, 2000).unref();
   async function maybeReward(c, cfg, uid) { const u = userOf(c.id, uid); if (!u || u.rewarded_at) return; const n = pointsOf(c.id, uid); upd(c.id, uid, { points: n });
     if (n < cfg.need) return false; if (inChan(u)) { await reward(c, cfg, u); return true; }
     if (!u.blocked) await send(c, uid, `🎁 Tu as tes ${cfg.need} amis ! Rejoins le canal pour recevoir ton extrait.`, { reply_markup: joinKb(cfg) }); return true; }
@@ -174,6 +192,11 @@ const slot = intro ? "welcome" : null;
       st.chats = L.slice(-12); S.set("tg_state:" + c.id, st); return; }
     if (up.chat_member) return cfg.on ? member(c, cfg, up.chat_member) : null;
     if (up.callback_query) { const q = up.callback_query, u = userOf(c.id, q.from.id); let note = "";
+      if (q.data === "see") { if (!u || !u.rewarded_at && !(q.message && q.message.chat)) return tg(c, "answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
+        if (u.seen_at) { tg(c, "answerCallbackQuery", { callback_query_id: q.id, text: "Tu as déjà vu ton extrait. La suite est sur Twizz 👇", show_alert: true }).catch(() => {}); return send(c, u.user_id, fill(cfg.afterText, c, cfg, u), { reply_markup: twizzKb(cfg) }); }
+        upd(c.id, u.user_id, { seen_at: now() }); tg(c, "answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
+        if (q.message) tg(c, "editMessageReplyMarkup", { chat_id: u.user_id, message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+        try { await sendTeaser(c, cfg, u, true); } catch (e) { upd(c.id, u.user_id, { seen_at: null }); log(c.id, "error", "Envoi de l'extrait : " + e.message); } return; }
       if (u && cfg.on && cfg.chat && q.data === "chk" && !inChan(u)) { let ok = false; try { ok = isIn(await tg(c, "getChatMember", { chat_id: cfg.chat.id, user_id: q.from.id })); } catch (e) {}
         if (ok) { tg(c, "answerCallbackQuery", { callback_query_id: q.id }).catch(() => {}); return joined(c, cfg, u, true); } note = "Tu n'es pas encore dans le canal. Rejoins-le, puis réessaie."; }
       tg(c, "answerCallbackQuery", { callback_query_id: q.id, ...(note ? { text: note, show_alert: true } : {}) }).catch(() => {});
@@ -258,7 +281,7 @@ const slot = intro ? "welcome" : null;
     const c = okC(req.params.cid), b = req.body || {}, cfg = cfgOf(c.id), T = (k, n) => { if (typeof b[k] === "string") cfg[k] = b[k].trim().slice(0, n); };
     if (typeof b.on === "boolean") { if (b.on && !tokenOf(c)) throw fail(`Ajoute d'abord la variable ${varName(c)} dans Railway`); if (b.on && !cfg.chat) throw fail("Relie d'abord le canal"); cfg.on = b.on; }
     if (b.need != null) cfg.need = Math.min(50, Math.max(1, Math.round(+b.need) || 3)); if (b.hold != null) cfg.hold = Math.min(168, Math.max(0, Math.round(+b.hold) || 0));
-    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("step1", 200); T("step2", 200); T("invite", 400); T("hint", 300);
+    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; if (typeof b.once === "boolean") cfg.once = b.once; if (b.onceExtra != null) cfg.onceExtra = Math.min(120, Math.max(0, Math.round(+b.onceExtra) || 0)); T("onceText", 500); T("onceBtn", 40); T("afterText", 500); T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("step1", 200); T("step2", 200); T("invite", 400); T("hint", 300);
     if (typeof b.twizz === "string") { const u = b.twizz.trim(); if (u && !/^https:\/\/(www\.)?twizz\.com\//i.test(u)) throw fail("Le lien doit commencer par https://www.twizz.com/"); cfg.twizz = u.slice(0, 300); }
     S.set("tg_cfg:" + c.id, cfg); supervise(); return summary(c);
   }));
