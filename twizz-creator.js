@@ -405,7 +405,11 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     const f = new FormData(); f.set("price", String(price)); f.set("text", text);
     if (price > 0 && cur.promo && cur.discount) { f.set("promo", "true"); f.set("discount", String(cur.discount)); f.set("discountType", str(cur.discountType || "PERCENTAGE")); if (cur.expireTimeType) f.set("expireTimeType", str(cur.expireTimeType)); if (cur.expireTime != null) f.set("expireTime", String(cur.expireTime)); } else f.set("promo", "false");
     f.set("fileIds", "[]"); f.set("quickFiles", JSON.stringify(L)); f.set("type", k);
+    const stOf = async () => str(((dataOf(await call(c.id, "GET", "/automation")) || {})[k] || {}).status) === "active", wasOn = await stOf();
     const j = await call(c.id, "PATCH", "/automation/update", f); if (j && j.error) throw fail("Twizz a refusé : " + str(j.error || j.message).slice(0, 140));
+    // Twizz active le message à chaque enregistrement : on le remet dans l'état où il était (coupé reste coupé)
+    let on = await stOf(); if (on !== wasOn) { await call(c.id, "PATCH", "/automation/updateStatus", { fieldName: k }); on = await stOf(); }
+    if (on !== wasOn) throw fail(`Le message est enregistré, mais il est resté ${on ? "ACTIVÉ" : "coupé"} sur Twizz : vérifie l'interrupteur`);
     log(req.user.id, "a", `Message automatique de **${c.label}** modifié`, `${k} · ${text.slice(0, 60)}`); return { ok: true }; }));
 
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
