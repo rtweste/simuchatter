@@ -164,7 +164,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     if (on && to.length) pushMany(to, SALE_RULES.includes(rule) ? "twizz" : "health", { title, body, url: url || (SALE_RULES.includes(rule) ? "/home" : "/fondateur"), tag, urgent: !SALE_RULES.includes(rule) });
   }
   const founderOnly = (req, res, next) => req.user.rk === "founder" ? next() : res.status(403).json({ error: "Réservé au fondateur" });
-  app.get("/api/admin/watch", auth, founderOnly, (req, res) => res.json({ cfg: WCFG(), log: db.prepare("SELECT * FROM watch_log ORDER BY id DESC LIMIT 100").all() }));
+  app.get("/api/admin/watch", auth, founderOnly, (req, res) => res.json({ cfg: WCFG(), chat: CW, log: db.prepare("SELECT * FROM watch_log ORDER BY id DESC LIMIT 100").all() }));
   app.put("/api/admin/watch", auth, founderOnly, (req, res) => {
     const b = req.body || {}, cur = WCFG(), num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     for (const k in WDEF) { const x = b[k] || {}; if (typeof x.on === "boolean") cur[k].on = x.on; }
@@ -240,12 +240,13 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   setInterval(() => { try { healthScan(); } catch (e) { console.error("surveillance", e.message); } }, 120e3).unref();
 
   // les chatteurs : réponses trop lentes, fans laissés sans réponse (conversations relues sur Twizz toutes les 5 min)
+  const CW = { at: null, models: [] };   // dernier passage, pour la page Surveillance
   async function chatWatch() {
-    const W = WCFG(); if (!W.slow.on && !W.lost.on) return;
+    const W = WCFG(); if (!W.slow.on && !W.lost.on) return; const seen = [];
     const look = app.locals.watchConvs, list = app.locals.watchCreators; if (!look || !list) return;
     const now = Date.now();
     for (const cr of list()) {
-      let L = []; try { L = await look(cr.id); } catch (e) { continue; }
+      let L = []; try { L = await look(cr.id); } catch (e) { seen.push({ name: cr.model || cr.label, error: cut(e.message, 120) }); continue; }
       const name = cr.model || cr.label || "Une modèle", at = c => Date.parse(c.last && c.last.at) || 0;
       const act = L.filter(c => c.fan && c.fan.id && at(c) > now - 6 * 3600e3), wait = act.filter(c => c.last.fromFan && now - at(c) > W.slow.min * 60e3);
       if (W.slow.on && act.length >= W.slow.act && wait.length * 100 >= act.length * W.slow.pct) {
@@ -255,10 +256,12 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       const lost = L.filter(c => c.fan && c.fan.id && c.last.fromFan && now - at(c) > W.lost.h * 3600e3 && now - at(c) < 48 * 3600e3);
       if (W.lost.on && lost.length >= W.lost.n && once("w-lost:" + cr.id + ":" + Math.floor(now / (3 * 3600e3))))
         wAlert("lost", `🫥 Fans sans réponse chez ${name}`, `${lost.length} fan${lost.length > 1 ? "s" : ""} attendent depuis plus de ${W.lost.h} h${lost.length ? " · dont " + lost.slice(0, 3).map(c => cut(c.fan.name || "Fan", 20)).join(", ") : ""}`, "w-lost-" + cr.id, "/messagerie");
+      seen.push({ name, convs: L.length, active: act.length, waiting: wait.length, lost: lost.length });
       await new Promise(r => setTimeout(r, 1500));
     }
+    CW.at = Date.now(); CW.models = seen;
   }
-  let cwBusy = false; setInterval(() => { if (cwBusy) return; cwBusy = true; chatWatch().catch(e => console.error("surveillance chat", e.message)).finally(() => { cwBusy = false; }); }, 5 * 60e3).unref();
+  let cwBusy = false; setTimeout(() => { cwBusy = true; chatWatch().catch(e => console.error("surveillance chat", e.message)).finally(() => { cwBusy = false; }); }, 60e3).unref(); setInterval(() => { if (cwBusy) return; cwBusy = true; chatWatch().catch(e => console.error("surveillance chat", e.message)).finally(() => { cwBusy = false; }); }, 5 * 60e3).unref();
   setInterval(() => { try { recapScan(); } catch (e) { console.error("notifications bilan", e.message); } }, 60e3).unref();
   setInterval(() => { try { twizzScan(); } catch (e) { console.error("notifications twizz", e.message); } try { chatScan(); otherScan(); } catch (e) { console.error("notifications", e.message); } try { studioScan(); } catch (e) { console.error("notifications studio", e.message); } }, 5000).unref();
   setInterval(shiftScan, 60e3).unref();
