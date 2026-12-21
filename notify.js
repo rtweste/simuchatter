@@ -30,7 +30,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:contact@stellads.fr", VAPID.publicKey, VAPID.privateKey);
     } catch (e) { console.error("VAPID", e.message); VAPID = null; }
   }
-  const KINDS = { dm: "Messages privés", mention: "Mentions dans le chat", announce: "Annonces de #informations", shift: "Rappels de shift", help: "Demandes de renfort", coach: "Conseils et entraînements", twizz: "Paliers de la journée et bilan à 1 h", sales: "Ventes validées ou refusées", paid: "Achats des fans (média payé)", studio: "Studio : Snap et contenus perso" };
+  const KINDS = { dm: "Messages privés", mention: "Mentions dans le chat", announce: "Annonces de #informations", shift: "Rappels de shift", help: "Demandes de renfort", coach: "Conseils et entraînements", twizz: "Paliers de la journée et bilan à 1 h", health: "Alertes si quelque chose casse (Twizz, publications, sauvegarde, disque)", sales: "Ventes validées ou refusées", paid: "Achats des fans (média payé)", studio: "Studio : Snap et contenus perso" };
   const prefsOf = uid => { const r = db.prepare("SELECT prefs FROM push_prefs WHERE user_id = ?").get(uid); let p = {}; try { p = r ? JSON.parse(r.prefs) : {}; } catch (e) {} const o = {}; for (const k in KINDS) o[k] = p[k] !== false; return o; };
   const once = key => { try { db.prepare("INSERT INTO push_sent (key, at) VALUES (?,?)").run(key, Date.now()); return true; } catch (e) { return false; } };
   async function push(uid, kind, payload) {
@@ -179,6 +179,44 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     const body = !L.length ? "Journée calme : aucune vente" : [top ? `Meilleure modèle : ${top[0]} (${frE(top[1])})` : "", tot > best && best > 0 ? "🏆 Record du mois battu" : ""].filter(Boolean).join(" · ");
     pushMany(to, "twizz", { title: `Ta journée : ${frE(tot)} · ${L.length} vente${L.length > 1 ? "s" : ""}`, body, url: "/home", tag: "recap-" + d });
   }
+  // surveillance : le fondateur est prévenu quand quelque chose casse, et quand ça repart
+  const HS = (() => { try { return JSON.parse(getSet("health_state") || "{}"); } catch (e) { return {}; } })();
+  const hsSave = () => setSet("health_state", JSON.stringify(HS));
+  const SG = k => { const v = getSet(k); try { return JSON.parse(v); } catch (e) { return v; } };
+  const alertF = (title, body, tag) => { const to = founders(); if (to.length) pushMany(to, "health", { title, body, url: "/fondateur", tag, urgent: true }); };
+  function healthScan() {
+    const now = Date.now(), fs = require("fs"), path = require("path");
+    // 1. synchro des ventes Twizz bloquée depuis plus de 30 min
+    const st = SG("twizz_status");
+    if (st && st.lastSync) {
+      const down = now - st.lastSync > 30 * 60e3;
+      if (down && !HS.sync) { HS.sync = now; hsSave(); alertF("⚠️ Synchro Twizz bloquée", (st.error ? cut(st.error, 120) : "Aucune mise à jour des ventes depuis plus de 30 minutes") + " · Ouvre Réglages fondateur", "h-sync"); }
+      else if (!down && HS.sync) { const m = Math.round((now - HS.sync) / 60e3); delete HS.sync; hsSave(); alertF("✅ Synchro Twizz rétablie", `Les ventes remontent de nouveau (coupure d'environ ${m + 30} min)`, "h-sync"); }
+    }
+    // 2. Twizz demande un code de sécurité pour un compte de modèle
+    db.prepare("SELECT key, value FROM settings WHERE key LIKE 'twizz_pub_ch:%'").all().forEach(r => { let c = null; try { c = JSON.parse(r.value); } catch (e) {}
+      if (c && c.exp > now && c.id && once("h-code:" + c.id)) { const cid = r.key.slice(13), cr = has("twizz_creators") ? db.prepare("SELECT * FROM twizz_creators WHERE id = ?").get(cid) : null;
+        alertF("🔐 Code de sécurité Twizz demandé", `${cr ? (cr.username || cr.name || "Une modèle") : "Une modèle"} : Twizz a envoyé un code par mail${c.email ? " à " + c.email : ""}. Entre-le dans Contenu (valable quelques minutes)`, "h-code-" + cid); } });
+    // 3. publication du feed ou vidéo de présentation en échec
+    if (!HS.init) { if (has("twizz_posts")) db.prepare("SELECT id, error FROM twizz_posts WHERE status = 'failed'").all().forEach(p => once("h-post:" + p.id + ":" + (p.error || "").slice(0, 40)));
+      if (has("twizz_pres")) db.prepare("SELECT id, error FROM twizz_pres WHERE status = 'failed'").all().forEach(p => once("h-pres:" + p.id + ":" + (p.error || "").slice(0, 40))); HS.init = 1; hsSave(); }   // les échecs d'avant ne sonnent pas
+    if (has("twizz_posts")) db.prepare("SELECT id, creator_id, error FROM twizz_posts WHERE status = 'failed'").all().forEach(p => { if (once("h-post:" + p.id + ":" + (p.error || "").slice(0, 40)))
+      alertF("❌ Publication du feed en échec", cut(p.error || "Erreur inconnue", 140) + " · Ouvre Contenu", "h-post-" + p.id); });
+    if (has("twizz_pres")) db.prepare("SELECT id, error FROM twizz_pres WHERE status = 'failed'").all().forEach(p => { if (once("h-pres:" + p.id + ":" + (p.error || "").slice(0, 40)))
+      alertF("❌ Vidéo de présentation en échec", cut(p.error || "Erreur inconnue", 140) + " · Ouvre Contenu", "h-pres-" + p.id); });
+    // 4. sauvegarde de la nuit absente (vérifiée entre 6 h et 7 h)
+    const hm = new Date(now).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hour12: false }), today = parisDate(now);
+    let dataDir = null; try { const f = db.prepare("PRAGMA database_list").all()[0].file; if (f) dataDir = path.dirname(f); } catch (e) {}
+    if (dataDir && hm >= "06:00" && hm <= "07:00" && once("h-bk-check:" + today)) {
+      let ok = false; try { ok = fs.readdirSync(path.join(dataDir, "backups")).some(f => f.includes(today)); } catch (e) {}
+      if (!ok) alertF("💾 Pas de sauvegarde cette nuit", "La copie de la nuit n'a pas été faite. Ouvre Réglages fondateur → Les sauvegardes", "h-bk");
+    }
+    // 5. disque du site presque plein (moins de 400 Mo libres)
+    if (dataDir && fs.statfsSync) { try { const f = fs.statfsSync(dataDir), free = f.bavail * f.bsize;
+      if (free < 400e6 && once("h-disk:" + today)) alertF("💽 Disque du site presque plein", `Il reste ${Math.round(free / 1e6)} Mo. Les envois de photos et les sauvegardes vont échouer`, "h-disk"); } catch (e) {} }
+  }
+  setTimeout(() => { try { healthScan(); } catch (e) {} }, 90e3).unref();
+  setInterval(() => { try { healthScan(); } catch (e) { console.error("surveillance", e.message); } }, 120e3).unref();
   setInterval(() => { try { recapScan(); } catch (e) { console.error("notifications bilan", e.message); } }, 60e3).unref();
   setInterval(() => { try { twizzScan(); } catch (e) { console.error("notifications twizz", e.message); } try { chatScan(); otherScan(); } catch (e) { console.error("notifications", e.message); } try { studioScan(); } catch (e) { console.error("notifications studio", e.message); } }, 5000).unref();
   setInterval(shiftScan, 60e3).unref();
