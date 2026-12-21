@@ -149,74 +149,116 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       });
     } catch (e) { console.error("rappels shift", e.message); }
   }
-  // ventes Twizz du fondateur : une alerte à chaque palier de la journée (1 h → 1 h) et un bilan de la journée à 1 h
+  /* ===================== SURVEILLANCE DU FONDATEUR ===================== */
+  // règles réglables dans Réglages fondateur → Surveillance ; tout ce qui sonne est gardé dans un journal
+  db.exec("CREATE TABLE IF NOT EXISTS watch_log (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, rule TEXT NOT NULL, title TEXT NOT NULL, body TEXT, sent INTEGER NOT NULL DEFAULT 0)");
+  const WDEF = { paliers: { on: true }, recap: { on: true }, sync: { on: true, min: 30 }, code: { on: true }, pub: { on: true }, backup: { on: true }, disk: { on: true, mb: 400 },
+    slow: { on: true, min: 15, pct: 50, act: 4 }, lost: { on: true, h: 2, n: 5 }, refund: { on: true } };
+  const WCFG = () => { let c = {}; try { c = JSON.parse(getSet("watch_cfg") || "{}"); } catch (e) {} const o = {}; for (const k in WDEF) o[k] = { ...WDEF[k], ...(c[k] || {}) }; return o; };
+  const founders = () => db.prepare("SELECT id FROM users WHERE active = 1 AND deleted_at IS NULL AND grade = 'founder'").all().map(r => r.id);
+  const SALE_RULES = ["paliers", "recap", "refund"];
+  function wAlert(rule, title, body, tag, url) {
+    const on = rule === "test" || !!(WCFG()[rule] || {}).on, to = founders();
+    db.prepare("INSERT INTO watch_log (at, rule, title, body, sent) VALUES (?,?,?,?,?)").run(Date.now(), rule, title, body || "", on && to.length ? 1 : 0);
+    db.prepare("DELETE FROM watch_log WHERE id NOT IN (SELECT id FROM watch_log ORDER BY id DESC LIMIT 500)").run();
+    if (on && to.length) pushMany(to, SALE_RULES.includes(rule) ? "twizz" : "health", { title, body, url: url || (SALE_RULES.includes(rule) ? "/home" : "/fondateur"), tag, urgent: !SALE_RULES.includes(rule) });
+  }
+  const founderOnly = (req, res, next) => req.user.rk === "founder" ? next() : res.status(403).json({ error: "Réservé au fondateur" });
+  app.get("/api/admin/watch", auth, founderOnly, (req, res) => res.json({ cfg: WCFG(), log: db.prepare("SELECT * FROM watch_log ORDER BY id DESC LIMIT 100").all() }));
+  app.put("/api/admin/watch", auth, founderOnly, (req, res) => {
+    const b = req.body || {}, cur = WCFG(), num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+    for (const k in WDEF) { const x = b[k] || {}; if (typeof x.on === "boolean") cur[k].on = x.on; }
+    const L = { sync: { min: [10, 240] }, disk: { mb: [100, 5000] }, slow: { min: [5, 120], pct: [10, 100], act: [1, 50] }, lost: { h: [1, 24], n: [1, 100] } };
+    for (const k in L) for (const f in L[k]) if (b[k] && b[k][f] != null) cur[k][f] = num(b[k][f], L[k][f][0], L[k][f][1], cur[k][f]);
+    setSet("watch_cfg", JSON.stringify(cur)); res.json({ ok: true, cfg: cur });
+  });
+  app.post("/api/admin/watch/test", auth, founderOnly, (req, res) => { wAlert("test", "🔔 Test de la surveillance", "Les alertes de la surveillance arrivent bien sur ce téléphone", "w-test"); res.json({ ok: true }); });
+
+  // ventes Twizz : paliers de la journée (1 h → 1 h), remboursements, bilan à 1 h
   C.tx = Date.now();
   const frE = n => (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
   const frR = n => Math.round(n).toLocaleString("fr-FR") + " €";
   const bDay = ms => parisDate(ms - 3600e3);   // une journée va de 1 h à 1 h (heure de Paris)
   const PAL = [100, 250, 400, 600, 800, 1000, 1500, 2000];
-  const founders = () => db.prepare("SELECT id FROM users WHERE active = 1 AND deleted_at IS NULL AND grade = 'founder'").all().map(r => r.id);
   const dayRows = d => db.prepare(`SELECT t.net, t.at, m.name model FROM twizz_tx t LEFT JOIN models m ON m.id = t.model_id WHERE t.refund = 0 AND t.net > 0 AND t.at >= ? AND t.at < ?`)
     .all(Date.parse(d + "T00:00:00Z") - 2 * 3600e3, Date.parse(d + "T00:00:00Z") + 30 * 3600e3).filter(r => bDay(r.at) === d);
   function twizzScan() {
     if (!has("twizz_tx")) return;
-    const m = db.prepare("SELECT MAX(seen_at) m FROM twizz_tx").get().m || 0; if (m <= C.tx) return; C.tx = m;
+    const m = db.prepare("SELECT MAX(seen_at) m FROM twizz_tx").get().m || 0; if (m <= C.tx) return; const from = C.tx; C.tx = m;
+    // remboursements lus depuis le dernier passage
+    db.prepare(`SELECT t.id, t.net, t.type, t.at, t.fan_name, m.name model FROM twizz_tx t LEFT JOIN models m ON m.id = t.model_id WHERE t.refund = 1 AND t.seen_at > ? AND t.seen_at <= ? AND t.at > ?`)
+      .all(from, m, Date.now() - 3 * 864e5).forEach(r => { if (once("w-rf:" + r.id)) wAlert("refund", `↩️ Remboursement · ${r.model || "Twizz"}`, `${frE(Math.abs(r.net))}${r.fan_name ? " · " + cut(r.fan_name, 40) : ""}`, "rf-" + r.id); });
     const d = bDay(Date.now()), tot = dayRows(d).reduce((t, r) => t + r.net, 0), hit = PAL.filter(p => tot >= p); if (!hit.length) return;
     const fresh = hit.filter(p => once(`pal:${d}:${p}`)); if (!fresh.length) return;   // plusieurs paliers d'un coup : une seule alerte, la plus haute
-    const p = fresh[fresh.length - 1], to = founders(); if (!to.length) return;
-    const msg = { 100: "La journée est lancée", 250: "🐴 Le cheval est sorti", 400: "Grosse journée en route", 600: "👑 Journée de roi" }[p] || "Ça ne s'arrête plus";
-    pushMany(to, "twizz", { title: `Palier ${frR(p)} passé · ${frE(tot)}`, body: msg, url: "/home", tag: `pal-${d}-${p}` });
+    const p = fresh[fresh.length - 1], msg = { 100: "La journée est lancée", 250: "🐴 Le cheval est sorti", 400: "Grosse journée en route", 600: "👑 Journée de roi" }[p] || "Ça ne s'arrête plus";
+    wAlert("paliers", `Palier ${frR(p)} passé · ${frE(tot)}`, msg, `pal-${d}-${p}`);
   }
   function recapScan() {
     if (!has("twizz_tx")) return;
     const hm = new Date().toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hour12: false });
     if (hm < "01:00" || hm > "01:20") return;
     const d = bDay(Date.now() - 2 * 3600e3); if (!once("recap:" + d)) return;   // la journée qui vient de finir
-    const to = founders(); if (!to.length) return;
     const L = dayRows(d), tot = L.reduce((t, r) => t + r.net, 0), by = {}; L.forEach(r => { by[r.model || "?"] = (by[r.model || "?"] || 0) + r.net; });
     const top = Object.entries(by).sort((x, y) => y[1] - x[1])[0];
     let best = 0; for (let k = 1; k <= 31; k++) { const dk = parisDate(Date.parse(d + "T12:00:00Z") - k * 864e5); if (dk.slice(0, 7) !== d.slice(0, 7)) break; best = Math.max(best, dayRows(dk).reduce((t, r) => t + r.net, 0)); }
     const body = !L.length ? "Journée calme : aucune vente" : [top ? `Meilleure modèle : ${top[0]} (${frE(top[1])})` : "", tot > best && best > 0 ? "🏆 Record du mois battu" : ""].filter(Boolean).join(" · ");
-    pushMany(to, "twizz", { title: `Ta journée : ${frE(tot)} · ${L.length} vente${L.length > 1 ? "s" : ""}`, body, url: "/home", tag: "recap-" + d });
+    wAlert("recap", `Ta journée : ${frE(tot)} · ${L.length} vente${L.length > 1 ? "s" : ""}`, body, "recap-" + d);
   }
-  // surveillance : le fondateur est prévenu quand quelque chose casse, et quand ça repart
+  setInterval(() => { try { recapScan(); } catch (e) { console.error("notifications bilan", e.message); } }, 60e3).unref();
+
+  // quelque chose casse : le fondateur est prévenu, et quand ça repart
   const HS = (() => { try { return JSON.parse(getSet("health_state") || "{}"); } catch (e) { return {}; } })();
   const hsSave = () => setSet("health_state", JSON.stringify(HS));
   const SG = k => { const v = getSet(k); try { return JSON.parse(v); } catch (e) { return v; } };
-  const alertF = (title, body, tag) => { const to = founders(); if (to.length) pushMany(to, "health", { title, body, url: "/fondateur", tag, urgent: true }); };
   function healthScan() {
-    const now = Date.now(), fs = require("fs"), path = require("path");
-    // 1. synchro des ventes Twizz bloquée depuis plus de 30 min
+    const now = Date.now(), fs = require("fs"), path = require("path"), W = WCFG();
     const st = SG("twizz_status");
     if (st && st.lastSync) {
-      const down = now - st.lastSync > 30 * 60e3;
-      if (down && !HS.sync) { HS.sync = now; hsSave(); alertF("⚠️ Synchro Twizz bloquée", (st.error ? cut(st.error, 120) : "Aucune mise à jour des ventes depuis plus de 30 minutes") + " · Ouvre Réglages fondateur", "h-sync"); }
-      else if (!down && HS.sync) { const m = Math.round((now - HS.sync) / 60e3); delete HS.sync; hsSave(); alertF("✅ Synchro Twizz rétablie", `Les ventes remontent de nouveau (coupure d'environ ${m + 30} min)`, "h-sync"); }
+      const down = now - st.lastSync > W.sync.min * 60e3;
+      if (down && !HS.sync) { HS.sync = now; hsSave(); wAlert("sync", "⚠️ Synchro Twizz bloquée", (st.error ? cut(st.error, 120) : `Aucune mise à jour des ventes depuis plus de ${W.sync.min} minutes`) + " · Ouvre Réglages fondateur", "h-sync"); }
+      else if (!down && HS.sync) { const m = Math.round((now - HS.sync) / 60e3) + W.sync.min; delete HS.sync; hsSave(); wAlert("sync", "✅ Synchro Twizz rétablie", `Les ventes remontent de nouveau (coupure d'environ ${m} min)`, "h-sync"); }
     }
-    // 2. Twizz demande un code de sécurité pour un compte de modèle
     db.prepare("SELECT key, value FROM settings WHERE key LIKE 'twizz_pub_ch:%'").all().forEach(r => { let c = null; try { c = JSON.parse(r.value); } catch (e) {}
-      if (c && c.exp > now && c.id && once("h-code:" + c.id)) { const cid = r.key.slice(13), cr = has("twizz_creators") ? db.prepare("SELECT * FROM twizz_creators WHERE id = ?").get(cid) : null;
-        alertF("🔐 Code de sécurité Twizz demandé", `${cr ? (cr.username || cr.name || "Une modèle") : "Une modèle"} : Twizz a envoyé un code par mail${c.email ? " à " + c.email : ""}. Entre-le dans Contenu (valable quelques minutes)`, "h-code-" + cid); } });
-    // 3. publication du feed ou vidéo de présentation en échec
+      if (c && c.exp > now && c.id && once("h-code:" + c.id)) { const cid = r.key.slice(13), cr = has("twizz_creators") ? db.prepare("SELECT t.label, m.name model FROM twizz_creators t LEFT JOIN models m ON m.id = t.model_id WHERE t.twizz_id = ?").get(cid) : null;
+        wAlert("code", "🔐 Code de sécurité Twizz demandé", `${cr ? (cr.model || cr.label || "Une modèle") : "Une modèle"} : Twizz a envoyé un code par mail${c.email ? " à " + c.email : ""}. Entre-le dans Contenu (valable quelques minutes)`, "h-code-" + cid, "/publications"); } });
     if (!HS.init) { if (has("twizz_posts")) db.prepare("SELECT id, error FROM twizz_posts WHERE status = 'failed'").all().forEach(p => once("h-post:" + p.id + ":" + (p.error || "").slice(0, 40)));
       if (has("twizz_pres")) db.prepare("SELECT id, error FROM twizz_pres WHERE status = 'failed'").all().forEach(p => once("h-pres:" + p.id + ":" + (p.error || "").slice(0, 40))); HS.init = 1; hsSave(); }   // les échecs d'avant ne sonnent pas
-    if (has("twizz_posts")) db.prepare("SELECT id, creator_id, error FROM twizz_posts WHERE status = 'failed'").all().forEach(p => { if (once("h-post:" + p.id + ":" + (p.error || "").slice(0, 40)))
-      alertF("❌ Publication du feed en échec", cut(p.error || "Erreur inconnue", 140) + " · Ouvre Contenu", "h-post-" + p.id); });
+    if (has("twizz_posts")) db.prepare("SELECT id, error FROM twizz_posts WHERE status = 'failed'").all().forEach(p => { if (once("h-post:" + p.id + ":" + (p.error || "").slice(0, 40)))
+      wAlert("pub", "❌ Publication du feed en échec", cut(p.error || "Erreur inconnue", 140) + " · Ouvre Contenu", "h-post-" + p.id, "/publications"); });
     if (has("twizz_pres")) db.prepare("SELECT id, error FROM twizz_pres WHERE status = 'failed'").all().forEach(p => { if (once("h-pres:" + p.id + ":" + (p.error || "").slice(0, 40)))
-      alertF("❌ Vidéo de présentation en échec", cut(p.error || "Erreur inconnue", 140) + " · Ouvre Contenu", "h-pres-" + p.id); });
-    // 4. sauvegarde de la nuit absente (vérifiée entre 6 h et 7 h)
+      wAlert("pub", "❌ Vidéo de présentation en échec", cut(p.error || "Erreur inconnue", 140) + " · Ouvre Contenu", "h-pres-" + p.id, "/publications"); });
     const hm = new Date(now).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hour12: false }), today = parisDate(now);
     let dataDir = null; try { const f = db.prepare("PRAGMA database_list").all()[0].file; if (f) dataDir = path.dirname(f); } catch (e) {}
     if (dataDir && hm >= "06:00" && hm <= "07:00" && once("h-bk-check:" + today)) {
       let ok = false; try { ok = fs.readdirSync(path.join(dataDir, "backups")).some(f => f.includes(today)); } catch (e) {}
-      if (!ok) alertF("💾 Pas de sauvegarde cette nuit", "La copie de la nuit n'a pas été faite. Ouvre Réglages fondateur → Les sauvegardes", "h-bk");
+      if (!ok) wAlert("backup", "💾 Pas de sauvegarde cette nuit", "La copie de la nuit n'a pas été faite. Ouvre Réglages fondateur → Les sauvegardes", "h-bk");
     }
-    // 5. disque du site presque plein (moins de 400 Mo libres)
     if (dataDir && fs.statfsSync) { try { const f = fs.statfsSync(dataDir), free = f.bavail * f.bsize;
-      if (free < 400e6 && once("h-disk:" + today)) alertF("💽 Disque du site presque plein", `Il reste ${Math.round(free / 1e6)} Mo. Les envois de photos et les sauvegardes vont échouer`, "h-disk"); } catch (e) {} }
+      if (free < W.disk.mb * 1e6 && once("h-disk:" + today)) wAlert("disk", "💽 Disque du site presque plein", `Il reste ${Math.round(free / 1e6)} Mo. Les envois de photos et les sauvegardes vont échouer`, "h-disk"); } catch (e) {} }
   }
   setTimeout(() => { try { healthScan(); } catch (e) {} }, 90e3).unref();
   setInterval(() => { try { healthScan(); } catch (e) { console.error("surveillance", e.message); } }, 120e3).unref();
+
+  // les chatteurs : réponses trop lentes, fans laissés sans réponse (conversations relues sur Twizz toutes les 5 min)
+  async function chatWatch() {
+    const W = WCFG(); if (!W.slow.on && !W.lost.on) return;
+    const look = app.locals.watchConvs, list = app.locals.watchCreators; if (!look || !list) return;
+    const now = Date.now();
+    for (const cr of list()) {
+      let L = []; try { L = await look(cr.id); } catch (e) { continue; }
+      const name = cr.model || cr.label || "Une modèle", at = c => Date.parse(c.last && c.last.at) || 0;
+      const act = L.filter(c => c.fan && c.fan.id && at(c) > now - 6 * 3600e3), wait = act.filter(c => c.last.fromFan && now - at(c) > W.slow.min * 60e3);
+      if (W.slow.on && act.length >= W.slow.act && wait.length * 100 >= act.length * W.slow.pct) {
+        const k = "w-slow:" + cr.id + ":" + Math.floor(now / 3600e3); const avg = Math.round(wait.reduce((t, c) => t + (now - at(c)), 0) / wait.length / 60e3);
+        if (once(k)) wAlert("slow", `⏱ Réponses lentes chez ${name}`, `${wait.length} fan${wait.length > 1 ? "s" : ""} sur ${act.length} attendent depuis plus de ${W.slow.min} min · attente moyenne ${avg} min`, "w-slow-" + cr.id, "/messagerie");
+      }
+      const lost = L.filter(c => c.fan && c.fan.id && c.last.fromFan && now - at(c) > W.lost.h * 3600e3 && now - at(c) < 48 * 3600e3);
+      if (W.lost.on && lost.length >= W.lost.n && once("w-lost:" + cr.id + ":" + Math.floor(now / (3 * 3600e3))))
+        wAlert("lost", `🫥 Fans sans réponse chez ${name}`, `${lost.length} fan${lost.length > 1 ? "s" : ""} attendent depuis plus de ${W.lost.h} h${lost.length ? " · dont " + lost.slice(0, 3).map(c => cut(c.fan.name || "Fan", 20)).join(", ") : ""}`, "w-lost-" + cr.id, "/messagerie");
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+  let cwBusy = false; setInterval(() => { if (cwBusy) return; cwBusy = true; chatWatch().catch(e => console.error("surveillance chat", e.message)).finally(() => { cwBusy = false; }); }, 5 * 60e3).unref();
   setInterval(() => { try { recapScan(); } catch (e) { console.error("notifications bilan", e.message); } }, 60e3).unref();
   setInterval(() => { try { twizzScan(); } catch (e) { console.error("notifications twizz", e.message); } try { chatScan(); otherScan(); } catch (e) { console.error("notifications", e.message); } try { studioScan(); } catch (e) { console.error("notifications studio", e.message); } }, 5000).unref();
   setInterval(shiftScan, 60e3).unref();

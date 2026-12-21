@@ -46,6 +46,19 @@
 .bkl a em{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#f3d9a4;background:rgba(243,217,164,.1);padding:2px 6px;border-radius:999px;margin-left:4px}
 
 /* fondateur : refonte noir et blanc */
+.w-g{margin:16px 0 2px;font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#7a7a7a}
+.w-r small{line-height:2.1}.w-r.off b,.w-r.off small{opacity:.45}
+.w-sw{position:relative;flex:none;width:48px;height:28px;border-radius:14px;border:0;background:#2a2a2a;cursor:pointer;transition:background .3s}.w-sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#f5f5f5;transition:transform .45s cubic-bezier(.3,1.6,.4,1)}
+.w-sw.on{background:#f5f5f5}.w-sw.on::after{transform:translateX(20px);background:#0a0a0a}
+.w-in{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;margin:0 2px;border-radius:8px;background:#0e0e0e;border:1px solid #2a2a2a;vertical-align:middle}.w-in:focus-within{border-color:#8f8f8f}
+.w-in input{width:34px;background:none;border:0;outline:none;color:#f5f5f5;font:800 13px Inter;text-align:right}.w-in span{color:#7a7a7a;font:700 11.5px Inter}
+.w-ft{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.w-ft .bkb{padding:0 16px;text-decoration:none}
+.w-log{display:flex;flex-direction:column;max-height:420px;overflow:auto}
+.w-l{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:start;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.06)}.w-l:last-child{border-bottom:0}
+.w-t{font:500 11px 'JetBrains Mono',monospace;color:#7a7a7a;padding-top:2px;white-space:nowrap}.w-c{padding:2px 8px;border-radius:99px;border:1px solid #2e2e2e;font:700 10.5px Inter;color:#cfcfcf;white-space:nowrap}
+.w-x b{display:block;font:700 13px Inter;color:#f5f5f5}.w-x small{display:block;margin-top:2px;font-size:12px;color:#8f8f8f}.w-l em{font-style:normal;font:700 10.5px Inter;color:#7a7a7a;white-space:nowrap}.w-l.ns b{color:#bdbdbd}
+@media(max-width:560px){.w-l{grid-template-columns:auto minmax(0,1fr)}.w-c{grid-column:2;justify-self:start}.w-x{grid-column:1/-1}.w-l em{grid-column:1/-1}}
+
 .v2-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:6px 0 26px}.v2-hd h1{margin:0;font:900 38px/1 Inter;letter-spacing:-.04em;color:#f5f5f5}
 .v2-sub{display:flex;align-items:center;gap:8px;margin-top:10px;color:#8f8f8f;font-size:13.5px}.v2-sub i{width:7px;height:7px;border-radius:50%;background:#f5f5f5}
 .rl.v2 .card{border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));border:1px solid rgba(255,255,255,.085)}
@@ -210,6 +223,7 @@
       <div class="fgr"><div class="col">${tiersCard()}${closeCard()}${resetCard()}</div><div class="col">${creaCard()}${mgrCard()}${fd ? '<div id="twz"></div>' + bkCard() : ""}${logCard()}</div></div><div class="toast" role="status"></div>`;
     bind(); setTimeout(drawStair, 60);
     if (D.founder) { if (RS) bindReset(); else loadReset(); if (BK) bindBk(); else loadBk(); if (window.TWZ) TWZ.mount(q("#twz")); }
+    if (location.hash === "#surveillance") setTimeout(() => q("#surveillance")?.scrollIntoView({ behavior: "smooth", block: "start" }), 500);
     if (location.hash === "#sauvegardes") setTimeout(() => q("#sauvegardes")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
   }
   // fondateur : réglages de la refonte (chatting confié à l'agence) ; les anciens réglages de l'équipe de chatters restent repliés en bas
@@ -217,12 +231,33 @@
     root.className = "wrap ge rl v2";
     root.innerHTML = `<div class="v2-hd"><div><h1>Réglages</h1><div class="v2-sub"><i></i>Connexions Twizz, parts, agence et sauvegardes</div></div></div>
       <div class="fgr"><div class="col"><div class="card" id="v2Ag"><div class="ch"><h3>Agence <em>et associés</em></h3></div><div class="ld" style="padding:14px 0">Chargement…</div></div>${creaCard()}<div class="card" id="v2Acc"><div class="ch"><h3>Comptes <em>des modèles</em></h3><span class="mut">Pour les posts automatiques</span></div><div class="ld" style="padding:14px 0">Chargement…</div></div></div>
-        <div class="col"><div id="twz"></div>${bkCard()}${logCard()}</div></div>
+        <div class="col"><div class="card" id="surveillance"><div class="ch"><h3>La <em>surveillance</em></h3></div><div class="ld" style="padding:14px 0">Chargement…</div></div><div id="twz"></div>${bkCard()}${logCard()}</div></div>
       <details class="v2-old"><summary>Anciens réglages de l'équipe de chatters</summary><div class="fgr"><div class="col">${tiersCard()}${closeCard()}${resetCard()}</div><div class="col">${mgrCard()}</div></div></details><div class="toast" role="status"></div>`;
     bind(); setTimeout(drawStair, 60);
     if (RS) bindReset(); else loadReset(); if (BK) bindBk(); else loadBk(); if (window.TWZ) TWZ.mount(q("#twz"));
-    v2Load();
+    v2Load(); v2Watch();
     if (location.hash === "#sauvegardes") setTimeout(() => q("#sauvegardes")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
+  }
+  // la surveillance : chaque alerte avec son interrupteur et ses seuils, et le journal de ce qui a sonné
+  const WR = [["Ventes", [["paliers", "Paliers de la journée", () => "Une alerte à 100, 250, 400, 600 € et plus, de 1 h à 1 h"], ["recap", "Bilan de la journée", () => "Tous les jours à 1 h : total, ventes, meilleure modèle"], ["refund", "Remboursements", () => "Une alerte à chaque remboursement Twizz"]]],
+    ["Chatteurs", [["slow", "Réponses trop lentes", c => `Quand ${inp("slow", "pct", c.slow.pct, "%")} des fans actifs attendent depuis plus de ${inp("slow", "min", c.slow.min, "min")} (dès ${inp("slow", "act", c.slow.act, "fans")} actifs)`],
+      ["lost", "Fans sans réponse", c => `Quand ${inp("lost", "n", c.lost.n, "fans")} ou plus attendent depuis plus de ${inp("lost", "h", c.lost.h, "h")} chez une modèle`]]],
+    ["Le site", [["sync", "Synchro Twizz bloquée", c => `Plus de ${inp("sync", "min", c.sync.min, "min")} sans nouvelles des ventes, puis quand elle repart`], ["code", "Code de sécurité demandé", () => "Twizz envoie un code par mail pour un compte de modèle"],
+      ["pub", "Publication en échec", () => "Un post du feed ou une vidéo de présentation n'est pas parti"], ["backup", "Sauvegarde absente", () => "Vérifiée chaque matin entre 6 h et 7 h"], ["disk", "Disque presque plein", c => `Moins de ${inp("disk", "mb", c.disk.mb, "Mo")} libres`]]]];
+  const WLB = { paliers: "Palier", recap: "Bilan", refund: "Remboursement", slow: "Réponses", lost: "Sans réponse", sync: "Synchro", code: "Code", pub: "Publication", backup: "Sauvegarde", disk: "Disque", test: "Test" };
+  const inp = (k, f, v, u) => `<label class="w-in"><input data-wf="${k}:${f}" inputmode="numeric" value="${esc(String(v))}" aria-label="${esc(u)}"><span>${u}</span></label>`;
+  async function v2Watch() {
+    const el = q("#surveillance"); if (!el) return; let D; try { D = await api("/api/admin/watch"); } catch (e) { el.querySelector(".ld").textContent = "La surveillance ne se charge pas : " + e.message; return; }
+    const c = D.cfg, when = ms => { const d = new Date(ms), t = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), dd = d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }), td = new Date().toDateString() === d.toDateString(); return td ? t : dd + " · " + t; };
+    el.innerHTML = `<div class="ch"><h3>La <em>surveillance</em></h3><span class="mut">Les alertes envoyées sur ton téléphone</span></div>
+      ${WR.map(([g, L]) => `<div class="w-g">${g}</div>` + L.map(([k, t, d]) => `<div class="v2-row w-r${c[k].on ? "" : " off"}"><div><b>${t}</b><small>${d(c)}</small></div><button type="button" class="w-sw${c[k].on ? " on" : ""}" role="switch" aria-checked="${c[k].on}" aria-label="${esc(t)}" data-wk="${k}"></button></div>`).join("")).join("")}
+      <div class="w-ft"><button type="button" class="bkb" id="wTest">Envoyer une alerte test</button><a class="bkb" href="/parametres">Notifications du téléphone</a></div>
+      <div class="w-g" style="margin-top:22px">Journal</div>
+      <div class="w-log">${D.log.length ? D.log.slice(0, 40).map(r => `<div class="w-l${r.sent ? "" : " ns"}"><span class="w-t">${when(r.at)}</span><span class="w-c">${esc(WLB[r.rule] || r.rule)}</span><span class="w-x"><b>${esc(r.title)}</b>${r.body ? `<small>${esc(r.body)}</small>` : ""}</span>${r.sent ? "" : '<em title="Alerte coupée ou aucun téléphone relié">non envoyée</em>'}</div>`).join("") : `<div class="mut" style="padding:12px 0">Rien n'a sonné pour l'instant.</div>`}</div>`;
+    const save = async (body, msg) => { try { await api("/api/admin/watch", { method: "PUT", body }); toast2(msg, true); } catch (x) { toast2(esc(x.message)); v2Watch(); } };
+    el.querySelectorAll("[data-wk]").forEach(b => b.onclick = () => { const on = !b.classList.contains("on"); b.classList.toggle("on", on); b.setAttribute("aria-checked", on); b.closest(".w-r").classList.toggle("off", !on); save({ [b.dataset.wk]: { on } }, on ? "Alerte activée" : "Alerte coupée"); });
+    el.querySelectorAll("[data-wf]").forEach(i => i.onchange = () => { const [k, f] = i.dataset.wf.split(":"); save({ [k]: { [f]: +String(i.value).replace(",", ".") } }, "Seuil enregistré").then(v2Watch); });
+    q("#wTest").onclick = async e => { e.target.disabled = true; try { await api("/api/admin/watch/test", { body: {} }); toast2("Alerte test envoyée : elle arrive dans quelques secondes", true); setTimeout(v2Watch, 1200); } catch (x) { toast2(esc(x.message)); } e.target.disabled = false; };
   }
   async function v2Load() {
     const mk = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).slice(0, 7), fr = n => String(n).replace(".", ",");
