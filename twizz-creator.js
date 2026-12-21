@@ -424,7 +424,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     if (!title) throw fail("Donne un titre au lien"); if (!(price >= 5)) throw fail("Le prix doit être de 5 € au moins"); if (price > 500) throw fail("Prix trop élevé"); if (!fileId) throw fail("Choisis un média dans le coffre");
     const f = new FormData(); f.set("title", title); f.set("price", String(price)); f.set("isMultipleLink", "true"); f.set("isInfiniteUnlocks", "true"); f.set("numberMaxOfUnlocks", "1000"); f.append("quickFiles", fileId);
     const d = dataOf(await call(c.id, "POST", "/unlock-link", f)) || {}, slug = str(d.token || d.slug || "");
-    log(req.user.id, "a", `Lien de déblocage créé pour **${c.label}**`, `${title} · ${price} €`); return { ok: true, url: str(d.url) || (slug ? "https://www.twizz.com/decrypt?token=" + encodeURIComponent(slug) : "") }; }));
+    log(req.user.id, "a", `Lien de déblocage créé pour **${c.label}**`, `${title} · ${price} €`); return { ok: true, url: slug ? "https://twizz.com/unlockLink?token=" + encodeURIComponent(slug) : "" }; }));   // jamais d.url : c'est l'adresse du média lui-même
   app.post("/api/twizz/profile/:cid/unlock/:id/expire", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "PUT", "/unlock-link/expires/" + encodeURIComponent(req.params.id));
     log(req.user.id, "a", `Lien de déblocage arrêté pour **${c.label}**`, str((req.body || {}).title).slice(0, 80)); return { ok: true }; }));
   app.get("/api/twizz/profile/:cid/blocked", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), j = await call(c.id, "GET", "/block-fans"), L = Array.isArray(j) ? j : listOf(dataOf(j));
