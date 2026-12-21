@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Profils Twizz — StellADS</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="stylesheet" href="/style.css">
+<style>
+html,body{overflow-x:clip}
+.main-area.tpm{padding:0!important}
+.tp{position:relative;min-height:100dvh;padding:28px 30px 120px;box-sizing:border-box;max-width:1320px;margin:0 auto;color:#f5f5f5}
+.up{animation:tpUp .8s cubic-bezier(.16,1,.3,1) both}@keyframes tpUp{from{opacity:0;transform:translateY(14px)}}
+.cap{font:500 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#8f8f8f}
+.hd h1{margin:0;font:900 38px/1 Inter;letter-spacing:-.04em}.hd p{margin:10px 0 0;font-size:14px;color:#a8a8a8}
+.toprow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0 0}
+.ms{display:flex;flex-wrap:wrap;gap:8px}
+.ms button{display:flex;align-items:center;gap:10px;height:46px;padding:0 18px 0 8px;border-radius:99px;border:1px solid #262626;background:#121212;color:#bdbdbd;font:800 13.5px Inter;cursor:pointer;transition:all .3s}
+.ms button i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1e1e1e;font-style:normal;font-weight:900}
+.ms button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;border-color:transparent}.ms button.on i{background:#0a0a0a;color:#fff}
+.seg2{display:inline-flex;gap:4px;padding:5px;border:1px solid #1f1f1f;border-radius:16px;background:#0f0f0f}
+.seg2 button{min-height:40px;padding:0 16px;border:0;border-radius:11px;background:transparent;color:#a8a8a8;font:600 13.5px Inter;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.seg2 button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;font-weight:800}.seg2 button[disabled]{cursor:default;opacity:.6}.seg2 em{font:700 10px Inter;font-style:normal;padding:2px 6px;border-radius:99px;border:1px solid currentColor}
+.pn{position:relative;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.085);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px -30px #000}
+.pst{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-radius:20px;padding:12px 14px 12px 20px}
+.pst .l{flex:1 1 300px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.pst .l>i{width:9px;height:9px;border-radius:50%;background:#5fd3a2}.pst.bad .l>i{background:#ff6b6b}.pst b{font:800 15px Inter}.pst .l span{font-size:13px;color:#a8a8a8}
+.bt{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:12px;border:1px solid #2c2c2c;background:#171717;color:#f5f5f5;font:700 13px Inter;cursor:pointer;white-space:nowrap;text-decoration:none;transition:border-color .25s}.bt:hover{border-color:#555}.bt[disabled]{opacity:.6;cursor:default}
+.tiles{margin-top:16px;display:flex;flex-wrap:wrap;gap:14px}.tiles .pn{flex:1 1 190px;min-width:0;padding:18px 20px;border-radius:22px}
+.tiles b{display:block;margin-top:8px;font:900 30px/1.1 Inter;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tiles b.s{font-size:21px;line-height:1.6}
+.tiles small{display:block;margin-top:4px;font-size:12.5px;color:#a8a8a8}
+.tiles .hero{background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b4b4b4 100%);border-color:transparent;color:#0a0a0a}.tiles .hero .cap,.tiles .hero small{color:#3a3a3a}
+.bar{margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.srch{flex:1 1 200px;min-width:0;height:50px;box-sizing:border-box;border-radius:15px;background:#0f0f0f;border:1px solid #1f1f1f;display:flex;align-items:center;gap:10px;padding:0 16px;color:#8a8a8a}
+.srch input{flex:1;min-width:0;background:none;border:0;outline:none;color:#f5f5f5;font:500 14px Inter}
+.grid{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.cc{min-width:0;border-radius:22px;background:#121212;border:1px solid #222;overflow:hidden;transition:transform .5s cubic-bezier(.16,1,.3,1),border-color .3s}.cc:hover{transform:translateY(-3px);border-color:#333}.cc.off{opacity:.62}
+.cv{position:relative;height:168px;background:radial-gradient(80% 70% at 30% 28%,rgba(255,255,255,.3),transparent 62%),linear-gradient(155deg,#5a5d66,#1d2026 70%)}.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cv .t,.cv .b{position:absolute;left:12px;right:12px;display:flex;gap:6px}.cv .t{top:12px;justify-content:flex-end}.cv .b{bottom:12px}
+.bdg{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font:700 11.5px Inter}.bdg i{width:6px;height:6px;border-radius:50%;background:#5fd3a2}
+.cb{padding:16px 18px}.cb .r{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.cb h3{margin:0;font:800 16px/1.3 Inter;letter-spacing:-.01em;word-break:break-word}.cb .p{font:900 20px Inter;letter-spacing:-.03em;white-space:nowrap}.cb small{display:block;margin-top:6px;font-size:13px;color:#a8a8a8}
+.note{margin-top:16px;font-size:12.5px;color:#8a8a8a;line-height:1.6}.soon{padding:40px 10px;color:#8f8f8f}
+.err{margin-top:16px;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,107,107,.3);color:#ff8f8f;font-size:13.5px;line-height:1.5}
+.rf.go svg{animation:tpSpin .9s linear infinite}@keyframes tpSpin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.tp{padding:18px 14px 130px}.hd h1{font-size:30px}.ms button{height:42px}}
+@media(prefers-reduced-motion:reduce){.up,.rf.go svg{animation:none!important}.cc{transition:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar" id="sidebar"></aside>
+<main class="main-area tpm">
+<div class="tp">
+  <div class="hd up"><h1>Profils Twizz</h1><p>Gère le profil de chaque modèle d'ici, sans te connecter à Twizz.</p></div>
+  <div id="g"><div class="soon">Chargement…</div></div>
+</div>
+</main>
+</div>
+<script src="/common.js"></script>
+<script>
+(() => {
+const g = document.getElementById("g"), q = s => g.querySelector(s), qa = s => [...g.querySelectorAll(s)];
+const sv = (d, s = 16, w = 2) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${d}</svg>`;
+const IC = { img: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>', play: '<path d="M8 5.500v13l11-6.500z" fill="currentColor" stroke="none"/>', eyeoff: '<path d="M3 3l18 18"/><path d="M10.600 5.100A10 10 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 4M6.500 6.600A17 17 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 5.400-1.600"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>', rf: '<path d="M20 11a8 8 0 0 0-14.500-4.300L4 8.500M4 4v4.500h4.500M4 13a8 8 0 0 0 14.500 4.300L20 15.500M20 20v-4.500h-4.500"/>' };
+const eur = n => Number(n || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €", px = n => n == null ? "–" : (Number.isInteger(n) ? n : n.toFixed(2).replace(".", ",")) + " €";
+const pl = (n, w) => n + " " + w + (n > 1 ? "s" : "");
+let CR = [], CUR = null, D = null, ERR = null, FLT = "all", Q = "", BUSY = false;
+async function load(fresh) { BUSY = true; ERR = null; if (!fresh) D = null; draw(); try { D = await api(`/api/twizz/profile/${encodeURIComponent(CUR)}/collections${fresh ? "?fresh=1" : ""}`); } catch (e) { ERR = e.message; } BUSY = false; draw(); }
+function draw() {
+  if (!CR.length) { g.innerHTML = '<div class="soon">Aucune modèle reliée à Twizz pour l\'instant.</div>'; return; }
+  const cur = CR.find(c => c.id === CUR), items = D ? D.items : [], on = items.filter(c => !c.hidden), off = items.filter(c => c.hidden);
+  const best = items.filter(c => c.sales).sort((a, b) => b.sales - a.sales)[0];
+  const shown = items.filter(c => (FLT === "all" || (FLT === "on") === !c.hidden) && (!Q || c.title.toLowerCase().includes(Q.toLowerCase())));
+  const card = c => `<article class="cc${c.hidden ? " off" : ""}"><div class="cv">${c.cover ? `<img src="${esc(c.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<div class="t"><span class="bdg">${c.hidden ? sv(IC.eyeoff, 12, 2.2) + "Masquée" : "<i></i>En ligne"}</span></div>
+      <div class="b">${c.photos ? `<span class="bdg">${sv(IC.img, 12)}${pl(c.photos, "photo")}</span>` : ""}${c.videos ? `<span class="bdg">${sv(IC.play, 11)}${pl(c.videos, "vidéo")}</span>` : ""}</div></div>
+    <div class="cb"><div class="r"><h3>${esc(c.title)}</h3><span class="p">${px(c.price)}</span></div><small>${[c.sales != null ? pl(c.sales, "vente") : "", c.net != null ? eur(c.net) + " net" : "", c.at ? "créée le " + new Date(c.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></div></article>`;
+  g.innerHTML = `<div class="toprow up"><div class="ms" role="tablist">${CR.map(c => `<button role="tab" aria-selected="${c.id === CUR}" class="${c.id === CUR ? "on" : ""}" data-m="${esc(c.id)}"><i>${esc(c.name[0])}</i>${esc(c.name)}</button>`).join("")}</div>
+      <div class="seg2" role="group" aria-label="Rubrique"><button class="on" aria-pressed="true">Collections</button><button disabled>Publications <em>bientôt</em></button><button disabled>Profil <em>bientôt</em></button></div></div>
+    <div class="pn pst up${ERR ? " bad" : ""}"><div class="l"><i></i><b>${ERR ? "Twizz ne répond pas pour " + esc(cur.name) : "Relié au compte de " + esc(cur.name)}</b><span>${ERR ? "" : !D ? "Lecture des collections…" : "collections lues à " + new Date(D.readAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span></div>
+      <button class="bt rf${BUSY ? " go" : ""}" id="rf" ${BUSY ? "disabled" : ""}>${sv(IC.rf, 15)}Relire Twizz</button></div>
+    ${ERR ? `<div class="err">${esc(ERR)}</div>` : !D ? '<div class="soon">Lecture de Twizz…</div>' : `
+    <div class="tiles up"><div class="pn hero"><span class="cap">Net des collections</span><b>${eur(D.month.net)}</b><small>sur 30 jours</small></div>
+      <div class="pn"><span class="cap">Ventes</span><b>${D.month.sales}</b><small>sur 30 jours</small></div>
+      <div class="pn"><span class="cap">En ligne</span><b>${on.length}</b><small>${off.length ? pl(off.length, "masquée") : "aucune masquée"}</small></div>
+      ${best ? `<div class="pn"><span class="cap">La meilleure</span><b class="s">${esc(best.title)}</b><small>${pl(best.sales, "vente")}</small></div>` : ""}</div>
+    <div class="bar"><div class="seg2" role="group" aria-label="Filtre">${[["all", "Toutes · " + items.length], ["on", "En ligne · " + on.length], ["off", "Masquées · " + off.length]].map(x => `<button class="${FLT === x[0] ? "on" : ""}" data-f="${x[0]}" aria-pressed="${FLT === x[0]}">${x[1]}</button>`).join("")}</div>
+      <label class="srch">${sv(IC.search, 16)}<input id="q" placeholder="Chercher une collection" value="${esc(Q)}" aria-label="Chercher une collection"></label></div>
+    ${shown.length ? `<div class="grid up">${shown.map(card).join("")}</div>` : `<div class="soon">${items.length ? "Aucune collection ne correspond." : "Cette modèle n'a pas encore de collection."}</div>`}
+    <p class="note">Pour l'instant cette page lit seulement : rien n'est modifié sur Twizz. Créer, changer le titre et le prix, masquer et supprimer arrivent à l'étape suivante.</p>`}`;
+  qa("[data-m]").forEach(b => b.onclick = () => { CUR = b.dataset.m; FLT = "all"; Q = ""; load(); });
+  qa("[data-f]").forEach(b => b.onclick = () => { FLT = b.dataset.f; draw(); });
+  const rf = q("#rf"); if (rf) rf.onclick = () => load(true);
+  const qi = q("#q"); if (qi) qi.oninput = () => { Q = qi.value; const pos = qi.selectionStart; draw(); const n = q("#q"); n.focus(); n.setSelectionRange(pos, pos); };
+}
+(async () => {
+  const me = await api("/api/me"); renderShell("twizz-profil", me);
+  if (window.RK !== "founder") { g.innerHTML = '<div class="soon">Réservé au fondateur.</div>'; return; }
+  try { CR = (await api("/api/twizz/profile")).creators; CUR = (CR[0] || {}).id; if (CUR) await load(); else draw(); } catch (e) { g.innerHTML = `<div class="soon">${esc(e.message)}</div>`; }
+})();
+})();
+</script>
+</body>
+</html>
