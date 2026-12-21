@@ -125,7 +125,7 @@ const slot = intro ? "welcome" : null;
       db.prepare("INSERT INTO tg_users (cid, user_id, name, username, started_at, inviter_id, src, joined_at, old) VALUES (?,?,?,?,?,?,?,?,?)").run(c.id, from.id, name, str(from.username), now(), inv ? inv.user_id : null, src, inC ? now() : null, was ? 1 : 0);
       u = userOf(c.id, from.id); }
     else upd(c.id, from.id, { name, username: str(from.username), blocked: 0 });
-    await mission(c, cfg, { ...u, name }, (fresh || greet) && !u.rewarded_at ? fill(cfg.welcome, c, cfg, { name }) : "");
+    await mission(c, cfg, { ...u, name }, fresh || greet ? fill(cfg.welcome, c, cfg, { name }) : "");
   }
   const twizzKb = cfg => cfg.twizz ? { inline_keyboard: [[{ text: cfg.btn || DEF.btn, url: cfg.twizz }]] } : undefined;
   async function sendTeaser(c, cfg, u, once) {   // l'extrait lui-même ; en mode « une seule fois », il est effacé à la fin de la vidéo
