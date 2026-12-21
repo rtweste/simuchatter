@@ -295,7 +295,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   const listOf = d => (Array.isArray(d) ? d : (d && (d.data || d.items || d.list || d.collections || d.feeds || d.docs)) || []);
   const collOf = x => { const F = Array.isArray(x.files) ? x.files : Array.isArray(x.medias) ? x.medias : [], vids = F.filter(isVid).length, th = x.thumbnail || x.cover || F.find(f => f && f.isThumbnail) || F[0];
     return { id: str(x._id || x.id), title: str(x.title || x.name || "Sans titre"), price: numO(x.price ?? x.amount), hidden: !!(x.isHidden ?? x.hidden ?? x.isHide), photos: F.length ? F.length - vids : numO(x.imagesCount ?? x.filesCount), videos: F.length ? vids : numO(x.videosCount),
-      cover: thumbF(th), sales: numO(x.purchaseCount ?? x.purchasesCount ?? x.salesCount ?? x.buyersCount ?? (Array.isArray(x.buyers) ? x.buyers.length : null)), net: numO(x.totalNet ?? x.revenue ?? x.earnings), at: x.createdAt || null }; };
+      cover: thumbF(th), sales: numO(x.purchaseCount ?? x.purchasesCount ?? x.salesCount ?? x.buyersCount ?? (Array.isArray(x.buyers) ? x.buyers.length : null)), net: numO(x.totalNet ?? x.revenue ?? x.earnings), order: numO(x.order), at: x.createdAt || null }; };
   // forme d'une réponse Twizz, sans les valeurs sensibles : sert à brancher une nouvelle lecture sans deviner
   const SENS = /token|pass|secret|iban|bic|bank|mail|phone|address|birth|dob|siret|stripe|card|ip$|lastname|firstname|legal|document|identity|verif|selfie|sponsor/i;
   const shape = (v, k = "", d = 0) => { if (v == null) return null; if (SENS.test(k)) return "(masqué)";
@@ -310,6 +310,32 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     for (const [k, p] of Object.entries(P)) { if (only.length && !only.includes(k)) continue; try { out[k] = { path: p, shape: shape(await call(c.id, "GET", p)) }; } catch (e) { out[k] = { path: p, error: str(e.message).slice(0, 160) }; } }
     return out; }));
   const PCACHE = new Map();
+  /* ---------- collections : détail, création depuis le coffre, titre et prix, masquer, supprimer, ordre ---------- */
+  const cDrop = cid => { PCACHE.delete("col:" + cid); PCACHE.delete("me:" + cid); };
+  const cPath = id => "/collections/creators/" + encodeURIComponent(id);
+  app.get("/api/twizz/profile/:cid/collections/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), d = dataOf(await call(c.id, "GET", "/collections/creators/data/" + encodeURIComponent(req.params.id))) || {};
+    if (req.query.shape) return { shape: shape(d) };
+    const x = d.collection || d, F = Array.isArray(x.files) ? x.files : Array.isArray(d.files) ? d.files : [];
+    return { ...collOf(x), files: F.map(f => ({ ...vFile(f), free: f.isPrivate === false, cover: !!f.isThumbnail })) }; }));
+  app.post("/api/twizz/profile/:cid/collections", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, title = str(b.title).trim().slice(0, 80), price = Math.round((+String(b.price).replace(",", ".") || 0) * 100) / 100;
+    const seen = new Set(), L = (Array.isArray(b.files) ? b.files : []).map(f => ({ id: str(f && f.id), free: !!(f && f.free), cover: !!(f && f.cover) })).filter(f => f.id && !seen.has(f.id) && seen.add(f.id)).slice(0, 100);
+    if (!title) throw fail("Donne un titre à la collection"); if (!(price > 0)) throw fail("Donne un prix à la collection"); if (!L.length) throw fail("Choisis au moins un média dans le coffre");
+    if (L.every(f => f.free)) throw fail("Au moins un média doit rester payant");
+    const ci = Math.max(0, L.findIndex(f => f.cover)), f = new FormData();
+    f.set("title", title); f.set("price", String(price)); f.set("isMediaPush", "false"); f.set("fileIds", "[]");
+    f.set("quickFiles", JSON.stringify(L.map((x, i) => ({ id: x.id, fileId: x.id, isPrivate: !x.free, isThumbnail: i === ci }))));
+    const j = await call(c.id, "POST", "/collections/creators", f, { "x-idempotency-key": str(b.idem).slice(0, 80) || crypto.randomUUID() }), d = dataOf(j) || {}; cDrop(c.id);
+    log(req.user.id, "a", `Collection créée sur le profil de **${c.label}**`, `${title} · ${price} € · ${L.length} média(s)`); return { ok: true, id: str(d._id || d.id || (d.collection && d.collection._id) || "") }; }));
+  app.put("/api/twizz/profile/:cid/collections/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, title = str(b.title).trim().slice(0, 80), price = Math.round((+String(b.price).replace(",", ".") || 0) * 100) / 100;
+    if (!title) throw fail("Donne un titre à la collection"); if (!(price > 0)) throw fail("Donne un prix à la collection");
+    await call(c.id, "PUT", cPath(req.params.id), { title, price }); cDrop(c.id); log(req.user.id, "a", `Collection modifiée sur le profil de **${c.label}**`, `${title} · ${price} €`); return { ok: true }; }));
+  app.post("/api/twizz/profile/:cid/collections/:id/hide", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "PUT", "/collections/creators/hide/" + encodeURIComponent(req.params.id)); cDrop(c.id);
+    log(req.user.id, "a", `Collection masquée ou remise en ligne sur le profil de **${c.label}**`, str((req.body || {}).title).slice(0, 80)); return { ok: true }; }));
+  app.post("/api/twizz/profile/:cid/collections/:id/order", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), targetId = str((req.body || {}).targetId); if (!targetId) throw fail("Position manquante");
+    await call(c.id, "PUT", "/collections/creators/setOrder/" + encodeURIComponent(req.params.id), { targetId }); cDrop(c.id); return { ok: true }; }));
+  app.delete("/api/twizz/profile/:cid/collections/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", cPath(req.params.id)); cDrop(c.id);
+    log(req.user.id, "a", `Collection supprimée du profil de **${c.label}**`, str(req.query.title).slice(0, 80)); return { ok: true }; }));
+
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
   const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
   const vKind = f => /audio/i.test(str(f && (f.type || f.mimeType))) || f.isAudio ? "audio" : isVid(f) || /video/i.test(str(f && f.mimeType)) ? "video" : "image";
