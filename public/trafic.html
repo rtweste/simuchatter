@@ -120,7 +120,7 @@ function draw() {
           <span class="lb">Annonce dans le canal</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo ou vidéo de l'annonce")}
           <span class="lb">Bouton de l'annonce</span><input class="in" id="annBtn" maxlength="40" value="${esc(c.annBtn)}" style="width:100%">
           <p class="mut" style="margin:10px 0 0">Les photos et vidéos restent soft, sans nudité (45 Mo au plus) : Telegram ne vérifie pas l'âge. Tu peux écrire {need} pour le nombre d'amis, {modele} pour le nom de la modèle et {prenom} pour le prénom de l'abonné.</p></details>
-        <span class="lb">Essayer sur ton Telegram</span><div class="ln"><input class="in" id="pvU" placeholder="@tonpseudo" aria-label="Ton pseudo Telegram"><button class="bt" id="pv" ${m.bot ? "" : "disabled"}>M'envoyer l'extrait</button></div>
+        <span class="lb">Essayer sur ton Telegram</span><div class="ln"><input class="in" id="pvU" placeholder="@tonpseudo" aria-label="Ton pseudo Telegram"><button class="bt" id="pvW" ${m.bot ? "" : "disabled"}>Recevoir l'accueil</button><button class="bt" id="pv" ${m.bot ? "" : "disabled"}>Recevoir l'extrait</button></div>
         <p class="mut" style="margin:8px 0 0">Ouvre d'abord le robot sur Telegram et appuie sur Démarrer.</p>
       </div>
       <div class="pn up" style="animation-delay:.2s"><h2>Apparence du robot</h2><div class="mut">Ce que les gens voient quand ils ouvrent ${m.bot ? "@" + esc(m.bot.username) : "le robot"} sur Telegram.</div>
@@ -168,7 +168,8 @@ function draw() {
   const rm = q("#rmT"); if (rm) rm.onclick = async () => { try { merge(await api(`/api/tg/${CUR}/teaser`, { method: "DELETE" })); toast("Extrait retiré"); } catch (e) { toast(e.message, 1); } };
   q("#ann").onclick = async e => { if (!c.teaser && !confirm("Aucun extrait n'est choisi : le robot n'enverra que le message et le bouton. Publier quand même ?")) return; e.target.disabled = true;
     try { const r = await api(`/api/tg/${CUR}/announce`, { body: {} }); merge(r); toast(r.pinned ? "Annonce publiée et épinglée" : "Annonce publiée (le robot n'a pas le droit d'épingler)"); } catch (x) { toast(x.message, 1); e.target.disabled = false; } };
-  q("#pv").onclick = async e => { e.target.disabled = true; try { await api(`/api/tg/${CUR}/preview`, { body: { username: q("#pvU").value } }); toast("Envoyé : regarde ton Telegram"); } catch (x) { toast(x.message, 1); } e.target.disabled = false; };
+  const pv = what => async e => { e.target.disabled = true; try { localStorage.setItem("tf:pv", q("#pvU").value); } catch (x) {} try { await api(`/api/tg/${CUR}/preview`, { body: { username: q("#pvU").value, what } }); toast("Envoyé : regarde ton Telegram"); } catch (x) { toast(x.message, 1); } e.target.disabled = false; };
+  q("#pv").onclick = pv("reward"); q("#pvW").onclick = pv("welcome"); try { if (!q("#pvU").value) q("#pvU").value = localStorage.getItem("tf:pv") || ""; } catch (x) {}
 }
 (async () => {
   const me = await api("/api/me"); renderShell("trafic", me);

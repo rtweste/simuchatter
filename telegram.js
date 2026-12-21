@@ -63,8 +63,9 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const joinKb = cfg => ({ inline_keyboard: [[{ text: "📢 Rejoindre le canal", url: chanUrl(cfg) }], [{ text: "✅ C'est fait", callback_data: "chk" }]] });
   const shareKb = (c, link) => ({ inline_keyboard: [[{ text: "📨 Envoyer mon lien à mes amis", url: "https://t.me/share/url?" + new URLSearchParams({ url: link, text: `Viens voir le canal de ${nameOf(c)}` }) }], [{ text: "📋 Copier mon lien", copy_text: { text: link } }], [{ text: "📊 Où j'en suis", callback_data: "st" }]] });
   // un message du robot, avec la photo choisie pour lui s'il y en a une (légende de 1 024 caractères au plus, sinon photo puis texte)
-  async function say(c, chat, slot, text, extra = {}) {
+  async function say(c, chat, slot, text, extra = {}, strict) {
     const img = slot && (cfgOf(c.id).imgs || {})[slot], fp = img && path.join(DIR, img.file);
+    if (img && !img.file_id && !fs.existsSync(fp)) { log(c.id, "error", "Le fichier du message a disparu du site : ajoute-le de nouveau"); if (strict) throw fail("Le fichier du message a disparu du site : ajoute-le de nouveau"); }
     if (!img || !(img.file_id || fs.existsSync(fp))) return send(c, chat, text, extra);
     try { const cap = text.length <= 1024, base = { chat_id: chat, ...(cap ? { caption: text, ...extra } : {}) };
       const vid = /^video\//.test(img.type), method = vid ? "sendVideo" : "sendPhoto", field = vid ? "video" : "photo"; if (vid) base.supports_streaming = true;
@@ -72,7 +73,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       const fid = vid ? m.video && m.video.file_id : m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
       if (fid && !img.file_id) { const cur = cfgOf(c.id); if (cur.imgs && cur.imgs[slot] && cur.imgs[slot].file === img.file) { cur.imgs[slot].file_id = fid; S.set("tg_cfg:" + c.id, cur); } }
       return cap ? m : send(c, chat, text, extra); }
-    catch (e) { if (e.status === 403) { upd(c.id, chat, { blocked: 1 }); return null; } log(c.id, "error", "Photo ou vidéo du message : " + e.message); return send(c, chat, text, extra); }
+    catch (e) { if (strict) throw e; if (e.status === 403) { upd(c.id, chat, { blocked: 1 }); return null; } log(c.id, "error", "Photo ou vidéo du message : " + e.message); return send(c, chat, text, extra); }
   }
   async function mission(c, cfg, u, intro) {   // où en est l'abonné, et ce qu'il lui reste à faire
 const slot = intro ? "welcome" : null;
@@ -281,6 +282,7 @@ const slot = intro ? "welcome" : null;
   app.post("/api/tg/:cid/preview", auth, founder, wrap(async req => {
     const c = okC(req.params.cid), cfg = cfgOf(c.id), who = str(req.body && req.body.username).replace(/^@/, "").toLowerCase(); if (!who) throw fail("Donne ton pseudo Telegram");
     const u = db.prepare("SELECT * FROM tg_users WHERE cid = ? AND LOWER(username) = ?").get(c.id, who); if (!u) throw fail(`Ce pseudo n'a pas encore écrit au robot : sur Telegram, ouvre @${(stOf(c.id).me || {}).username || "ton robot"} avec le compte @${who}, appuie sur Démarrer (ou envoie-lui un message), puis réessaie`);
+    if (req.body && req.body.what === "welcome") { await say(c, u.user_id, "welcome", [fill(cfg.welcome, c, cfg, u), `1️⃣ Rejoins le canal de ${nameOf(c)}\n2️⃣ Invite ${cfg.need} amis avec ton lien perso`, "Commence par rejoindre le canal, puis appuie sur « C'est fait »."].join("\n\n"), cfg.chat ? { reply_markup: joinKb(cfg) } : {}, true); return { ok: true }; }
     await reward(c, cfg, u, true); return { ok: true };
   }));
   return { supervise, holdScan };
