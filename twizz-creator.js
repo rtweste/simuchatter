@@ -369,7 +369,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
 
   /* ---------- réglages : abonnement et codes promo ---------- */
   const PDUR = { unlimited: ["UNLIMITED", 0], h6: ["HOURS", 6], h12: ["HOURS", 12], h24: ["HOURS", 24], d2: ["DAYS", 2], d7: ["DAYS", 7] };
-  const promoOf = x => ({ id: str(x._id || x.id), code: str(x.code), discount: +x.discount || 0, pct: str(x.discountType) !== "CURRENCY", on: str(x.promoOn) === "MEDIA_PUSH" ? "media" : "sub", active: x.isActive !== false, uses: +x.numberOfUses || 0, unlimited: str(x.expireTimeType) === "UNLIMITED", end: x.expiresOn || null, at: x.createdAt || null });
+  const promoOf = x => ({ id: str(x._id || x.id), code: str(x.code), discount: +x.discount || 0, pct: str(x.discountType) !== "CURRENCY", on: str(x.promoOn) === "MEDIA_PUSH" ? "media" : "sub", active: x.isActive !== false && (str(x.expireTimeType) === "UNLIMITED" || !x.expiresOn || Date.parse(x.expiresOn) > Date.now()), uses: +x.numberOfUses || 0, unlimited: str(x.expireTimeType) === "UNLIMITED", end: x.expiresOn || null, at: x.createdAt || null });
   app.get("/api/twizz/profile/:cid/settings", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid));
     const m = dataOf(await call(c.id, "GET", `/users/creator/${encodeURIComponent(c.id)}/monetizations`)) || {}, pr = listOf(dataOf(await call(c.id, "GET", "/promotions/user"))).map(promoOf).filter(x => x.id);
     return { monthly: numO(m.monthlyPrice), quarterly: numO(m.trimestrialPrice), promos: pr, limits: { min: 5, monthly: 300, quarterly: 500 }, readAt: now() }; }));
