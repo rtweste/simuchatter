@@ -36,6 +36,17 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const stOf = cid => S.get("tg_state:" + cid, { offset: 0, me: null, chats: [], err: null, at: null });
   const fill = (t, c, cfg, u, extra = {}) => str(t).replace(/\{(\w+)\}/g, (m, k) => ({ need: cfg.need, hold: cfg.hold, modele: nameOf(c), prenom: (u && u.name) || "toi", ...extra })[k] ?? m);
 
+  // largeur et hauteur d'une vidéo MP4/MOV (lues dans son en-tête, rotation des téléphones comprise) : sans elles, Telegram l'affiche étirée
+  function vdim(fp) {
+    try { const b = fs.readFileSync(fp); let i = -1, best = null;
+      while ((i = b.indexOf("tkhd", i + 1)) > 3) { const v = b[i + 4], m = i + (v === 1 ? 56 : 44); if (m + 44 > b.length) break;
+        let w = b.readUInt32BE(m + 36) / 65536, h = b.readUInt32BE(m + 40) / 65536; if (!(w > 0 && h > 0)) continue;
+        const a = b.readInt32BE(m), bb = b.readInt32BE(m + 4); if (a === 0 && Math.abs(bb) === 65536) [w, h] = [h, w];
+        if (!best || w * h > best.w * best.h) best = { w: Math.round(w), h: Math.round(h) }; }
+      return best; } catch (e) { return null; }
+  }
+  const vidExtra = (f, fp) => { if (!f.w && fp && fs.existsSync(fp)) { const d = vdim(fp); if (d) { f.w = d.w; f.h = d.h; f.file_id = null; f.dimNew = true; } } return f.w ? { width: f.w, height: f.h } : {}; };
+
   /* ---------- appels à Telegram ---------- */
   async function tg(c, method, params, file) {
     const tok = tokenOf(c); if (!tok) throw fail(`Clé du robot absente : ajoute la variable ${varName(c)} dans Railway`);
@@ -68,10 +79,10 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     if (img && !img.file_id && !fs.existsSync(fp)) { log(c.id, "error", "Le fichier du message a disparu du site : ajoute-le de nouveau"); if (strict) throw fail("Le fichier du message a disparu du site : ajoute-le de nouveau"); }
     if (!img || !(img.file_id || fs.existsSync(fp))) return send(c, chat, text, extra);
     try { const cap = text.length <= 1024, base = { chat_id: chat, ...(cap ? { caption: text, ...extra } : {}) };
-      const vid = /^video\//.test(img.type), method = vid ? "sendVideo" : "sendPhoto", field = vid ? "video" : "photo"; if (vid) base.supports_streaming = true;
+      const vid = /^video\//.test(img.type), method = vid ? "sendVideo" : "sendPhoto", field = vid ? "video" : "photo"; if (vid) Object.assign(base, { supports_streaming: true }, vidExtra(img, fp));
       const m = img.file_id ? await tg(c, method, { ...base, [field]: img.file_id }) : await tg(c, method, base, { field, path: fp, name: img.name || (vid ? "video.mp4" : "photo.jpg"), type: img.type });
       const fid = vid ? m.video && m.video.file_id : m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
-      if (fid && !img.file_id) { const cur = cfgOf(c.id); if (cur.imgs && cur.imgs[slot] && cur.imgs[slot].file === img.file) { cur.imgs[slot].file_id = fid; S.set("tg_cfg:" + c.id, cur); } }
+      if (fid && !img.file_id) { const cur = cfgOf(c.id); if (cur.imgs && cur.imgs[slot] && cur.imgs[slot].file === img.file) { Object.assign(cur.imgs[slot], { file_id: fid, w: img.w, h: img.h }); S.set("tg_cfg:" + c.id, cur); } }
       return cap ? m : send(c, chat, text, extra); }
     catch (e) { if (strict) throw e; if (e.status === 403) { upd(c.id, chat, { blocked: 1 }); return null; } log(c.id, "error", "Photo ou vidéo du message : " + e.message); return send(c, chat, text, extra); }
   }
@@ -103,10 +114,10 @@ const slot = intro ? "welcome" : null;
     try {
       const t = cfg.teaser, fp = t && path.join(DIR, t.file);
       if (t && (t.file_id || fs.existsSync(fp))) { const vid = /^video\//.test(t.type), method = vid ? "sendVideo" : "sendPhoto", field = vid ? "video" : "photo";
-        const base = { chat_id: u.user_id, caption: cap, protect_content: true, reply_markup: kb, ...(vid ? { supports_streaming: true } : {}) };
+        const base = { chat_id: u.user_id, caption: cap, protect_content: true, reply_markup: kb, ...(vid ? { supports_streaming: true, ...vidExtra(t, fp) } : {}) };
         const m = t.file_id ? await tg(c, method, { ...base, [field]: t.file_id }) : await tg(c, method, base, { field, path: fp, name: t.name || (vid ? "teaser.mp4" : "teaser.jpg"), type: t.type });
         const fid = vid ? m.video && m.video.file_id : m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
-        if (fid && !t.file_id) { const cur = cfgOf(c.id); if (cur.teaser && cur.teaser.file === t.file) { cur.teaser.file_id = fid; S.set("tg_cfg:" + c.id, cur); } } }
+        if (fid && !t.file_id) { const cur = cfgOf(c.id); if (cur.teaser && cur.teaser.file === t.file) { Object.assign(cur.teaser, { file_id: fid, w: t.w, h: t.h }); S.set("tg_cfg:" + c.id, cur); } } }
       else await tg(c, "sendMessage", { chat_id: u.user_id, text: cap, protect_content: true, reply_markup: kb });
       if (!force) log(c.id, "reward", `${u.name || "Un abonné"} a débloqué son extrait (${cfg.need} amis)`);
     } catch (e) { if (force) throw e; upd(c.id, u.user_id, { rewarded_at: null }); log(c.id, "error", "Envoi de l'extrait : " + e.message); if (e.status === 403) upd(c.id, u.user_id, { blocked: 1 }); }
