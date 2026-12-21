@@ -413,8 +413,9 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     log(req.user.id, "a", `Message automatique de **${c.label}** modifié`, `${k} · ${text.slice(0, 60)}`); return { ok: true }; }));
 
   /* ---------- réglages : liens de déblocage (un média vendu par un lien, sans compte) et fans bloqués ---------- */
-  const ulOf = x => { const f = x.file || (Array.isArray(x.files) ? x.files[0] : null) || x.media || {}; return { id: str(x._id || x.id), title: str(x.title || x.name || ""), price: numO(x.price), slug: str(x.slug || x.token || ""), expired: !!(x.isExpired || x.expired || str(x.status).toUpperCase() === "EXPIRED" || x.expiredAt), at: x.createdAt || null,
-    sales: numO(x.numberOfUnlocks ?? x.totalUnlocks ?? x.unlocks ?? x.totalPurchases ?? x.sales), revenue: numO(x.totalRevenue ?? x.revenue ?? x.totalAmount ?? x.total_amount), views: numO(x.views ?? x.totalViews ?? x.clicks), thumb: thumbF(f) || str(x.thumbnailUrl || x.thumbnail || ""), video: isVid(f) }; };
+  const ulOf = x => { const f = (Array.isArray(x.files) ? x.files[0] : null) || x.file || {}, end = x.expiresOn || null, off = str(x.status || "active").toLowerCase() !== "active" || (end && Date.parse(end) < Date.now());
+    return { id: str(x._id || x.id), title: str(x.title || "").trim(), price: numO(x.price), fanPrice: numO(x.fanPrice), net: numO(x.creatorPrice), slug: str(x.slug || ""), url: /^https?:\/\//.test(str(x.link)) ? str(x.link) : (x.slug ? "https://www.twizz.com/decrypt?token=" + encodeURIComponent(str(x.slug)) : ""), expired: !!off, end, at: x.createdAt || null,
+      clicks: +x.numberOfClicks || 0, sales: +x.numberOfUnlocks || 0, revenue: +(x.totalEarning ?? x.totalEarnings) || 0, thumb: thumbF(f), video: isVid(f) || /\.mp4/i.test(str(f.url)) }; };
   app.get("/api/twizz/profile/:cid/unlock", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), d = dataOf(await call(c.id, "GET", `/unlock-link/search?creatorId=${encodeURIComponent(c.id)}&limit=50&offset=0&sortBy=createdAt`));
     if (req.query.shape) return { shape: shape(d) };
     const L = Array.isArray(d) ? d : (d && (d.decrypts || d.unlockLinks || d.links || d.items || d.data || d.results || d.docs)) || []; return { items: L.map(ulOf).filter(x => x.id), total: numO(d && (d.total ?? d.count)) ?? L.length, readAt: now() }; }));
