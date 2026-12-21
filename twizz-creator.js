@@ -432,6 +432,35 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   app.post("/api/twizz/profile/:cid/blocked/:id/unblock", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "POST", "/block-fans/unblock/" + encodeURIComponent(req.params.id));
     log(req.user.id, "a", `Fan débloqué pour **${c.label}**`, str((req.body || {}).username).slice(0, 60)); return { ok: true }; }));
 
+  /* ---------- réglages : liens de suivi (savoir d'où viennent les abonnés) ---------- */
+  const tkOf = (x, on) => { const st = x.stats || x; return { id: str(x._id || x.id), title: str(x.title || x.name || ""), token: str(x.token || x.slug || ""), url: /^https?:\/\//.test(str(x.link || x.url)) ? str(x.link || x.url) : "", on: x.isActive != null ? !!x.isActive : on, at: x.createdAt || null,
+    clicks: +(st.clicks ?? st.numberOfClicks ?? st.totalClicks) || 0, subs: +(st.subscribers ?? st.numberOfSubscribers ?? st.totalSubscribers ?? st.subscriptions) || 0, signups: +(st.signups ?? st.registrations ?? st.numberOfSignups ?? st.followers) || 0, revenue: +(st.revenue ?? st.totalRevenue ?? st.earnings ?? st.totalEarning) || 0 }; };
+  app.get("/api/twizz/profile/:cid/track", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), get = async on => { const j = await call(c.id, "GET", "/track-links?isActive=" + on), d = dataOf(j), dd = d && !Array.isArray(d) && d.data !== undefined ? d.data : d; return dd; };
+    const a = await get(true); if (req.query.shape) return { shape: shape(a) }; const b = await get(false), arr = d => Array.isArray(d) ? d : (d && (d.trackLinks || d.trackingLinks || d.links || d.items || d.docs)) || [];
+    return { items: [...arr(a).map(x => tkOf(x, true)), ...arr(b).map(x => tkOf(x, false))].filter(x => x.id), readAt: now() }; }));
+  app.post("/api/twizz/profile/:cid/track", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), title = str((req.body || {}).title).trim().slice(0, 60); if (!title) throw fail("Donne un nom au lien");
+    await call(c.id, "POST", "/track-links", { title }); log(req.user.id, "a", `Lien de suivi créé pour **${c.label}**`, title); return { ok: true }; }));
+  app.post("/api/twizz/profile/:cid/track/:id/toggle", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), on = !!(req.body || {}).on; await call(c.id, "PATCH", "/track-links/pos/" + encodeURIComponent(req.params.id), { isActive: on });
+    log(req.user.id, "a", `Lien de suivi ${on ? "réactivé" : "mis en pause"} pour **${c.label}**`, str((req.body || {}).title).slice(0, 60)); return { ok: true }; }));
+  app.delete("/api/twizz/profile/:cid/track/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/track-links/" + encodeURIComponent(req.params.id));
+    log(req.user.id, "a", `Lien de suivi supprimé pour **${c.label}**`, str(req.query.title).slice(0, 60)); return { ok: true }; }));
+
+  /* ---------- profil : nom, bio et photo (les informations personnelles sont renvoyées telles quelles, jamais montrées ni modifiées) ---------- */
+  app.put("/api/twizz/profile/:cid/me", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, name = str(b.name).trim().slice(0, 60), bio = str(b.bio).slice(0, 1000);
+    if (!name) throw fail("Le nom ne peut pas être vide");
+    const me = dataOf(await call(c.id, "GET", "/users/me")) || {}, priv = me.privateInfos; if (!priv || typeof priv !== "object") throw fail("Twizz n'a pas donné les informations du compte : rien n'a été envoyé");
+    const snap = JSON.stringify(priv);
+    await call(c.id, "PUT", "/users/me", { ...priv, city: me.city, name, description: bio });
+    const after = dataOf(await call(c.id, "GET", "/users/me")) || {}; PCACHE.delete("me:" + c.id);
+    log(req.user.id, "a", `Profil de **${c.label}** modifié (nom ou bio)`, name);
+    return { ok: true, name: str(after.name), bio: str(after.description), privateSame: JSON.stringify(after.privateInfos) === snap }; }));
+  app.post("/api/twizz/profile/:cid/avatar", auth, founder, (req, res) => { const chunks = []; let n = 0, dead = false;
+    let c, type; try { c = needPw(okC(req.params.cid)); type = str(req.headers["content-type"]).split(";")[0]; if (!/^image\/(jpeg|png|webp)$/.test(type)) throw fail("Envoie une image JPG, PNG ou WebP"); } catch (e) { return res.status(400).json({ error: e.message }); }
+    req.on("data", ch => { n += ch.length; if (n > 15 * 1024 * 1024) { dead = true; req.destroy(); } else chunks.push(ch); });
+    req.on("end", async () => { if (dead) return; try { const f = new FormData(); f.append("avatar", new Blob([Buffer.concat(chunks)], { type }), "avatar." + type.split("/")[1].replace("jpeg", "jpg"));
+        await call(c.id, "PUT", "/users/me/avatar", f); PCACHE.delete("me:" + c.id); log(req.user.id, "a", `Photo de profil de **${c.label}** changée`, ""); res.json({ ok: true }); } catch (e) { res.status(400).json({ error: e.message }); } });
+    req.on("error", () => { if (!res.headersSent) res.status(400).json({ error: "Envoi interrompu" }); }); });
+
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
   const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
   const vKind = f => /audio/i.test(str(f && (f.type || f.mimeType))) || f.isAudio ? "audio" : isVid(f) || /video/i.test(str(f && f.mimeType)) ? "video" : "image";
