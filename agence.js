@@ -76,7 +76,12 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     Object.values(cats).forEach(c => { c.v = r2(c.v); c.prev = r2(c.prev); c.spark = c.spark.map(r2); });
     const L = rows.filter(r => P(r.at) >= from && inScope(r) && (!c0 || cat(r.type) === c0) && (r.refund || r.net > 0)), good = L.filter(ok);   // les lignes à 0 € ne sont pas des ventes
     const fil = rows.filter(r => P(r.at) === today && ok(r) && inScope(r)).map(r => ({ id: r.id, at: r.at, net: r2(r.net), cat: cat(r.type), model: r.model || "", fan: r.fan_name || "" }));
-    res.json({ per, from, to: today, count: good.length, total: r2(good.reduce((t, r) => t + r.net, 0)), refunds: L.filter(r => r.refund).length, cats, fil,
+    // Cheval : total net du jour de toute l'agence, meilleure modèle du jour et record du mois (meilleur jour avant aujourd'hui)
+    const byDay = {}, byMod = {}; rows.forEach(r => { if (!ok(r)) return; const d = P(r.at); byDay[d] = (byDay[d] || 0) + r.net; if (d === today) byMod[r.model || "?"] = (byMod[r.model || "?"] || 0) + r.net; });
+    const mo = today.slice(0, 8), prevDays = Object.entries(byDay).filter(([d]) => d < today), inMo = prevDays.filter(([d]) => d.startsWith(mo)), pool = inMo.length ? inMo : prevDays;
+    const best = pool.reduce((b, e) => e[1] > b[1] ? e : b, ["", 0]), topM = Object.entries(byMod).sort((x, y) => y[1] - x[1])[0];
+    const cheval = { today: r2(byDay[today] || 0), rec: r2(best[1]), recDay: best[0], recMonth: !!inMo.length, top: topM ? { model: topM[0], net: r2(topM[1]) } : null };
+    res.json({ per, from, to: today, count: good.length, cheval, total: r2(good.reduce((t, r) => t + r.net, 0)), refunds: L.filter(r => r.refund).length, cats, fil,
       dayStart: Date.parse(today + "T01:00:00+01:00"),
       items: L.slice(0, 300).map(r => { const f = nth[r.fan_id]; return { id: r.id, at: r.at, model: r.model || "Sans modèle", model_id: r.model_id, cat: cat(r.type), type: lbl(r.type), fan: r.fan_name || "Fan", net: r2(r.net), refund: !!r.refund,
         n: f ? f.n : 1, ltv: f ? r2(f.s) : r2(r.net), link: r.conv_id && r.creator_id ? "/messagerie?" + new URLSearchParams({ cr: r.creator_id, conv: r.conv_id, fan: r.fan_id || "", name: r.fan_name || "" }) : null }; }),

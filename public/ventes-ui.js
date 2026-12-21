@@ -65,6 +65,37 @@ window.VENTES = (() => {
 .vt-empty{padding:30px 6px;color:#8f8f8f;font-size:14px}
 @media(max-width:1250px){.vt-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.vt-r{grid-template-columns:44px 56px 130px minmax(0,1fr) 120px}.vt-r .go{display:none}}
 @media(max-width:760px){.vt-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.vt-r{grid-template-columns:36px minmax(0,1fr) auto;padding-left:20px}.vt-r .hm,.vt-r .md{display:none}.vt-r .ic{width:30px;height:30px}}
+/* le cheval : médaillon qui apparaît quand la journée dépasse 250 € net */
+.vh{position:fixed;right:40px;bottom:92px;width:150px;z-index:60;pointer-events:none;animation:vhIn 1.1s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes vhIn{0%{opacity:0;transform:translateY(40px) scale(.6);filter:blur(8px)}100%{opacity:1;transform:none;filter:none}}
+.vh .hb{position:relative;aspect-ratio:1;perspective:700px;animation:vhFloat 5s ease-in-out infinite}
+@keyframes vhFloat{50%{transform:translateY(-7px)}}
+.vh .md{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#0a0a0a;border:1px solid rgba(255,255,255,.55);box-shadow:0 30px 60px rgba(0,0,0,.65),inset 0 0 0 6px rgba(255,255,255,.05),inset 0 1px 0 rgba(255,255,255,.5)}
+.vh .md img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vh .md::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(120% 80% at 30% 0%,rgba(255,255,255,.22),transparent 45%),radial-gradient(110% 55% at 50% 112%,rgba(10,10,10,.95) 35%,transparent 75%)}
+.vh .sh{position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:vhSh 4.2s cubic-bezier(.6,0,.2,1) infinite;z-index:1}
+@keyframes vhSh{0%,55%{left:-60%}85%,100%{left:130%}}
+.vh .r1{position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.vh .r2{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);animation:vhSpin 22s linear infinite,vhRing .9s cubic-bezier(.2,1.3,.4,1) both;filter:drop-shadow(0 0 6px rgba(255,255,255,.6))}
+@keyframes vhSpin{to{transform:rotate(360deg)}}@keyframes vhRing{from{opacity:0;scale:.7}}
+.vh .gl{position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.4),transparent 60%);opacity:0;transition:opacity .8s}
+.vh.rec .gl{opacity:1;animation:vhGl 1.8s ease-in-out infinite}@keyframes vhGl{50%{transform:scale(1.1);opacity:.7}}
+.vh .cr{position:absolute;left:50%;top:-60px;width:64px;margin-left:-32px;filter:drop-shadow(0 0 10px rgba(255,255,255,.55));animation:vhCrIn 1s cubic-bezier(.2,1.5,.4,1) both,vhCr 3s 1s ease-in-out infinite}
+@keyframes vhCrIn{from{opacity:0;transform:translateY(-60px) rotate(-25deg) scale(1.6)}}@keyframes vhCr{50%{transform:translateY(-4px) rotate(-3deg)}}
+.vh .bb{position:absolute;right:108%;top:4%;width:max-content;max-width:260px;padding:11px 15px;border-radius:18px 18px 4px 18px;background:rgba(245,245,245,.96);color:#0a0a0a;box-shadow:0 20px 40px rgba(0,0,0,.5);transform-origin:100% 100%}
+.vh .bb b{display:block;font:800 15px/1.25 Inter,sans-serif;letter-spacing:-.01em}.vh .bb span{display:block;margin-top:4px;font:600 11.5px Inter,sans-serif;color:#5a5a5a}
+.vh .bb.pa{animation:vhBa .6s cubic-bezier(.34,1.56,.64,1) both}.vh .bb.pb{animation:vhBb .6s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes vhBa{from{opacity:0;transform:translateX(10px) scale(.6)}}@keyframes vhBb{from{opacity:0;transform:translateX(10px) scale(.6)}}
+.vh .ti{position:absolute;left:50%;bottom:-42px;transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:99px;background:rgba(10,10,10,.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.35);color:#f5f5f5;font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:.18em}
+.vh .cf{position:absolute;left:-160px;right:-40px;top:-260px;height:560px;overflow:hidden}
+.vh .cf i{position:absolute;top:-20px;border-radius:2px;animation:vhCf linear infinite}@keyframes vhCf{to{transform:translateY(600px) rotate(720deg)}}
+.vh.rec .md{border-color:#fff;animation:vhRec 1.6s ease-in-out infinite}
+@keyframes vhRec{0%,100%{box-shadow:0 0 0 1px #fff,0 0 30px rgba(255,255,255,.7),0 0 80px rgba(255,255,255,.35),0 30px 60px rgba(0,0,0,.6)}50%{box-shadow:0 0 0 1px #fff,0 0 46px rgba(255,255,255,.9),0 0 120px rgba(255,255,255,.45),0 30px 60px rgba(0,0,0,.6)}}
+.vh-band{position:fixed;left:50%;top:26px;transform:translateX(-50%);z-index:61;display:flex;align-items:center;gap:14px;padding:12px 20px;border-radius:16px;background:linear-gradient(135deg,#fff,#d4d4d4);color:#0a0a0a;box-shadow:0 20px 60px rgba(255,255,255,.25);pointer-events:none;animation:vhBand 8s cubic-bezier(.2,1.4,.4,1) both}
+.vh-band span{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.3em}.vh-band b{font:900 18px Inter,sans-serif}
+@keyframes vhBand{0%{opacity:0;transform:translateX(-50%) translateY(-40px) scale(.8)}8%,88%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+@media(max-width:760px){.vh{width:96px;right:16px;bottom:84px}.vh .bb{display:none}.vh .ti{font-size:9px;bottom:-34px}}
+@media(prefers-reduced-motion:reduce){.vh,.vh .hb,.vh .sh,.vh .r2,.vh .cr,.vh .bb,.vh-band,.vh.rec .md,.vh.rec .gl{animation:none!important}.vh .cf{display:none}}
 @media(prefers-reduced-motion:reduce){.vt-dot,.vt-c,.vt-r,.vt-line,.vt-r.fresh::after{animation:none!important}.vt-line{stroke-dashoffset:0}}`;
   let host = null, V = null, PER = "quinzaine", CAT0 = "", MOD = null, Q = "", LIMIT = 60, SEEN = null, FRESH = new Set(), HI = null, models = [], qT = 0;
   const q = s => host.querySelector(s);
@@ -74,7 +105,7 @@ window.VENTES = (() => {
     // nouvelles ventes depuis le dernier passage : la comète part pour chacune
     const ids = new Set((d.fil || []).map(x => x.id)); let news = [];
     if (SEEN) news = (d.fil || []).filter(x => !SEEN.has(x.id) && Date.now() - x.at < 15 * 60e3).sort((a, b) => a.at - b.at);
-    SEEN = SEEN ? new Set([...SEEN, ...ids]) : ids; news.forEach(n => FRESH.add(n.id)); V = d; paint();
+    SEEN = SEEN ? new Set([...SEEN, ...ids]) : ids; news.forEach(n => FRESH.add(n.id)); V = d; paint(); horse(d.cheval);
     news.slice(-4).forEach((n, i) => setTimeout(() => comet(n), 400 + i * 1900));
   }
   function paint() {
@@ -117,6 +148,37 @@ window.VENTES = (() => {
       : `<div class="vt-empty">Aucune vente sur cette période${CAT0 ? " pour ce type" : ""}.</div>`;
     const mb = q(".vt-more"); if (mb) mb.onclick = () => { LIMIT += 60; paint(); };
   }
+
+  /* ---------- le cheval : au-dessus de 250 € net dans la journée (toute l'agence) ---------- */
+  const HZ = { el: null, d: null, ph: 0, iv: 0, lvl: -1, band: false };
+  const fmtH = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" });
+  function horseOn() { return !!(HZ.el && HZ.el.style.display !== "none"); }
+  function horse(ch) {
+    if (!ch) return; HZ.d = ch; const t = ch.today, on = t >= 250, rec = ch.rec > 0 && t > ch.rec;
+    if (!HZ.el) { const e = document.createElement("div"); e.className = "vh"; e.setAttribute("aria-hidden", "true"); e.style.display = "none";
+      const cf = Array.from({ length: 26 }, (_, i) => { const r = Math.sin(i * 12.9898) * 43758.5453, f = r - Math.floor(r); return `<i style="left:${(f * 100).toFixed(1)}%;width:${(5 + f * 6).toFixed(0)}px;height:${(9 + f * 8).toFixed(0)}px;background:${i % 3 ? "#f5f5f5" : "#8f8f8f"};animation-delay:${(-f * 3).toFixed(2)}s;animation-duration:${(2.2 + f * 1.8).toFixed(2)}s"></i>`; }).join("");
+      e.innerHTML = `<div class="cf" style="display:none">${cf}</div><div class="bb pa"><b></b><span></span></div><div class="hb"><div class="gl"></div>
+        <svg class="r2" viewBox="0 0 200 200" style="display:none"><circle cx="100" cy="100" r="97" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="2 6" stroke-linecap="round"/><circle cx="100" cy="3" r="2.6" fill="#fff"/><circle cx="100" cy="197" r="1.6" fill="rgba(255,255,255,.6)"/></svg>
+        <div class="r1"></div><div class="md"><img src="/img/cheval.jpg" alt=""><i class="sh"></i></div>
+        <svg class="cr" viewBox="0 0 120 64" style="display:none"><path d="M14 54 L8 16 L36 36 L60 6 L84 36 L112 16 L106 54 Z" fill="rgba(255,255,255,.08)" stroke="#f5f5f5" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 60 H104" stroke="#f5f5f5" stroke-width="2.2" stroke-linecap="round"/><circle cx="60" cy="6" r="3.4" fill="#fff"/><circle cx="8" cy="16" r="2.6" fill="#fff"/><circle cx="112" cy="16" r="2.6" fill="#fff"/></svg></div><div class="ti"></div>`;
+      document.body.appendChild(e); HZ.el = e; HZ.iv = setInterval(() => { HZ.ph++; say(); }, 6000); }
+    const e = HZ.el, lvl = t >= 600 ? 2 : t >= 400 ? 1 : 0;
+    e.style.display = on ? "" : "none"; e.classList.toggle("rec", rec);
+    e.querySelector(".r2").style.display = lvl >= 1 ? "" : "none"; e.querySelector(".cr").style.display = lvl >= 2 ? "" : "none"; e.querySelector(".cf").style.display = lvl >= 2 ? "" : "none";
+    e.querySelector(".ti").textContent = rec ? "NOUVEAU RECORD" : "PALIER " + [250, 400, 600][lvl] + " €";
+    if (lvl !== HZ.lvl) { HZ.lvl = lvl; say(); }
+    // bandeau « nouveau record » : une fois par jour et par navigateur
+    if (rec && !HZ.band) { HZ.band = true; let k = "vhRec" + new Date(Date.now() - 3600e3).toISOString().slice(0, 10), seen = false; try { seen = localStorage.getItem(k) === "1"; localStorage.setItem(k, "1"); } catch (x) {}
+      if (!seen) { const b = document.createElement("div"); b.className = "vh-band"; b.setAttribute("role", "status"); b.innerHTML = `<span>NOUVEAU RECORD</span><b>${eur(t)} aujourd'hui</b>`; document.body.appendChild(b); setTimeout(() => b.remove(), 8200); } }
+  }
+  function say() {
+    const d = HZ.d; if (!d || !HZ.el) return; const t = d.today, rec = d.rec > 0 && t > d.rec, next = t < 400 ? 400 : t < 600 ? 600 : null, h = parseInt(fmtH.format(new Date()), 10);
+    const L = [[eur(t) + " et il n'est que " + h + " h", "La journée est validée"]];
+    if (d.top) L.push([d.top.model + " porte l'équipe", eur(d.top.net) + " rien que pour elle"]);
+    if (d.rec > 0) L.push(rec ? ["Record battu de " + eur(t - d.rec), "Ancien record : " + eur(d.rec)] : ["Encore " + eur(d.rec - t) + " pour le record", (d.recMonth ? "Meilleur jour du mois : " : "Meilleur jour récent : ") + eur(d.rec)]);
+    L.push(next ? ["Prochain palier : " + eur(next), "Plus que " + eur(next - t)] : ["Plus de palier, que de la gloire", eur(t) + " aujourd'hui"]);
+    const p = L[HZ.ph % L.length], bb = HZ.el.querySelector(".bb"); bb.className = "bb " + (HZ.ph % 2 ? "pa" : "pb"); bb.querySelector("b").textContent = p[0]; bb.querySelector("span").textContent = p[1];
+  }
   /* ---------- la comète : la tête traverse l'écran et se pose sur le point de la vente ---------- */
   const E = { cv: null, g: null, img: null, parts: [], rings: [], comets: [], flashes: [], run: false };
   function ensure() {
@@ -125,11 +187,11 @@ window.VENTES = (() => {
     const rs = () => { const d = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * d; c.height = innerHeight * d; E.g.setTransform(d, 0, 0, d, 0, 0); }; rs(); addEventListener("resize", rs);
   }
   function comet(n) {
-    const b = host && host.querySelector(`.vt-dot[data-id="${CSS.escape(n.id)}"]`); if (!b) return;
-    const r = b.getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + 9;
+    const onH = horseOn(), b = onH ? HZ.el.querySelector(".md") : host && host.querySelector(`.vt-dot[data-id="${CSS.escape(n.id)}"]`); if (!b) return;
+    const r = b.getBoundingClientRect(), tx = r.left + r.width / 2, ty = onH ? r.top + r.height / 2 : r.top + 9;
     if (ty < -50 || ty > innerHeight + 50) return;   // le fil n'est pas à l'écran : pas de comète
     ensure(); const big = n.net >= 50, H = innerHeight, st = still();
-    E.comets.push({ sx: -180, sy: H + 180, cx: Math.max(80, tx * .18), cy: Math.max(-120, Math.min(ty - 380, 60)), tx, ty, amt: n.net, big, model: n.model, fan: n.fan, id: n.id, t0: performance.now(), pre: st ? 0 : 380, dur: st ? 0 : (big ? 1500 : 1250), size: big ? 150 : 108, hist: [], hit: false, still: st });
+    E.comets.push({ sx: -180, sy: H + 180, cx: Math.max(80, tx * .18), cy: Math.max(-120, Math.min(ty - 380, 60)), tx, ty, amt: n.net, big, model: n.model, fan: n.fan, id: n.id, t0: performance.now(), pre: st ? 0 : 380, dur: st ? 0 : (big ? 1500 : 1250), size: onH ? 92 : big ? 150 : 108, hist: [], hit: false, still: st, onH });
     if (!E.run) { E.run = true; requestAnimationFrame(loop); }
   }
   const bez = (c, e) => { const u = 1 - e; return [u * u * c.sx + 2 * u * e * c.cx + e * e * c.tx, u * u * c.sy + 2 * u * e * c.cy + e * e * c.ty]; };
@@ -137,6 +199,7 @@ window.VENTES = (() => {
     c.hit = true; c.ti = now; HI = c.id; const dot = host.querySelector(`.vt-dot[data-id="${CSS.escape(c.id)}"]`); if (dot) dot.classList.add("hi");
     setTimeout(() => { if (HI === c.id) HI = null; const d2 = host.querySelector(`.vt-dot[data-id="${CSS.escape(c.id)}"]`); if (d2) d2.classList.remove("hi"); }, 2600);
     if (c.still) return;
+    if (c.onH && HZ.el) { const m = HZ.el.querySelector(".md"); if (m && m.animate) m.animate([{ transform: "rotateY(0) scale(1)" }, { transform: "rotateY(200deg) scale(1.12)", offset: .5 }, { transform: "rotateY(340deg) scale(1.03)", offset: .8 }, { transform: "rotateY(360deg) scale(1)" }], { duration: 1200, easing: "cubic-bezier(.3,.7,.25,1)" }); }
     for (let i = 0, n = c.big ? 120 : 70; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (2 + Math.random() * 7) * (c.big ? 1.35 : 1);
       E.parts.push({ x: c.tx, y: c.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, g: .2, dr: .965, t0: now, life: 700 + Math.random() * 700, r: 1.2 + Math.random() * 2.6, c: Math.random() < .7 ? 255 : 170 }); }
     [0, 110, 240].slice(0, c.big ? 3 : 2).forEach((d, i) => E.rings.push({ x: c.tx, y: c.ty, t0: now + d, dur: 900 + i * 150, max: (c.big ? 230 : 150) * (1 - i * .18), w: 3 - i }));
