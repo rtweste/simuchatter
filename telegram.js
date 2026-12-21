@@ -32,7 +32,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     welcome: "Salut {prenom} 👋\nJe t'envoie un extrait exclusif de {modele} dès que tu as rempli ces deux missions.\n\nRéservé aux plus de 18 ans.", nudge: true,
     reward: "Bravo, c'est débloqué 🔓\nLa suite est sur mon Twizz 👇",
     announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", teaser: null, chat: null, imgs: {} };
-  const cfgOf = cid => ({ ...DEF, ...S.get("tg_cfg:" + cid, {}) });
+  const cfgOf = cid => { const o = S.get("tg_cfg:" + cid, {}); return { ...DEF, ...o, imgs: { ...(o.imgs || {}) } }; };   // imgs recopié : jamais partagé entre deux modèles
   const stOf = cid => S.get("tg_state:" + cid, { offset: 0, me: null, chats: [], err: null, at: null });
   const fill = (t, c, cfg, u, extra = {}) => str(t).replace(/\{(\w+)\}/g, (m, k) => ({ need: cfg.need, hold: cfg.hold, modele: nameOf(c), prenom: (u && u.name) || "toi", ...extra })[k] ?? m);
 
