@@ -119,7 +119,7 @@ function draw() {
           <span class="lb">Objectif 1</span><input class="in" id="step1" maxlength="200" value="${esc(c.step1)}" style="width:100%">
           <span class="lb">Objectif 2</span><input class="in" id="step2" maxlength="200" value="${esc(c.step2)}" style="width:100%">
           <span class="lb">Phrase sous les objectifs</span><input class="in" id="hint" maxlength="300" value="${esc(c.hint)}" style="width:100%">
-          <span class="lb">Message avec l'extrait</span><textarea class="in" id="reward" maxlength="900">${esc(c.reward)}</textarea>
+          <span class="lb">Message avec l'extrait</span><textarea class="in" id="reward" maxlength="900">${esc(c.reward)}</textarea><div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${s5 ? "Changer l'extrait" : "Ajouter l'extrait (photo ou vidéo)"}<input type="file" id="file2" accept="video/mp4,video/quicktime,image/jpeg,image/png" hidden></label>${s5 ? `<button class="bt r" id="rmT2">Retirer</button><span class="mut">${/^video/.test(c.teaser.type) ? "Vidéo" : "Photo"} : ${esc(c.teaser.name)} · ${mb(c.teaser.size)}</span>` : `<span class="mut">C'est le teaser envoyé quand les amis sont validés.</span>`}<span class="mut" id="upS2"></span></div>
           <span class="lb">Annonce dans le canal</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo ou vidéo de l'annonce")}
           <span class="lb">Bouton de l'annonce</span><input class="in" id="annBtn" maxlength="40" value="${esc(c.annBtn)}" style="width:100%">
           <p class="mut" style="margin:10px 0 0">Les photos et vidéos restent soft, sans nudité (45 Mo au plus) : Telegram ne vérifie pas l'âge. Tu peux écrire {need} pour le nombre d'amis, {modele} pour le nom de la modèle et {prenom} pour le prénom de l'abonné.</p></details>
@@ -162,6 +162,8 @@ function draw() {
     x.onload = () => { UP = false; let j = {}; try { j = JSON.parse(x.responseText); } catch (er) {} if (x.status === 200) { keepOpen(); merge(j); toast(okMsg); } else { if (sp) sp.textContent = ""; toast(j.error || "L'envoi a échoué (code " + x.status + ")", 1); } };
     x.onerror = () => { UP = false; if (sp) sp.textContent = ""; toast("L'envoi a été coupé : réessaie", 1); }; x.send(f); };
   q("#file").onchange = e => upFile(`/api/tg/${CUR}/teaser`, e.target.files[0], q("#upS"), 45e6, "Extrait enregistré");
+  q("#file2").onchange = e => upFile(`/api/tg/${CUR}/teaser`, e.target.files[0], q("#upS2"), 45e6, "Extrait enregistré");
+  const rm2 = q("#rmT2"); if (rm2) rm2.onclick = async () => { try { keepOpen(); merge(await api(`/api/tg/${CUR}/teaser`, { method: "DELETE" })); toast("Extrait retiré"); } catch (e) { toast(e.message, 1); } };
   qa("[data-img]").forEach(i => i.onchange = e => upFile(`/api/tg/${CUR}/img/${i.dataset.img}`, e.target.files[0], q(`[data-ups="${i.dataset.img}"]`), 45e6, "Fichier enregistré"));
   qa("[data-rmimg]").forEach(b => b.onclick = async () => { try { keepOpen(); merge(await api(`/api/tg/${CUR}/img/${b.dataset.rmimg}`, { method: "DELETE" })); toast("Fichier retiré"); } catch (e) { toast(e.message, 1); } });
   const bph = q("#bph"); if (bph) bph.onchange = e => upFile(`/api/tg/${CUR}/bot/photo`, e.target.files[0], q("#bphS"), 9e6, "Photo de profil changée");
