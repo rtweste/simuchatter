@@ -14,20 +14,21 @@ html,body{overflow-x:clip}
 .cap{font:500 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#8f8f8f}
 .hd h1{margin:0;font:900 38px/1 Inter;letter-spacing:-.04em;color:#f5f5f5}
 .sub{margin-top:10px;display:flex;align-items:center;gap:9px;font-size:14px;color:#8f8f8f}.sub i{flex:none;width:8px;height:8px;border-radius:50%;background:#f5f5f5}
-.ms{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 18px}
+.toprow{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin:22px 0 4px}
+.ms{display:flex;flex-wrap:wrap;gap:8px}
 .ms button{display:flex;align-items:center;gap:10px;height:46px;padding:0 18px 0 8px;border-radius:99px;border:1px solid #262626;background:#121212;color:#bdbdbd;font:800 13.5px Inter;cursor:pointer;transition:all .3s}
 .ms button i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1e1e1e;font-style:normal;font-weight:900}
 .ms button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;border-color:transparent}.ms button.on i{background:#0a0a0a;color:#fff}
 .ms button em{font:700 10.5px Inter;font-style:normal;padding:2px 7px;border-radius:99px;border:1px solid currentColor;opacity:.7}
+.seg2{display:inline-flex;gap:4px;padding:5px;border:1px solid #1f1f1f;border-radius:16px;background:#0f0f0f;flex:none}
+.seg2 button{min-height:40px;padding:0 20px;border:0;border-radius:11px;background:transparent;color:#a8a8a8;font:700 13.5px Inter;cursor:pointer;transition:all .25s}
+.seg2 button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;font-weight:800}
 .pn{position:relative;padding:22px 24px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.085);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px -30px #000;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .pn h2{margin:0 0 4px;font:800 17px Inter;letter-spacing:-.02em;color:#f5f5f5}.pn .mut{font-size:13px;color:#8f8f8f;line-height:1.5}
 .row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .st b{display:block;margin-top:12px;font:900 34px Inter;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#f5f5f5}.st small{display:block;margin-top:4px;font-size:12.5px;color:#8f8f8f}
 .st.hero{background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b4b4b4 100%);border-color:#f5f5f5}.st.hero .cap{color:#3a3a3a}.st.hero b{color:#0a0a0a}.st.hero small{color:#3a3a3a}
 .cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}.col{display:flex;flex-direction:column;gap:18px;min-width:0}
-.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.06)}.step:last-child{border-bottom:0;padding-bottom:2px}
-.step .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid #333;font:800 13px Inter;color:#bdbdbd}.step.ok .n{background:#f5f5f5;color:#0a0a0a;border-color:#f5f5f5}
-.step b{display:block;font:700 14.5px Inter;color:#f5f5f5}.step p{margin:4px 0 0;font-size:13px;color:#8f8f8f;line-height:1.55}.step code{font:600 12.5px "JetBrains Mono",monospace;color:#f5f5f5;background:#161616;border:1px solid #2a2a2a;border-radius:7px;padding:2px 7px}
 .ln{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.ln>*{margin:0!important}
 .in{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:13px;background:#0e0e0e;border:1px solid #262626;color:#f5f5f5;font:600 14px Inter;outline:none;box-sizing:border-box}.in:focus{border-color:#8f8f8f}
 textarea.in{height:auto;min-height:92px;padding:12px 14px;line-height:1.5;resize:vertical;width:100%}
@@ -37,7 +38,7 @@ textarea.in{height:auto;min-height:92px;padding:12px 14px;line-height:1.5;resize
 .onl{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .err{margin-top:10px;padding:10px 13px;border-radius:12px;border:1px solid rgba(255,107,107,.3);color:#ff8f8f;font-size:13px;line-height:1.5}
 .bars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:18px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;min-width:0}
-.bars i{display:block;border-radius:4px 4px 2px 2px;background:#f5f5f5;min-height:0;transition:height .9s cubic-bezier(.16,1,.3,1)}.bars i{border-radius:3px}.bars i.m{background:#9a9a9a}.bars i.d{background:#3d3d3d}
+.bars i{display:block;border-radius:3px;background:#f5f5f5;min-height:0;transition:height .9s cubic-bezier(.16,1,.3,1)}.bars i.m{background:#9a9a9a}.bars i.d{background:#3d3d3d}
 .ax{display:flex;justify-content:space-between;margin-top:8px;font:500 10.5px "JetBrains Mono",monospace;color:#6f6f6f}
 .lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:#8f8f8f}.lg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:#f5f5f5;margin-right:6px}.lg span.m::before{background:#9a9a9a}.lg span.d::before{background:#3d3d3d}
 .lk{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}.lk:last-child{border-bottom:0;padding-bottom:2px}.lk .nm{flex:1;min-width:0}.lk .nm b{display:block;font:700 14px Inter;color:#f5f5f5}.lk .nm small{font-size:12px;color:#8f8f8f}.lk code{font:500 11.5px "JetBrains Mono",monospace;color:#bdbdbd;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk .bt{height:38px;padding:0 14px}
@@ -50,8 +51,81 @@ textarea.in{height:auto;min-height:92px;padding:12px 14px;line-height:1.5;resize
 details.adv summary{cursor:pointer;margin-top:16px;font:700 13px Inter;color:#bdbdbd}
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:90;padding:12px 18px;border-radius:14px;background:#f5f5f5;color:#0a0a0a;font:700 13.5px Inter;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.3,1.4,.5,1);max-width:calc(100vw - 40px)}.toast.on{opacity:1;transform:translate(-50%,0)}.toast.k{background:#2a1212;color:#ffb3b3;border:1px solid rgba(255,107,107,.4)}
 .soon{padding:40px 10px;color:#8f8f8f}
-@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.lk code{display:none}.tf{padding:18px 14px 130px}.hd h1{font-size:30px}.pn{padding:18px 16px;border-radius:20px}.st b{font-size:26px}.f2{grid-template-columns:minmax(0,1fr)}.ms button{height:42px}}
+/* ---- Mise en route : chemin + étapes + téléphone ---- */
+.tfw{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;align-items:flex-start}
+.tfw>.pn{flex:999 1 520px;min-width:0;padding:28px 30px 24px;border-radius:28px}
+.stage{flex:1 1 360px;max-width:420px;min-width:0;padding:22px 18px 22px;border-radius:28px;overflow:hidden;position:sticky;top:18px}
+.stage::before{content:"";position:absolute;left:50%;top:160px;width:420px;height:420px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.1),transparent);pointer-events:none}
+.stage>*{position:relative}
+.sthd{display:flex;align-items:center;justify-content:space-between;gap:10px}.sthd em{font:600 11.5px Inter;font-style:normal;color:#a8a8a8;display:inline-flex;align-items:center;gap:6px}.sthd em i{width:7px;height:7px;border-radius:50%;background:#5fd3a2}
+.focus{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:9px;font:600 12.5px Inter;color:#e6e6e6;text-align:center}.focus i{width:14px;height:14px;flex:none;border-radius:5px;box-shadow:0 0 0 2px #fff,0 0 0 5px rgba(255,255,255,.16)}
+.jr{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.jr button{height:28px;padding:0 10px;border-radius:99px;border:1px solid #2a2a2a;background:transparent;color:#8a8a8a;font:600 11.5px Inter;cursor:pointer}.jr button.on{background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a;font-weight:800}
+.chemin{display:flex;align-items:flex-start;overflow-x:auto;padding:6px 4px 2px}
+.cnode{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none;width:112px;text-align:center;cursor:pointer;background:none;border:0;padding:0;transition:transform .3s}.cnode:hover{transform:translateY(-2px)}
+.cdot{width:44px;height:44px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font:800 16px Inter;transition:all .3s}
+.cdot.todo{background:#121212;border:1px solid #2c2c2c;color:#8a8a8a}
+.cdot.cur{background:linear-gradient(135deg,#fff,#cfcfcf);color:#0a0a0a;font-weight:900;box-shadow:0 0 0 6px rgba(245,245,245,.13),0 12px 30px rgba(255,255,255,.25)}
+.cdot.done{background:#f5f5f5;color:#0a0a0a}
+.cnode b{display:block;font:600 13.5px Inter;color:#8a8a8a}.cnode small{display:block;margin-top:2px;font:400 11.5px Inter;color:#8a8a8a}
+.cnode.cur b{color:#f5f5f5;font-weight:800}.cnode.cur small{color:#cfcfcf}.cnode.done b{color:#cfcfcf}.cnode.done small{color:#8fe3bf}
+.cline{flex:1;min-width:14px;height:2px;border-radius:2px;background:#232323;margin-top:21px;transition:background .4s}.cline.done{background:#f5f5f5}
+.whd{display:flex;align-items:center;justify-content:space-between;gap:12px}.whd em{font:600 12px Inter;font-style:normal;color:#a8a8a8;display:inline-flex;align-items:center;gap:6px}
+.wcap{font:500 11px "JetBrains Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:#8f8f8f}
+.wtitle{margin:12px 0 0!important;font:800 30px Inter!important;letter-spacing:-.03em!important;color:#f5f5f5}
+.wdesc{margin:10px 0 20px;max-width:560px;font-size:14.5px;color:#a8a8a8;line-height:1.6}
+.tk{display:flex;gap:14px;padding:18px 0;border-top:1px solid rgba(255,255,255,.07)}
+.tk>.n{width:28px;height:28px;flex:none;box-sizing:border-box;border-radius:50%;border:1px solid #3a3a3a;color:#cfcfcf;display:grid;place-items:center;font:800 12.5px Inter}.tk.ok>.n{background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a}
+.tk>div{flex:1;min-width:0}.tk h3{margin:0 0 8px;font:700 15px/28px Inter;color:#f5f5f5}.tk p{margin:0;font-size:13.5px;color:#a8a8a8;line-height:1.6}
+.tk code,.tfw code{font:500 12.5px "JetBrains Mono",monospace;color:#f5f5f5;background:#1a1a1a;border:1px solid #2c2c2c;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.tk .in{background:#0c0c0c}
+.okc{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border-radius:99px;background:rgba(95,211,162,.1);border:1px solid rgba(95,211,162,.28);color:#8fe3bf;font:700 12px Inter;white-space:nowrap;flex:none}
+.cardr{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#0c0c0c;border:1px solid #2a2a2a;margin-top:8px}.cardr:first-child{margin-top:0}.cardr.sel{border-color:#f5f5f5}.cardr.good{background:rgba(95,211,162,.06);border-color:rgba(95,211,162,.22)}
+.cardr .tx{flex:1;min-width:0}.cardr .tx b{display:block;font:700 14.5px Inter;color:#f5f5f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cardr .tx small{display:block;font-size:12.5px;color:#a8a8a8;line-height:1.5}
+.cardr code.u{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;border:0;background:none;padding:0;color:#cfcfcf}
+.avr{flex:none;border-radius:50%;background:linear-gradient(160deg,#f6f6f6,#8e8e8e);display:grid;place-items:center;color:#0a0a0a;font-weight:800}
+.thumb{width:54px;height:54px;flex:none;border-radius:12px;background:radial-gradient(90% 70% at 30% 25%,rgba(255,255,255,.34),transparent 60%),linear-gradient(155deg,#4b4f58,#1d2026 70%);display:grid;place-items:center;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 9px;border-radius:99px;background:#171717;border:1px solid #2c2c2c;font:600 12.5px Inter;color:#e6e6e6}.chips span.off{color:#8a8a8a}.chips span svg{color:#8fe3bf}.chips span.off svg{display:none}
+.stp{display:flex;align-items:center;gap:10px}.stp button{width:36px;height:36px;border-radius:10px;border:1px solid #2c2c2c;background:#171717;color:#f5f5f5;font:600 17px Inter;cursor:pointer}.stp button:hover{border-color:#555}.stp b{min-width:30px;text-align:center;font:800 22px Inter;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#f5f5f5}.stp span{font-size:13px;color:#8f8f8f}
+.tipb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.035);border:1px dashed rgba(255,255,255,.14);font-size:13px;line-height:1.6;color:#a8a8a8}.tipb svg{flex:none;margin-top:2px;color:#cfcfcf}
+.act{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:20px;background:#0c0c0c;border:1px solid #3a3a3a}.act b{display:flex;align-items:center;gap:9px;font:800 18px Inter;letter-spacing:-.02em;color:#f5f5f5}.act small{display:block;margin-top:4px;font-size:13px;color:#a8a8a8}.act>div{flex:1;min-width:0}
+.act.live{background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b9b9b9 100%);border-color:transparent}.act.live b{color:#0a0a0a}.act.live small{color:#3a3a3a}.act.live b i{width:9px;height:9px;border-radius:50%;background:#0f9d63}.act.live .sw{background:#0a0a0a}.act.live .sw::after{background:#f5f5f5}
+.wnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.07)}
+.wnav .bt{height:52px;border-radius:15px;font-size:14.5px}.wnav .prev{display:flex;align-items:center;gap:6px;background:transparent;color:#cfcfcf;padding:0 20px 0 14px}.wnav .next{flex:1;min-width:200px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;box-shadow:0 10px 28px rgba(255,255,255,.14)}
+.saved{margin-top:12px;display:flex;align-items:center;gap:7px;font-size:12px;color:#8a8a8a}
+.stepin{animation:tfUp .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes halo{0%,100%{box-shadow:0 0 0 2px #fff,0 0 0 7px rgba(255,255,255,.16)}50%{box-shadow:0 0 0 2px #fff,0 0 0 12px rgba(255,255,255,.05)}}
+.hl{animation:halo 2.4s ease-in-out infinite;box-shadow:0 0 0 2px #fff,0 0 0 7px rgba(255,255,255,.16)}
+.phone{position:relative;width:318px;max-width:100%;margin:18px auto 0}
+.phone>s{position:absolute;width:3px;border-radius:2px;background:linear-gradient(180deg,#4a4a4c,#232325)}
+.phb{position:relative;border-radius:54px;padding:3px;background:linear-gradient(150deg,#6a6a6d 0%,#2a2a2c 22%,#18181a 55%,#4a4a4d 100%);box-shadow:0 60px 90px -30px rgba(0,0,0,.9),0 30px 60px -20px rgba(255,255,255,.07),0 0 0 1px #000}
+.phb>div{border-radius:51px;padding:8px;background:#000}
+.pscreen{position:relative;height:640px;border-radius:43px;overflow:hidden;display:flex;flex-direction:column;background:#0e1621;font-family:Inter,sans-serif}
+.pscreen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:43px;background:linear-gradient(125deg,rgba(255,255,255,.07) 0%,transparent 24%)}
+.pstatus{position:relative;height:50px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0 28px;color:#fff;font:700 15px Inter;background:#17212b}
+.pstatus u{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:84px;height:28px;background:#000;border-radius:18px}.pstatus span{display:flex;align-items:center;gap:6px}
+.phdr{flex:none;display:flex;align-items:center;gap:10px;padding:6px 14px 9px 8px;background:#17212b;border-bottom:1px solid #0b121b;color:#6d7f8f}
+.phdr .pbk{display:flex;color:#5eb5f7}.pav{flex:none;border-radius:50%;background:linear-gradient(160deg,#f6f6f6,#8e8e8e);display:grid;place-items:center;color:#0a0a0a;font-weight:800}
+.phdr .nm{flex:1;min-width:0;font:700 15.5px/1.25 Inter;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.phdr .nm small{display:block;font:400 12.5px Inter;color:#6d7f8f}
+.ppin{flex:none;display:flex;align-items:center;gap:10px;padding:7px 14px;background:#17212b;border-bottom:1px solid #0b121b}.ppin i{width:2px;height:30px;border-radius:2px;background:#5eb5f7}.ppin div{flex:1;min-width:0;font:400 12.5px/1.3 Inter;color:#c4d0db;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ppin b{display:block;color:#5eb5f7;font-weight:700}
+.pchat{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;padding:12px 10px;background-color:#0e1621;background-image:radial-gradient(circle at 18% 12%,rgba(120,150,185,.1),transparent 38%),radial-gradient(circle at 88% 58%,rgba(120,150,185,.08),transparent 42%)}
+.pchat.mid{justify-content:center}.pchat>*{flex-shrink:0}
+.psys{align-self:center;max-width:88%;text-align:center;background:rgba(8,14,22,.65);color:#c9d6e2;font:600 11.5px/1.4 Inter;padding:5px 12px;border-radius:12px}
+.pbub{position:relative;max-width:84%;align-self:flex-start;background:#182533;border-radius:16px 16px 16px 6px;overflow:hidden;color:#f1f5f8;font:400 13.5px/1.45 Inter;padding:8px 12px 9px;word-break:break-word}
+.pbub.fl{padding:0}.pbub.fl>.tx{padding:8px 12px 9px}
+.ptm{float:right;margin:6px -2px -3px 10px;font-size:10.5px;color:#6f8499}
+.pmedia{position:relative;height:170px;min-width:230px;background:radial-gradient(90% 70% at 30% 25%,rgba(255,255,255,.34),transparent 60%),radial-gradient(70% 80% at 78% 80%,rgba(255,255,255,.16),transparent 62%),linear-gradient(155deg,#4b4f58,#1d2026 70%);display:grid;place-items:center}
+.pplay{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.48);display:grid;place-items:center;color:#fff;padding-left:3px;box-sizing:border-box}
+.pdur,.pbadge{position:absolute;top:9px;background:rgba(0,0,0,.55);border-radius:9px;padding:3px 8px;font:800 10.5px Inter;color:#fff;display:flex;align-items:center;gap:5px}.pdur{left:9px}.pbadge{right:9px;font-weight:700}
+.pkb{width:84%;align-self:flex-start;display:flex;flex-direction:column;gap:4px;margin-top:-3px}.pkb>div{display:flex;gap:4px}
+.pkb span{position:relative;flex:1;min-height:38px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:9px;background:rgba(42,58,76,.92);color:#fff;font:600 13px Inter;text-align:center}.pkb span svg{position:absolute;right:6px;top:5px;color:#9fb4c7}
+.plink{margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(94,181,247,.12);color:#5eb5f7;font:500 12px "JetBrains Mono",monospace}
+.pstart{align-self:center;width:78%;background:#182533;border-radius:16px;padding:14px 16px 15px;color:#f1f5f8;text-align:center;font:400 13px/1.5 Inter}.pstart .pav{margin:0 auto 10px}.pstart b{display:block;font-size:14px;margin-bottom:6px}.pstart span{color:#c4d0db}
+.pbot{flex:none;background:#17212b;border-top:1px solid #0b121b}.pbot .r{display:flex;align-items:center;gap:9px;padding:8px 12px 6px;color:#6d7f8f}
+.pbot .mn{height:32px;padding:0 11px;border-radius:16px;background:#5eb5f7;color:#0e1621;font:800 12.5px Inter;display:flex;align-items:center;flex:none}.pbot .box{flex:1;height:34px;border-radius:17px;background:#242f3d;display:flex;align-items:center;padding:0 14px;color:#5f7488;font:400 14px Inter}
+.pbot .cta{margin:9px 12px 4px;height:44px;border-radius:12px;background:#5eb5f7;color:#0e1621;display:grid;place-items:center;font:800 14px Inter;letter-spacing:.04em}
+.pbot .hm{display:flex;justify-content:center;padding:6px 0 8px}.pbot .hm i{width:124px;height:5px;border-radius:3px;background:#fff;opacity:.9}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:0;max-width:none}.cols{grid-template-columns:minmax(0,1fr)}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.lk code{display:none}.tf{padding:18px 14px 130px}.hd h1{font-size:30px}.pn{padding:18px 16px;border-radius:20px}.st b{font-size:26px}.f2{grid-template-columns:minmax(0,1fr)}.ms button{height:42px}.wtitle{font-size:24px!important}.tk{gap:10px}.cardr{flex-wrap:wrap}.cnode{width:86px}.tfw>.pn{padding:20px 16px 18px}.stage{max-width:none}}
 @media(prefers-reduced-motion:reduce){.up,.bars i{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -70,120 +144,223 @@ details.adv summary{cursor:pointer;margin-top:16px;font:700 13px Inter;color:#bd
 <script>
 (() => {
 const g = document.getElementById("g"), q = s => g.querySelector(s), qa = s => [...g.querySelectorAll(s)];
-let D = null, CUR = null, T = 0, UP = false, OPEN = false; const ASKED = new Set(), keepOpen = () => { OPEN = !!(g.querySelector("details.adv") || {}).open; };
+let D = null, CUR = null, T = 0, UP = false, VIEW = null, STEP = null, PHMODE = "";
 const toast = (t, bad) => { const el = document.getElementById("toast"); el.textContent = t; el.classList.toggle("k", !!bad); el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), bad ? 6000 : 2800); };
 const when = ms => { const d = new Date(ms), td = new Date().toDateString() === d.toDateString(); return (td ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " · ") + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
 const stateOf = m => !m.hasToken || !m.cfg.chat ? ["À configurer", 0] : m.cfg.on ? [m.err ? "En panne" : "Actif", 2] : ["Coupé", 1];
 const mb = n => n > 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n / 1e3)) + " Ko";
-async function load(keep) { D = await api("/api/tg"); if (!CUR || !D.models.some(m => m.id === CUR)) CUR = (D.models[0] || {}).id; const busy = keep && (g.querySelector("details[open]") || (document.activeElement && g.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || UP); if (!busy) draw(); }
+async function load(keep) { D = await api("/api/tg"); if (!CUR || !D.models.some(m => m.id === CUR)) CUR = (D.models[0] || {}).id; const busy = keep && ((document.activeElement && g.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || UP); if (!busy) draw(); }
 const put = async (body, msg) => { try { const m = await api("/api/tg/" + CUR, { method: "PUT", body }); merge(m); if (msg) toast(msg); return true; } catch (e) { toast(e.message, 1); return false; } };
 const merge = m => { const i = D.models.findIndex(x => x.id === m.id); if (i >= 0) D.models[i] = m; draw(); };
 
+// --- steps completion ---
+function flags(m){ const c=m.cfg,P=m.profile||{}; return {
+  s1:m.hasToken, s2:!!m.bot, s3:!!c.chat, s4:!!c.twizz, s5:!!c.teaser,
+  ok1:m.hasToken&&!!m.bot, ok2:!!c.chat, ok3:!!c.twizz&&!!c.teaser,
+  ok4:!!(P.about||P.description||(m.imgs&&m.imgs.welcome)), ok5:!!c.on }; }
+// --- icons + phone preview ---
+const sv = (d, s = 16, w = 2) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${d}</svg>`;
+const IC = { chk: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', next: '<path d="M9 6l6 6-6 6"/>', back: '<path d="M15 6l-6 6 6 6"/>', ext: '<path d="M7 17 17 7M8 7h9v9"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  bulb: '<path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.200-1 2v.5h-5v-.5c0-.8-.4-1.500-1-2Z"/>', play: '<path d="M8 5.500v13l11-6.500z" fill="currentColor" stroke="none"/>', shield: '<path d="M12 3l7 3v5.500c0 4.300-2.900 7.700-7 9.500-4.100-1.800-7-5.200-7-9.500V6Z"/>',
+  eyeoff: '<path d="M3 3l18 18"/><path d="M10.600 5.100A10 10 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 4M6.500 6.600A17 17 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 5.400-1.600"/>', clip: '<path d="M21.400 11.100 12 20.500a5.500 5.500 0 0 1-7.800-7.800l8.500-8.500a3.700 3.700 0 0 1 5.200 5.200l-8.500 8.500a1.800 1.800 0 0 1-2.600-2.600l7.800-7.800"/>',
+  mic: '<rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', dots: '<circle cx="12" cy="5" r="1.200" fill="currentColor"/><circle cx="12" cy="12" r="1.200" fill="currentColor"/><circle cx="12" cy="19" r="1.200" fill="currentColor"/>' };
+const STEPTITLES = ["Le robot", "Le canal", "La récompense", "L'apparence", "Le lancement"], MINS = ["2 min", "1 min", "2 min", "3 min", "1 min"], JOUR = ["Départ", "Canal", "Extrait", "Accueil", "Lien"];
+const FOCUS = ["Tu règles : l'écran avant Démarrer", "Tu règles : le canal que le robot surveille", "Tu règles : l'extrait et le bouton vers Twizz", "Tu règles : le premier message reçu", "Tu règles : le lien que chaque abonné partage"];
+const subst = (t, m, c) => esc(String(t || "")).replace(/\{modele\}/g, esc(m.name)).replace(/\{prenom\}/g, "toi").replace(/\{need\}/g, c.need).replace(/\{reste\}/g, c.need).replace(/\{hold\}/g, c.hold).replace(/\n/g, "<br>");
+function phoneHTML(m, c) {
+  const P = m.profile || {}, bn = esc(P.name || (m.bot && m.bot.name) || m.name), L = bn[0] || "?";
+  const av = s => `<span class="pav" style="width:${s}px;height:${s}px;font-size:${Math.round(s * .42)}px">${L}</span>`;
+  const hdr = (t, sub) => `<div class="phdr"><span class="pbk">${sv(IC.back, 24, 2.4)}</span>${av(36)}<div class="nm">${t}<small>${sub}</small></div>${sv(IC.dots, 20)}</div>`;
+  const med = (kind, once) => kind ? `<div class="pmedia">${kind === "Vidéo" ? '<span class="pdur">0:14</span>' : ""}${once ? `<span class="pbadge">${sv(IC.eyeoff, 12, 2.2)}Vue unique</span>` : ""}${kind === "Vidéo" ? `<span class="pplay">${sv(IC.play, 24)}</span>` : ""}</div>` : "";
+  const tm = '<span class="ptm">12:35</span>', sys = (t, hl) => `<div class="psys${hl ? " hl" : ""}">${t}</div>`;
+  const kb = rows => `<div class="pkb">${rows.map(r => `<div>${r.map(b => `<span class="${b.hl ? "hl" : ""}">${b.t}${b.url ? sv(IC.ext, 9, 2.6) : ""}</span>`).join("")}</div>`).join("")}</div>`;
+  const inp = `<div class="pbot"><div class="r"><span class="mn">Menu</span>${sv(IC.clip, 22, 1.8)}<div class="box">Message</div>${sv(IC.mic, 22, 1.8)}</div><div class="hm"><i></i></div></div>`;
+  const cta = t => `<div class="pbot"><div class="cta">${t}</div><div class="hm"><i></i></div></div>`;
+  let body;
+  if (STEP === 0) body = hdr(bn, "bot") + `<div class="pchat mid"><div class="pstart hl">${av(58)}<b>Que peut faire ce robot ?</b><span>${subst(P.description || "Le texte affiché avant « Démarrer » se règle à l'étape Apparence.", m, c)}</span></div></div>` + cta("DÉMARRER");
+  else if (STEP === 1) body = hdr(c.chat ? esc(c.chat.title) : "Ton canal", "canal") + (c.announce ? `<div class="ppin"><i></i><div><b>Message épinglé</b>${subst(String(c.announce).split("\n")[0], m, c)}</div></div>` : "") + `<div class="pchat">${sys(c.chat ? bn + " est administrateur du canal" : "Le robot n'est pas encore dans ce canal", 1)}</div>` + cta("REJOINDRE");
+  else if (STEP === 2) { const tz = c.teaser, kind = tz ? (/^video/.test(tz.type) ? "Vidéo" : "Photo") : null;
+    body = hdr(bn, "bot") + `<div class="pchat">${sys(`${c.need} ami${c.need > 1 ? "s" : ""} sur ${c.need} · extrait débloqué`)}<div class="pbub fl hl">${med(kind, c.once)}<div class="tx">${subst(c.reward, m, c)}${tm}</div></div>${c.twizz ? kb([[{ t: esc(c.btn || "Voir la suite sur Twizz"), url: 1 }]]) : sys("Ajoute le lien Twizz pour afficher le bouton")}</div>` + inp; }
+  else if (STEP === 3) { const w = (m.imgs || {}).welcome, kind = w ? (w.video ? "Vidéo" : "Photo") : null, st = [c.step1, c.step2].filter(Boolean).map(x => subst(x, m, c)).join("<br>");
+    body = hdr(bn, "bot") + `<div class="pchat"><div class="pbub fl hl">${med(kind)}<div class="tx">${subst(c.welcome, m, c)}${st ? "<br><br>" + st : ""}${c.hint ? "<br><br>" + subst(c.hint, m, c) : ""}${tm}</div></div>${kb([[{ t: "📢 Rejoindre le canal", url: 1 }], [{ t: "✅ C'est fait" }]])}</div>` + inp; }
+  else body = hdr(bn, "bot") + `<div class="pchat">${sys(c.on ? "Le robot répond en direct" : "Robot en pause · personne ne reçoit ce message")}<div class="pbub">${subst(c.invite, m, c)}<div class="plink">t.me/+Qx7…k2</div>${tm}</div>${kb([[{ t: "📨 Envoyer mon lien à mes amis", url: 1, hl: 1 }], [{ t: "📋 Copier mon lien" }], [{ t: "📊 Où j'en suis" }]])}</div>` + inp;
+  return `<s style="left:-3px;top:118px;height:26px"></s><s style="left:-3px;top:166px;height:50px"></s><s style="left:-3px;top:228px;height:50px"></s><s style="right:-3px;top:196px;height:78px"></s>
+    <div class="phb"><div><div class="pscreen"><div class="pstatus">9:41<u></u><span><svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.500" width="3" height="6.500" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg><svg aria-hidden="true" width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="22" height="12" rx="3.500" stroke="#fff" stroke-opacity=".45"/><rect x="2" y="2" width="17" height="9" rx="2" fill="#fff"/></svg></span></div>${body}</div></div></div>`;
+}
+function livePhone() { const m0 = D.models.find(x => x.id === CUR); if (!m0) return; const c = Object.assign({}, m0.cfg), P = Object.assign({}, m0.profile || {});
+  ["welcome", "step1", "step2", "hint", "reward", "btn", "twizz", "invite"].forEach(k => { const el = q("#" + k); if (el) c[k] = el.value; });
+  const bn = q("#bName"), bd = q("#bDesc"); if (bn && !bn.disabled) P.name = bn.value; if (bd && !bd.disabled) P.description = bd.value;
+  const ph = document.getElementById("phone"); if (ph) ph.innerHTML = phoneHTML(Object.assign({}, m0, { profile: P }), c); }
+
 function draw() {
   if (!D.models.length) { g.innerHTML = '<div class="soon">Aucune modèle reliée à Twizz pour l\'instant.</div>'; return; }
-  const m = D.models.find(x => x.id === CUR), c = m.cfg, s = m.stats, [stT] = stateOf(m), mx = Math.max(1, ...s.days.map(d => d.all));
-  const s1 = m.hasToken, s2 = !!m.bot, s3 = !!c.chat, s4 = !!c.twizz, s5 = !!c.teaser, ready = s1 && s3;
-  const pic = (slot, label) => { const f = (m.imgs || {})[slot]; return `<div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${f ? "Changer la photo ou la vidéo" : "Ajouter une photo ou une vidéo"}<input type="file" data-img="${slot}" accept="image/jpeg,image/png,video/mp4,video/quicktime" hidden aria-label="${label}"></label>${f ? `<button class="bt r" data-rmimg="${slot}">Retirer</button><span class="mut">${f.video ? "Vidéo" : "Photo"} : ${esc(f.name)} · ${mb(f.size)}</span>` : `<span class="mut">Rien pour l'instant : le message part en texte seul.</span>`}<span class="mut" data-ups="${slot}"></span></div>`; };
-  const P = m.profile || {};
-  const step = (n, ok, t, body) => `<div class="step${ok ? " ok" : ""}"><span class="n">${ok ? "✓" : n}</span><div><b>${t}</b>${body}</div></div>`;
-  g.innerHTML = `<div class="ms up" role="tablist">${D.models.map(x => `<button role="tab" aria-selected="${x.id === CUR}" class="${x.id === CUR ? "on" : ""}" data-m="${esc(x.id)}"><i>${esc(x.name[0])}</i>${esc(x.name)}<em>${stateOf(x)[0]}</em></button>`).join("")}</div>
-  <div class="row4 up" style="animation-delay:.05s">
-    <div class="pn st hero"><span class="cap">Amis validés</span><b>${s.counted}</b><small>amenés par un ami et restés ${c.hold} h dans le canal</small></div>
+  const m = D.models.find(x => x.id === CUR), c = m.cfg, f = flags(m);
+  if (VIEW === null) VIEW = (f.ok1 && f.ok2 && f.ok3) ? "pilot" : "setup";
+  const okArr=[f.ok1,f.ok2,f.ok3,f.ok4,f.ok5];
+  if (STEP === null) { STEP = okArr.findIndex(x=>!x); if (STEP < 0) STEP = 0; }
+  if (STEP > 4) STEP = 4;
+
+  const pills = D.models.map(x => `<button role="tab" aria-selected="${x.id === CUR}" class="${x.id === CUR ? "on" : ""}" data-m="${esc(x.id)}"><i>${esc(x.name[0])}</i>${esc(x.name)}<em>${stateOf(x)[0]}</em></button>`).join("");
+  const toggle = `<div class="seg2" role="tablist"><button role="tab" class="${VIEW==="setup"?"on":""}" data-v="setup">Mise en route</button><button role="tab" class="${VIEW==="pilot"?"on":""}" data-v="pilot">Pilotage</button></div>`;
+  const head = `<div class="toprow up"><div class="ms" role="tablist">${pills}</div>${toggle}</div>`;
+
+  g.innerHTML = head + (VIEW === "setup" ? setupView(m, c, f, okArr) : pilotView(m, c, f));
+
+  // common: model + view switches
+  qa("[data-m]").forEach(b => b.onclick = () => { CUR = b.dataset.m; STEP = null; draw(); });
+  qa("[data-v]").forEach(b => b.onclick = () => { VIEW = b.dataset.v; draw(); });
+
+  if (VIEW === "setup") bindSetup(m, c, f); else bindPilot(m, c);
+}
+
+/* ===================== SETUP (wizard) ===================== */
+function setupView(m, c, f, okArr) {
+  const nodes = STEPTITLES.map((t, i) => { const st = i === STEP ? "cur" : okArr[i] ? "done" : "todo";
+    return (i > 0 ? `<div class="cline ${okArr[i - 1] ? "done" : ""}"></div>` : "") + `<button class="cnode ${st}" data-step="${i}" aria-label="Étape ${i + 1} : ${t}"><span class="cdot ${st}">${st === "done" ? sv(IC.chk, 18, 3) : i + 1}</span><span><b>${t}</b><small>${st === "done" ? "Terminé" : st === "cur" ? "En cours · " + MINS[i] : MINS[i]}</small></span></button>`; }).join("");
+  const last = c.on ? `<button class="bt w next" data-v="pilot">Ouvrir le pilotage ${sv(IC.next, 16, 2.6)}</button>` : `<button class="bt w next" id="on2" ${f.ok1 && f.ok2 ? "" : "disabled"}>Activer le parrainage ${sv(IC.next, 16, 2.6)}</button>`;
+  return `<div class="pn up" style="animation-delay:.05s;margin-top:18px;padding:22px 26px 20px;border-radius:26px"><div class="chemin">${nodes}</div></div>
+  <div class="tfw">
+    <div class="pn stepin">
+      <div class="whd"><span class="wcap">Étape ${STEP + 1} sur 5</span><em>${sv(IC.clock, 14, 1.8)}Environ ${MINS[STEP]}</em></div>
+      <h2 class="wtitle">${STEPTITLES[STEP]}</h2>
+      ${stepBody(m, c, f)}
+      <div class="wnav">${STEP > 0 ? `<button class="bt prev" data-nav="-1">${sv(IC.back, 16, 2.2)}Retour</button>` : ""}${STEP < 4 ? `<button class="bt w next" data-nav="1">Continuer : ${STEPTITLES[STEP + 1].toLowerCase()} ${sv(IC.next, 16, 2.6)}</button>` : last}</div>
+      <div class="saved">${sv(IC.chk, 13, 2.6)}Chaque réglage est enregistré tout seul. Tu peux quitter et revenir.</div>
+    </div>
+    <div class="pn stage stepin" aria-label="Aperçu sur téléphone" style="animation-delay:.06s">
+      <div class="sthd"><span class="wcap">Ce que voit l'abonné</span><em><i></i>En direct</em></div>
+      <div class="phone" id="phone">${phoneHTML(m, c)}</div>
+      <div class="focus"><i></i>${FOCUS[STEP]}</div>
+      <div class="jr">${JOUR.map((t, i) => `<button class="${i === STEP ? "on" : ""}" data-step="${i}">${t}</button>`).join("")}</div>
+    </div>
+  </div>`;
+}
+const task = (n, ok, t, body) => `<div class="tk${ok ? " ok" : ""}"><span class="n">${ok ? sv(IC.chk, 14, 3) : n}</span><div><h3>${t}</h3>${body}</div></div>`;
+const okc = t => `<span class="okc">${sv(IC.chk, 13, 2.6)}${t}</span>`;
+const avr = (l, s) => `<span class="avr" style="width:${s}px;height:${s}px;font-size:${Math.round(s * .42)}px">${esc(l)}</span>`;
+function stepBody(m, c, f) {
+  const P = m.profile || {}, L = (P.name || m.name || "?")[0];
+  const pic = (slot, label) => { const fi = (m.imgs || {})[slot]; return `<div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${fi ? "Changer la photo ou la vidéo" : "Ajouter une photo ou une vidéo"}<input type="file" data-img="${slot}" accept="image/jpeg,image/png,video/mp4,video/quicktime" hidden aria-label="${label}"></label>${fi ? `<button class="bt r" data-rmimg="${slot}">Retirer</button><span class="mut">${fi.video ? "Vidéo" : "Photo"} : ${esc(fi.name)} · ${mb(fi.size)}</span>` : `<span class="mut">Sans fichier, le message part en texte seul.</span>`}<span class="mut" data-ups="${slot}"></span></div>`; };
+  if (STEP === 0) return `<p class="wdesc">Le robot est le compte Telegram qui répond à la place de ${esc(m.name)}, jour et nuit. On le crée une seule fois, directement dans Telegram.</p>
+    ${task(1, f.s1, "Ouvre BotFather sur Telegram", `<div class="ln" style="margin-top:0"><p>Avec le compte de ${esc(m.name)}, cherche <code>@BotFather</code></p><a class="bt" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none" href="https://t.me/BotFather" target="_blank" rel="noopener">${sv(IC.ext, 14, 2.2)}Ouvrir BotFather</a></div>`)}
+    ${task(2, f.s1, "Envoie la commande et choisis un nom", `<p>Écris <code>/newbot</code>, puis un nom et un identifiant qui finit par « bot ». BotFather te donne une clé.</p>`)}
+    ${task(3, f.s1, "Colle la clé dans Railway", `<span class="lb">Nom de la variable</span><div class="cardr"><code class="u">${esc(m.varName)}</code><button class="bt" style="height:36px" data-cp="${esc(m.varName)}">Copier</button></div>
+      <p style="margin-top:10px;display:flex;gap:8px;font-size:12.5px">${sv(IC.shield, 14, 1.8)}<span>La clé donne le contrôle du robot. Elle va uniquement dans Railway (onglet Variables), jamais dans un message.</span></p>`)}
+    <div class="cardr ${m.bot ? "good" : ""}" style="margin:2px 0 4px">${avr(L, 40)}<span class="tx"><b>${m.bot ? "Robot détecté" : f.s1 ? "Clé trouvée, robot en cours de connexion" : "En attente de la clé"}</b><small>${m.bot ? "@" + esc(m.bot.username) : "Le robot apparaît ici une ou deux minutes après l'ajout dans Railway."}</small></span>${m.bot ? okc("Connecté") : ""}</div>
+    ${m.err ? `<div class="err">${esc(m.err)}</div>` : ""}`;
+  if (STEP === 1) { const others = m.chats.filter(x => !c.chat || x.id !== c.chat.id);
+    return `<p class="wdesc">Pour compter les amis invités, le robot doit voir qui entre dans le canal. Il suffit de le nommer administrateur.</p>
+    ${task(1, f.s3, "Nomme le robot administrateur du canal", `<p>Dans le canal : Administrateurs, Ajouter, puis ${m.bot ? `<code>@${esc(m.bot.username)}</code>` : "le robot"}. Laisse ces deux droits activés :</p><div class="chips" style="margin-top:10px"><span>${sv(IC.chk, 13, 2.6)}Ajouter des abonnés</span><span>${sv(IC.chk, 13, 2.6)}Épingler des messages</span></div>`)}
+    ${task(2, f.s3, "Choisis le canal à faire grandir", `${c.chat ? `<div class="cardr sel">${avr(c.chat.title[0], 42)}<span class="tx"><b>${esc(c.chat.title)}</b><small>${c.chat.username ? "@" + esc(c.chat.username) : "Canal privé"}</small></span>${okc("Relié")}</div>` : ""}
+      ${others.map(x => `<div class="cardr">${avr(x.title[0], 42)}<span class="tx"><b>${esc(x.title)}</b><small>Le robot y est administrateur</small></span><button class="bt" style="height:36px" data-chat="${x.id}">Choisir</button></div>`).join("")}
+      <span class="lb">${c.chat || others.length ? "Ou écris le nom d'un canal public" : "Canal public : écris son nom"}</span><div class="ln" style="margin-top:0"><input class="in" id="chat" placeholder="@nomducanal" value="${esc(c.chat ? (c.chat.username ? "@" + c.chat.username : String(c.chat.id)) : "")}" aria-label="Nom du canal" ${f.s1 ? "" : "disabled"}><button class="bt" id="conn" ${f.s1 ? "" : "disabled"}>${f.s3 ? "Vérifier" : "Relier"}</button></div>
+      ${f.s1 ? (c.chat || others.length ? "" : `<p style="margin-top:8px;font-size:12.5px">Canal privé : une minute après avoir ajouté le robot, il apparaît ici tout seul.</p>`) : `<p style="margin-top:8px;font-size:12.5px">Termine d'abord l'étape « Le robot ».</p>`}`)}
+    <div class="tipb">${sv(IC.bulb, 17, 1.8)}<span>Le robot ne lit pas les messages du canal et n'écrit rien sans toi. Il voit seulement les arrivées et les départs.</span></div>`; }
+  if (STEP === 2) return `<p class="wdesc">C'est ce que l'abonné gagne quand ses amis ont rejoint : un extrait court, puis un bouton vers Twizz. C'est ici que le trafic devient des abonnés payants.</p>
+    ${task(1, f.s4, "Où envoyer l'abonné ensuite", `<span class="lb">Lien du profil Twizz, ou mieux un lien de suivi</span><input class="in" id="twizz" placeholder="https://www.twizz.com/p/…" value="${esc(c.twizz)}" style="width:100%" aria-label="Lien Twizz">
+      <span class="lb">Texte du bouton</span><input class="in" id="btn" maxlength="40" value="${esc(c.btn)}" style="width:100%">`)}
+    ${task(2, f.s5, "L'extrait à débloquer", `<div class="cardr"><span class="thumb">${sv(IC.play, 18)}</span><span class="tx"><b>${f.s5 ? esc(c.teaser.name) : "Aucun extrait pour l'instant"}</b><small id="upS">${f.s5 ? `${/^video/.test(c.teaser.type) ? "Vidéo" : "Photo"} · ${mb(c.teaser.size)}` : "Vidéo MP4 ou photo, 45 Mo au plus"}</small></span>${f.s5 ? '<button class="bt r" style="height:36px" id="rmT">Retirer</button>' : ""}<label class="bt" style="height:36px;display:inline-flex;align-items:center">${f.s5 ? "Remplacer" : "Choisir"}<input type="file" id="file" accept="video/mp4,video/quicktime,image/jpeg,image/png" hidden></label></div>
+      <div class="cardr"><span class="tx"><b>À voir une seule fois</b><small>Un bouton « Voir l'extrait » d'abord. La vidéo s'efface dès qu'elle est finie, il ne reste que le bouton vers Twizz.</small></span><button class="sw${c.once ? " on" : ""}" id="once" role="switch" aria-checked="${!!c.once}" aria-label="À voir une seule fois"></button></div>
+      <span class="lb">Message avec l'extrait</span><textarea class="in" id="reward" maxlength="900">${esc(c.reward)}</textarea>
+      ${c.once ? `<span class="lb">Message avant l'extrait</span><textarea class="in" id="onceText" maxlength="500" style="min-height:70px">${esc(c.onceText)}</textarea>
+      <div class="f2"><div><span class="lb">Bouton pour le voir</span><input class="in" id="onceBtn" maxlength="40" value="${esc(c.onceBtn)}" style="width:100%"></div><div><span class="lb">Marge après la fin (secondes)</span><input class="in" id="onceExtra" inputmode="numeric" value="${c.onceExtra}" style="width:100%"></div></div>
+      <span class="lb">Message après la disparition</span><textarea class="in" id="afterText" maxlength="500" style="min-height:70px">${esc(c.afterText)}</textarea>` : ""}`)}
+    ${task(3, true, "La règle pour le débloquer", `<div class="f2"><div class="cardr" style="display:block;margin:0"><span class="lb" style="margin-top:0">Amis à faire entrer</span><div class="stp"><button data-inc="need:-1" aria-label="Moins">−</button><b>${c.need}</b><button data-inc="need:1" aria-label="Plus">+</button><span>ami${c.need > 1 ? "s" : ""}</span></div></div>
+      <div class="cardr" style="display:block;margin:0"><span class="lb" style="margin-top:0">Ils doivent rester</span><div class="stp"><button data-inc="hold:-1" aria-label="Moins">−</button><b>${c.hold}</b><button data-inc="hold:1" aria-label="Plus">+</button><span>heure${c.hold > 1 ? "s" : ""}</span></div></div></div>`)}
+    <div class="tipb">${sv(IC.bulb, 17, 1.8)}<span>L'extrait reste soft, sans nudité : Telegram ne vérifie pas l'âge. Le contenu complet se regarde sur Twizz.</span></div>`;
+  if (STEP === 3) return `<p class="wdesc">Ce que l'abonné voit en ouvrant le robot, et le premier message qu'il reçoit. Chaque mot que tu changes se met à jour sur le téléphone.</p>
+    ${task(1, !!(P.about || P.description), "Le profil du robot", m.hasToken ? `<div class="cardr">${avr(L, 54)}<span class="tx"><b>Photo de profil</b><small id="bphS">${m.photoAt ? "Changée " + when(m.photoAt) : "Carrée, la même que sur le canal pour inspirer confiance."}</small></span><label class="bt" style="height:36px;display:inline-flex;align-items:center">Changer<input type="file" id="bph" accept="image/jpeg,image/png" hidden></label></div>
+      <div class="f2"><div><span class="lb">Nom affiché</span><input class="in" id="bName" maxlength="64" value="${esc(P.name || (m.bot && m.bot.name) || "")}" style="width:100%" ${m.profile ? "" : "disabled"}></div><div><span class="lb">Phrase du profil</span><input class="in" id="bAbout" maxlength="120" value="${esc(P.about || "")}" placeholder="Débloque mon extrait exclusif" style="width:100%" ${m.profile ? "" : "disabled"}></div></div>
+      <span class="lb">Texte affiché avant « Démarrer »</span><textarea class="in" id="bDesc" maxlength="512" style="min-height:70px" placeholder="Appuie sur Démarrer pour débloquer mon extrait exclusif." ${m.profile ? "" : "disabled"}>${esc(P.description || "")}</textarea>
+      <div class="ln"><button class="bt" id="bSave" ${m.profile ? "" : "disabled"}>Enregistrer le profil</button><span class="mut">Telegram limite les changements de nom à quelques-uns par jour.</span></div>` : `<p>Disponible dès que la clé du robot est dans Railway.</p>`)}
+    ${task(2, !!c.welcome, "Le message d'accueil", `<textarea class="in" id="welcome" maxlength="900">${esc(c.welcome)}</textarea>${pic("welcome", "Photo ou vidéo du message d'accueil")}`)}
+    ${task(3, !!(c.step1 || c.step2), "Les deux objectifs sous le message", `<div class="f2"><div><span class="lb" style="margin-top:0">Objectif 1</span><input class="in" id="step1" maxlength="200" value="${esc(c.step1)}" style="width:100%"></div><div><span class="lb" style="margin-top:0">Objectif 2</span><input class="in" id="step2" maxlength="200" value="${esc(c.step2)}" style="width:100%"></div></div>
+      <span class="lb">Phrase sous les objectifs</span><input class="in" id="hint" maxlength="300" value="${esc(c.hint)}" style="width:100%">`)}
+    ${task(4, !!c.invite, "Une fois qu'il a rejoint le canal", `<span class="lb" style="margin-top:0">Message avec son lien à partager</span><textarea class="in" id="invite" maxlength="400" style="min-height:70px">${esc(c.invite)}</textarea>
+      <div class="cardr"><span class="tx"><b>Relances automatiques</b><small>Deux messages au plus : s'il n'a pas rejoint après 3 h, puis s'il lui manque des amis après 2 jours.</small></span><button class="sw${c.nudge ? " on" : ""}" id="nudge" role="switch" aria-checked="${!!c.nudge}" aria-label="Relances automatiques"></button></div>`)}
+    <div class="tipb">${sv(IC.bulb, 17, 1.8)}<span>Tu peux écrire {need} pour le nombre d'amis, {reste} pour ceux qui manquent, {modele} et {prenom}. Photos et vidéos soft, 45 Mo au plus.</span></div>`;
+  return `<p class="wdesc">Dernière étape. Active le robot, mets les liens en bio, et préviens les abonnés déjà dans le canal.</p>
+    <div class="chips" style="margin-bottom:16px">${[["Robot connecté", f.ok1], ["Canal relié", f.ok2], ["Lien Twizz", f.s4], ["Extrait prêt", f.s5]].map(x => `<span class="${x[1] ? "" : "off"}">${sv(IC.chk, 13, 2.8)}${x[0]}${x[1] ? "" : " : à faire"}</span>`).join("")}</div>
+    <div class="act${c.on ? " live" : ""}"><div><b>${c.on ? "<i></i>Parrainage actif" : "Parrainage en pause"}</b><small>${c.on ? (m.err ? "Le robot ne répond plus : regarde l'erreur ci-dessous." : "Le robot répond aux abonnés et compte les amis invités.") : f.ok1 && f.ok2 ? "Tout est prêt. Active-le pour que le robot commence à répondre." : "Termine les étapes Robot et Canal pour pouvoir l'activer."}</small></div><button class="sw${c.on ? " on" : ""}" id="on" role="switch" aria-checked="${!!c.on}" aria-label="Activer le parrainage" ${f.ok1 && f.ok2 ? "" : "disabled style=\"opacity:.4\""}></button></div>
+    ${m.err ? `<div class="err">${esc(m.err)}</div>` : ""}<div style="height:6px"></div>
+    ${task(1, false, "Mets un lien par réseau", `${m.links.length ? m.links.map(l => `<div class="cardr"><b style="width:64px;flex:none;font:700 14px Inter;color:#f5f5f5">${esc(l.label)}</b><code class="u">${esc(l.url.replace("https://", ""))}</code><span class="mut" style="white-space:nowrap;font-size:12px">${l.starts} ouvert${l.starts > 1 ? "s" : ""}</span><button class="bt" style="height:36px" data-cp="${esc(l.url)}">Copier</button></div>`).join("") : `<p>Les liens apparaissent dès que le robot est connecté.</p>`}<p style="margin-top:8px;font-size:12.5px">Un lien par réseau : le pilotage te dira lequel ramène le plus de monde.</p>`)}
+    ${task(2, false, "Préviens les abonnés du canal", `<details class="adv" style="margin-bottom:10px"><summary style="margin-top:0">Modifier le texte de l'annonce</summary><span class="lb">Texte</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo ou vidéo de l'annonce")}<span class="lb">Bouton</span><input class="in" id="annBtn" maxlength="40" value="${esc(c.annBtn)}" style="width:100%"></details>
+      <div class="ln" style="margin-top:0"><button class="bt w" id="ann" ${c.on && m.bot ? "" : "disabled"}>Publier et épingler l'annonce</button><span class="mut">${c.on ? "Le robot poste le message avec le bouton, et l'épingle." : "Possible une fois le parrainage activé."}</span></div>`)}
+    ${task(3, false, "Essaie sur ton Telegram", `<div class="ln" style="margin-top:0"><input class="in" id="pvU" placeholder="@tonpseudo" aria-label="Ton pseudo Telegram"><button class="bt" id="pvW" ${m.bot ? "" : "disabled"}>Recevoir l'accueil</button><button class="bt" id="pv" ${m.bot ? "" : "disabled"}>Recevoir l'extrait</button></div><p style="margin-top:8px;font-size:12.5px">Ouvre d'abord le robot sur Telegram et appuie sur Démarrer.</p>`)}`;
+}
+
+function bindSetup(m,c,f){
+  qa("[data-step]").forEach(b=>b.onclick=()=>{ STEP=+b.dataset.step; draw(); });
+  qa("[data-nav]").forEach(b=>b.onclick=()=>{ STEP=Math.max(0,Math.min(4,STEP+(+b.dataset.nav))); draw(); });
+  // live phone on typing
+  ["welcome","step1","step2","hint","reward","btn","twizz","invite","bName","bDesc"].forEach(k=>{const el=q("#"+k); if(el) el.addEventListener("input",livePhone);});
+  qa("[data-inc]").forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.inc.split(":"); put({[k]:Math.max(k==="need"?1:0,(+c[k]||0)+(+d))});});
+  const on2=q("#on2"); if(on2&&!on2.disabled) on2.onclick=()=>put({on:true},"Parrainage activé");
+  // text fields -> save on change
+  const txt=(id,n)=>{const el=q("#"+id); if(el) el.onchange=()=>put({[id]:n?+String(el.value).replace(",","."):el.value},"Enregistré");};
+  ["twizz","btn","welcome","reward","announce","annBtn","step1","step2","hint","invite","onceText","onceBtn","afterText"].forEach(k=>txt(k));
+  txt("need",1);txt("hold",1);txt("onceExtra",1);
+  const sw=(id,on,a,b)=>{const el=q("#"+id); if(el&&!el.disabled) el.onclick=()=>put({[id]:!on},on?b:a);};
+  sw("on",c.on,"Parrainage activé","Parrainage coupé");
+  sw("nudge",c.nudge,"Relances activées","Relances coupées");
+  const once=q("#once"); if(once) once.onclick=()=>put({once:!c.once},c.once?"Extrait envoyé normalement":"Extrait à voir une seule fois");
+  // channel connect
+  const conn=async chat=>{try{merge(await api(`/api/tg/${CUR}/connect`,{body:{chat}}));toast("Canal relié");}catch(e){toast(e.message,1);}};
+  const cn=q("#conn"); if(cn) cn.onclick=()=>conn(q("#chat").value.trim());
+  qa("[data-chat]").forEach(b=>b.onclick=()=>conn(b.dataset.chat));
+  // uploads
+  const upFile=(url,file,sp,max,okMsg)=>{if(!file)return; if(file.size>max)return toast(`Fichier trop lourd : ${Math.round(max/1e6)} Mo au plus`,1); UP=true;
+    const x=new XMLHttpRequest(); x.open("POST",url); x.setRequestHeader("Content-Type",file.type||"application/octet-stream"); x.setRequestHeader("X-File-Name",encodeURIComponent(file.name));
+    x.upload.onprogress=ev=>{if(ev.lengthComputable&&sp)sp.textContent="Envoi "+Math.round(ev.loaded/ev.total*100)+" %";};
+    x.onload=()=>{UP=false;let j={};try{j=JSON.parse(x.responseText);}catch(er){} if(x.status===200){merge(j);toast(okMsg);}else{if(sp)sp.textContent="";toast(j.error||"L'envoi a échoué (code "+x.status+")",1);}};
+    x.onerror=()=>{UP=false;if(sp)sp.textContent="";toast("L'envoi a été coupé : réessaie",1);}; x.send(file);};
+  const fl=q("#file"); if(fl) fl.onchange=e=>upFile(`/api/tg/${CUR}/teaser`,e.target.files[0],q("#upS"),45e6,"Extrait enregistré");
+  const rmT=q("#rmT"); if(rmT) rmT.onclick=async()=>{try{merge(await api(`/api/tg/${CUR}/teaser`,{method:"DELETE"}));toast("Extrait retiré");}catch(e){toast(e.message,1);}};
+  qa("[data-img]").forEach(i=>i.onchange=e=>upFile(`/api/tg/${CUR}/img/${i.dataset.img}`,e.target.files[0],q(`[data-ups="${i.dataset.img}"]`),45e6,"Fichier enregistré"));
+  qa("[data-rmimg]").forEach(b=>b.onclick=async()=>{try{merge(await api(`/api/tg/${CUR}/img/${b.dataset.rmimg}`,{method:"DELETE"}));toast("Fichier retiré");}catch(e){toast(e.message,1);}});
+  const bph=q("#bph"); if(bph) bph.onchange=e=>upFile(`/api/tg/${CUR}/bot/photo`,e.target.files[0],q("#bphS"),9e6,"Photo de profil changée");
+  const bs=q("#bSave"); if(bs) bs.onclick=async()=>{bs.disabled=true;try{merge(await api(`/api/tg/${CUR}/bot`,{method:"PUT",body:{name:q("#bName").value,about:q("#bAbout").value,description:q("#bDesc").value}}));toast("Apparence enregistrée");}catch(e){toast(e.message,1);bs.disabled=false;}};
+  if(m.hasToken&&!m.profile&&!bindSetup._asked){bindSetup._asked=CUR; api(`/api/tg/${m.id}/bot`).then(r=>{const i=D.models.findIndex(x=>x.id===r.id); if(i>=0)D.models[i]=r; if(!document.activeElement||!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) draw();}).catch(()=>{});}
+  // copy / announce / preview
+  qa("[data-cp]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast("Copié");}catch(e){toast(b.dataset.cp);}});
+  const ann=q("#ann"); if(ann) ann.onclick=async e=>{if(!c.teaser&&!confirm("Aucun extrait choisi : le robot n'enverra que le message et le bouton. Publier ?"))return; e.target.disabled=true; try{const r=await api(`/api/tg/${CUR}/announce`,{body:{}});merge(r);toast(r.pinned?"Annonce publiée et épinglée":"Annonce publiée (pas le droit d'épingler)");}catch(x){toast(x.message,1);e.target.disabled=false;}};
+  const pv=what=>async e=>{e.target.disabled=true;try{localStorage.setItem("tf:pv",q("#pvU").value);}catch(x){} try{await api(`/api/tg/${CUR}/preview`,{body:{username:q("#pvU").value,what}});toast("Envoyé : regarde ton Telegram");}catch(x){toast(x.message,1);} e.target.disabled=false;};
+  const pvw=q("#pvW"); if(pvw) pvw.onclick=pv("welcome");
+  const pvr=q("#pv"); if(pvr) pvr.onclick=pv("reward");
+  const pvu=q("#pvU"); if(pvu){ try{if(!pvu.value)pvu.value=localStorage.getItem("tf:pv")||"";}catch(x){} }
+}
+
+/* ===================== PILOT (dashboard) ===================== */
+function pilotView(m,c,f){
+  const s=m.stats, mx=Math.max(1,...s.days.map(d=>d.all));
+  return `<div class="row4 up" style="animation-delay:.05s;margin-top:18px">
+    <div class="pn st hero"><span class="cap">Amis validés</span><b>${s.counted}</b><small>amenés par un ami et restés ${c.hold} h</small></div>
     <div class="pn st"><span class="cap">En attente</span><b>${s.pending}</b><small>dans le canal depuis moins de ${c.hold} h</small></div>
-    <div class="pn st"><span class="cap">Dans le robot</span><b>${s.users}</b><small>dont ${s.inChan} dans le canal · ${s.friends} amenés par un ami</small></div>
+    <div class="pn st"><span class="cap">Dans le robot</span><b>${s.users}</b><small>dont ${s.inChan} dans le canal · ${s.friends} amenés</small></div>
     <div class="pn st"><span class="cap">Extraits envoyés</span><b>${s.rewards}</b><small>avec le bouton vers Twizz</small></div>
   </div>
   <div class="cols">
     <div class="col">
-      <div class="pn up" style="animation-delay:.1s"><div class="onl"><div><h2>Parrainage de ${esc(m.name)}</h2><div class="mut">${stT === "Actif" ? "Le robot écoute le canal et répond aux abonnés." : stT === "En panne" ? "Le robot ne répond plus : regarde l'erreur ci-dessous." : ready ? "Le robot est prêt. Active-le quand tu veux." : "Suis les étapes pour le mettre en route."}</div></div>
-        <button class="sw${c.on ? " on" : ""}" id="on" role="switch" aria-checked="${c.on}" aria-label="Activer le parrainage" ${ready ? "" : "disabled style=\"opacity:.4\""}></button></div>
-        ${m.err ? `<div class="err">${esc(m.err)}</div>` : ""}
-        <div style="margin-top:8px">
-        ${step(1, s1, "La clé du robot", s1 ? `<p>Variable <code>${esc(m.varName)}</code> trouvée dans Railway.${m.bot ? ` Robot : <code>@${esc(m.bot.username)}</code>` : ""}</p>` : `<p>Sur Telegram, écris à <code>@BotFather</code>, envoie <code>/newbot</code> et choisis un nom. Il te donne une clé. Colle-la dans Railway, onglet Variables, sous le nom <code>${esc(m.varName)}</code>. Ne l'envoie à personne d'autre.</p>`)}
-        ${step(2, s3, "Le canal Telegram", `<p>${s3 ? `Relié à « ${esc(c.chat.title)} »${c.chat.username ? ` (<code>@${esc(c.chat.username)}</code>)` : ""}.` : "Ajoute le robot comme administrateur du canal. Canal public : écris son nom ici. Canal privé : donne aussi au robot le droit « Ajouter des abonnés », puis attends une minute, un bouton « Relier » avec son nom apparaît tout seul."}</p>
-          <div class="ln"><input class="in" id="chat" placeholder="@nomducanal" value="${esc(c.chat ? (c.chat.username ? "@" + c.chat.username : String(c.chat.id)) : "")}" aria-label="Nom du canal" ${s1 ? "" : "disabled"}><button class="bt" id="conn" ${s1 ? "" : "disabled"}>${s3 ? "Vérifier" : "Relier"}</button></div>
-          ${m.chats.filter(x => !c.chat || x.id !== c.chat.id).length ? `<div class="ln">${m.chats.filter(x => !c.chat || x.id !== c.chat.id).map(x => `<button class="bt" data-chat="${x.id}">Relier « ${esc(x.title)} »</button>`).join("")}</div>` : ""}`)}
-        ${step(3, s4, "Le lien vers Twizz", `<p>Le bouton sous l'extrait mène à ce lien. Mets le profil de la modèle ou, mieux, un lien de suivi Twizz pour compter les clics.</p><div class="ln"><input class="in" id="twizz" placeholder="https://www.twizz.com/p/…" value="${esc(c.twizz)}" aria-label="Lien Twizz"></div>`)}
-        ${step(4, s5, "L'extrait à débloquer", `<p>${s5 ? `Fichier : <code>${esc(c.teaser.name)}</code> · ${mb(c.teaser.size)}.` : "Une vidéo MP4 ou une photo, 45 Mo au plus."} Il doit rester soft, sans nudité : Telegram ne vérifie pas l'âge. La suite se regarde sur Twizz.</p>
-          <div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${s5 ? "Changer l'extrait" : "Choisir l'extrait"}<input type="file" id="file" accept="video/mp4,video/quicktime,image/jpeg,image/png" hidden></label>${s5 ? '<button class="bt r" id="rmT">Retirer</button>' : ""}<span class="mut" id="upS" style="align-self:center"></span></div>`)}
-        ${step(5, false, "L'annonce dans le canal", `<p>Pour les abonnés déjà dans le canal : le robot y poste le message avec le bouton « ${esc(c.annBtn)} » et l'épingle. À faire une fois le parrainage activé.</p><div class="ln"><button class="bt w" id="ann" ${c.on && m.bot ? "" : "disabled"}>Publier et épingler l'annonce</button></div>`)}
-        </div>
-      </div>
-      <div class="pn up" style="animation-delay:.15s"><h2>Réglages</h2><div class="mut">Combien d'amis il faut, et ce que le robot écrit.</div>
-        <div class="f2"><div><span class="lb">Amis à inviter</span><div class="num"><input class="in" id="need" inputmode="numeric" value="${c.need}" aria-label="Amis à inviter"><span>amis pour débloquer</span></div></div>
-          <div><span class="lb">Délai anti-triche</span><div class="num"><input class="in" id="hold" inputmode="numeric" value="${c.hold}" aria-label="Délai en heures"><span>heures dans le canal</span></div></div></div>
-        <div class="onl" style="margin-top:16px"><div><b style="font:700 14px Inter;color:#f5f5f5">Relances automatiques</b><div class="mut">Deux messages au plus par personne : s'il n'a pas rejoint le canal après 3 h, puis s'il lui manque des amis après 2 jours.</div></div><button class="sw${c.nudge ? " on" : ""}" id="nudge" role="switch" aria-checked="${!!c.nudge}" aria-label="Relances automatiques"></button></div>
-        <span class="lb">Texte du bouton vers Twizz</span><input class="in" id="btn" maxlength="40" value="${esc(c.btn)}" style="width:100%">
-        <details class="adv"><summary>Les messages du robot</summary>
-          <span class="lb">Message d'accueil</span><textarea class="in" id="welcome" maxlength="900">${esc(c.welcome)}</textarea>${pic("welcome", "Photo ou vidéo du message d'accueil")}
-          <span class="lb">Objectif 1</span><input class="in" id="step1" maxlength="200" value="${esc(c.step1)}" style="width:100%">
-          <span class="lb">Objectif 2</span><input class="in" id="step2" maxlength="200" value="${esc(c.step2)}" style="width:100%">
-<div class="ln"><button class="bt" data-pv="welcome" ${m.bot ? "" : "disabled"}>Tester ce message sur mon Telegram</button></div>
-          <span class="lb">Message une fois dans le canal</span><textarea class="in" id="invite" maxlength="400" style="min-height:70px">${esc(c.invite)}</textarea><div class="ln"><button class="bt" data-pv="invite" ${m.bot ? "" : "disabled"}>Tester ce message sur mon Telegram</button></div>
-          <span class="lb">Phrase sous les objectifs</span><input class="in" id="hint" maxlength="300" value="${esc(c.hint)}" style="width:100%">
-          <span class="lb">Message avec l'extrait</span><textarea class="in" id="reward" maxlength="900">${esc(c.reward)}</textarea><div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${s5 ? "Changer l'extrait" : "Ajouter l'extrait (photo ou vidéo)"}<input type="file" id="file2" accept="video/mp4,video/quicktime,image/jpeg,image/png" hidden></label>${s5 ? `<button class="bt r" id="rmT2">Retirer</button><span class="mut">${/^video/.test(c.teaser.type) ? "Vidéo" : "Photo"} : ${esc(c.teaser.name)} · ${mb(c.teaser.size)}</span>` : `<span class="mut">C'est le teaser envoyé quand les amis sont validés.</span>`}<span class="mut" id="upS2"></span></div><div class="ln"><button class="bt" data-pv="reward" ${m.bot ? "" : "disabled"}>Tester ce message sur mon Telegram</button></div>
-          <div class="onl" style="margin-top:16px"><div><b style="font:700 14px Inter;color:#f5f5f5">Extrait à voir une seule fois</b><div class="mut">Le robot envoie d'abord un bouton « Voir l'extrait ». Quand le gars appuie, la vidéo arrive, puis elle s'efface à la fin et laisse le bouton vers Twizz.</div></div><button class="sw${c.once ? " on" : ""}" id="once" role="switch" aria-checked="${!!c.once}" aria-label="Extrait à voir une seule fois"></button></div>
-          ${c.once ? `<span class="lb">Message avant l'extrait</span><textarea class="in" id="onceText" maxlength="500" style="min-height:70px">${esc(c.onceText)}</textarea>
-          <span class="lb">Bouton pour le voir</span><input class="in" id="onceBtn" maxlength="40" value="${esc(c.onceBtn)}" style="width:100%">
-          <span class="lb">Message après la disparition</span><textarea class="in" id="afterText" maxlength="500" style="min-height:70px">${esc(c.afterText)}</textarea>
-          <span class="lb">Marge après la fin de la vidéo</span><div class="num"><input class="in" id="onceExtra" inputmode="numeric" value="${c.onceExtra}" aria-label="Marge en secondes"><span>secondes (le temps que la vidéo charge)</span></div>` : ""}
-          <span class="lb">Annonce dans le canal</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo ou vidéo de l'annonce")}
-          <span class="lb">Bouton de l'annonce</span><input class="in" id="annBtn" maxlength="40" value="${esc(c.annBtn)}" style="width:100%">
-          <p class="mut" style="margin:10px 0 0">Les photos et vidéos restent soft, sans nudité (45 Mo au plus) : Telegram ne vérifie pas l'âge. Tu peux écrire {need} pour le nombre d'amis, {reste} pour ceux qui manquent encore, {modele} pour le nom de la modèle et {prenom} pour le prénom de l'abonné.</p></details>
-        <span class="lb">Essayer sur ton Telegram</span><div class="ln"><input class="in" id="pvU" placeholder="@tonpseudo" aria-label="Ton pseudo Telegram"><button class="bt" id="pvW" ${m.bot ? "" : "disabled"}>Recevoir l'accueil</button><button class="bt" id="pv" ${m.bot ? "" : "disabled"}>Recevoir l'extrait</button></div>
-        <p class="mut" style="margin:8px 0 0">Ouvre d'abord le robot sur Telegram et appuie sur Démarrer.</p>
-      </div>
-      <div class="pn up" style="animation-delay:.2s"><h2>Apparence du robot</h2><div class="mut">Ce que les gens voient quand ils ouvrent ${m.bot ? "@" + esc(m.bot.username) : "le robot"} sur Telegram.</div>
-        ${m.hasToken ? `<span class="lb">Photo de profil</span><div class="ln"><label class="bt" style="display:inline-flex;align-items:center">Choisir une photo<input type="file" id="bph" accept="image/jpeg,image/png" hidden></label><span class="mut" id="bphS">${m.photoAt ? "Changée " + when(m.photoAt) : "Carrée de préférence, JPG ou PNG."}</span></div>
-        <span class="lb">Nom affiché</span><input class="in" id="bName" maxlength="64" value="${esc(P.name || (m.bot && m.bot.name) || "")}" style="width:100%" ${m.profile ? "" : "disabled"}>
-        <span class="lb">Phrase du profil</span><input class="in" id="bAbout" maxlength="120" value="${esc(P.about || "")}" placeholder="Ex. : Mon contenu exclusif, débloque ton extrait 🔓" style="width:100%" ${m.profile ? "" : "disabled"}>
-        <span class="lb">Texte affiché avant « Démarrer »</span><textarea class="in" id="bDesc" maxlength="512" placeholder="Ex. : Appuie sur Démarrer pour débloquer mon extrait exclusif." ${m.profile ? "" : "disabled"}>${esc(P.description || "")}</textarea>
-        <div class="ln"><button class="bt w" id="bSave" ${m.profile ? "" : "disabled"}>Enregistrer l'apparence</button><span class="mut">Telegram limite les changements de nom à quelques-uns par jour.</span></div>` : `<div class="mut" style="padding:14px 0 2px">Disponible dès que la clé du robot est dans Railway.</div>`}
-      </div>
+      <div class="pn up" style="animation-delay:.1s"><h2>Les liens à partager</h2><div class="mut">Un lien par réseau, en bio ou en live. Il ouvre le robot, qui envoie vers le canal puis fait inviter les amis.</div>
+        ${m.links.length?m.links.map(l=>`<div class="lk"><span class="nm"><b>${esc(l.label)}</b><small>${l.starts} ${l.starts>1?"ont":"a"} ouvert le robot · ${l.joined} dans le canal</small></span><code>${esc(l.url.replace("https://",""))}</code><button class="bt" data-cp="${esc(l.url)}">Copier</button></div>`).join(""):`<div class="mut" style="padding:14px 0 2px">Les liens apparaissent dès que la clé du robot est dans Railway.</div>`}</div>
+      <div class="pn up" style="animation-delay:.14s"><h2>Arrivées dans le canal</h2><div class="mut">Les 14 derniers jours, depuis que le robot écoute.</div>
+        <div class="bars" role="img" aria-label="Arrivées par jour sur 14 jours">${s.days.map(d=>`<div title="${d.d.slice(8)}/${d.d.slice(5,7)} : ${d.ref} amenés par un ami, ${d.bot} par tes liens, ${d.direct} sans passer par le robot"><i data-h="${(d.ref/mx*100).toFixed(1)}" style="height:0"></i><i class="m" data-h="${(d.bot/mx*100).toFixed(1)}" style="height:0"></i><i class="d" data-h="${(d.direct/mx*100).toFixed(1)}" style="height:0"></i></div>`).join("")}</div>
+        <div class="ax"><span>${s.days[0].d.slice(8)}/${s.days[0].d.slice(5,7)}</span><span>aujourd'hui</span></div><div class="lg"><span>Amenés par un ami</span><span class="m">Par tes liens</span><span class="d">Sans le robot</span></div></div>
     </div>
     <div class="col">
-      <div class="pn up" style="animation-delay:.1s"><h2>Les liens à partager</h2><div class="mut">Un lien par réseau, à mettre en bio ou à donner en live. Il ouvre le robot, qui envoie vers le canal puis fait inviter les amis.</div>
-        ${m.links.length ? m.links.map(l => `<div class="lk"><span class="nm"><b>${esc(l.label)}</b><small>${l.starts} ${l.starts > 1 ? "ont" : "a"} ouvert le robot · ${l.joined} dans le canal</small></span><code>${esc(l.url.replace("https://", ""))}</code><button class="bt" data-cp="${esc(l.url)}">Copier</button></div>`).join("") : `<div class="mut" style="padding:14px 0 2px">Les liens apparaissent dès que la clé du robot est dans Railway.</div>`}</div>
-      <div class="pn up" style="animation-delay:.12s"><h2>Arrivées dans le canal</h2><div class="mut">Les 14 derniers jours, depuis que le robot écoute.</div>
-        <div class="bars" role="img" aria-label="Arrivées par jour sur 14 jours">${s.days.map(d => `<div title="${d.d.slice(8)}/${d.d.slice(5, 7)} : ${d.ref} amenés par un ami, ${d.bot} par tes liens, ${d.direct} sans passer par le robot"><i data-h="${(d.ref / mx * 100).toFixed(1)}" style="height:0"></i><i class="m" data-h="${(d.bot / mx * 100).toFixed(1)}" style="height:0"></i><i class="d" data-h="${(d.direct / mx * 100).toFixed(1)}" style="height:0"></i></div>`).join("")}</div>
-        <div class="ax"><span>${s.days[0].d.slice(8)}/${s.days[0].d.slice(5, 7)}</span><span>aujourd'hui</span></div><div class="lg"><span>Amenés par un ami</span><span class="m">Par tes liens</span><span class="d">Sans le robot</span></div></div>
-      <div class="pn up" style="animation-delay:.17s"><h2>Meilleurs parrains</h2>
-        ${m.top.length ? m.top.map((t, i) => `<div class="tp"><span class="rk">${i + 1}</span><span class="nm"><b>${esc(t.name || "Abonné")}</b><small>${t.username ? "@" + esc(t.username) : ""}${t.w ? `${t.username ? " · " : ""}${t.w} en attente` : ""}</small></span>${t.rewarded_at ? '<span class="ok">Débloqué</span>' : ""}<span class="v">${t.n}</span></div>`).join("") : '<div class="mut" style="padding:14px 0 2px">Personne n\'a encore amené d\'ami.</div>'}</div>
-      <div class="pn up" style="animation-delay:.22s"><h2>Journal</h2>
-        ${m.log.length ? `<div class="lgl" style="margin-top:10px">${m.log.map(l => `<span>${when(l.at)}</span><div class="${l.kind === "error" ? "e" : ""}">${esc(l.text)}</div>`).join("")}</div>` : '<div class="mut" style="padding:14px 0 2px">Rien pour l\'instant.</div>'}
-        ${s.left ? `<p class="mut" style="margin:12px 0 0">${s.left} ami${s.left > 1 ? "s" : ""} non compté${s.left > 1 ? "s" : ""} : reparti${s.left > 1 ? "s" : ""} avant le délai.</p>` : ""}</div>
+      <div class="pn up" style="animation-delay:.12s"><h2>Meilleurs parrains</h2>
+        ${m.top.length?m.top.map((t,i)=>`<div class="tp"><span class="rk">${i+1}</span><span class="nm"><b>${esc(t.name||"Abonné")}</b><small>${t.username?"@"+esc(t.username):""}${t.w?`${t.username?" · ":""}${t.w} en attente`:""}</small></span>${t.rewarded_at?'<span class="ok">Débloqué</span>':""}<span class="v">${t.n}</span></div>`).join(""):'<div class="mut" style="padding:14px 0 2px">Personne n\'a encore amené d\'ami.</div>'}</div>
+      <div class="pn up" style="animation-delay:.18s"><h2>Journal</h2>
+        ${m.log.length?`<div class="lgl" style="margin-top:10px">${m.log.map(l=>`<span>${when(l.at)}</span><div class="${l.kind==="error"?"e":""}">${esc(l.text)}</div>`).join("")}</div>`:'<div class="mut" style="padding:14px 0 2px">Rien pour l\'instant.</div>'}
+        ${s.left?`<p class="mut" style="margin:12px 0 0">${s.left} ami${s.left>1?"s":""} non compté${s.left>1?"s":""} : reparti${s.left>1?"s":""} avant le délai.</p>`:""}</div>
     </div>
   </div>`;
-  requestAnimationFrame(() => requestAnimationFrame(() => qa(".bars i").forEach(i => i.style.height = i.dataset.h + "%")));
-  qa("[data-m]").forEach(b => b.onclick = () => { CUR = b.dataset.m; draw(); });
-  const on = q("#on"); if (on && !on.disabled) on.onclick = () => put({ on: !c.on }, c.on ? "Parrainage coupé" : "Parrainage activé");
-  q("#nudge").onclick = () => put({ nudge: !c.nudge }, c.nudge ? "Relances coupées" : "Relances activées");
-  qa("[data-cp]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); toast("Lien copié"); } catch (e) { toast(b.dataset.cp); } });
-  const conn = async chat => { try { merge(await api(`/api/tg/${CUR}/connect`, { body: { chat } })); toast("Canal relié"); } catch (e) { toast(e.message, 1); } };
-  q("#conn").onclick = () => conn(q("#chat").value.trim()); qa("[data-chat]").forEach(b => b.onclick = () => conn(b.dataset.chat));
-  const txt = (id, n) => { const el = q("#" + id); if (el) el.onchange = () => { keepOpen(); put({ [id]: n ? +String(el.value).replace(",", ".") : el.value }, "Enregistré"); }; };
-  ["twizz", "btn", "welcome", "reward", "announce", "annBtn", "step1", "step2", "hint", "invite", "onceText", "onceBtn", "afterText"].forEach(k => txt(k)); txt("need", 1); txt("hold", 1); txt("onceExtra", 1); q("#once").onclick = () => { keepOpen(); put({ once: !c.once }, c.once ? "Extrait envoyé normalement" : "Extrait à voir une seule fois"); };
-  const upFile = (url, f, sp, max, okMsg) => { if (!f) return; if (f.size > max) return toast(`Fichier trop lourd : ${Math.round(max / 1e6)} Mo au plus`, 1); UP = true;
-    const x = new XMLHttpRequest(); x.open("POST", url); x.setRequestHeader("Content-Type", f.type || "application/octet-stream"); x.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
-    x.upload.onprogress = ev => { if (ev.lengthComputable && sp) sp.textContent = "Envoi " + Math.round(ev.loaded / ev.total * 100) + " %"; };
-    x.onload = () => { UP = false; let j = {}; try { j = JSON.parse(x.responseText); } catch (er) {} if (x.status === 200) { keepOpen(); merge(j); toast(okMsg); } else { if (sp) sp.textContent = ""; toast(j.error || "L'envoi a échoué (code " + x.status + ")", 1); } };
-    x.onerror = () => { UP = false; if (sp) sp.textContent = ""; toast("L'envoi a été coupé : réessaie", 1); }; x.send(f); };
-  q("#file").onchange = e => upFile(`/api/tg/${CUR}/teaser`, e.target.files[0], q("#upS"), 45e6, "Extrait enregistré");
-  q("#file2").onchange = e => upFile(`/api/tg/${CUR}/teaser`, e.target.files[0], q("#upS2"), 45e6, "Extrait enregistré");
-  const rm2 = q("#rmT2"); if (rm2) rm2.onclick = async () => { try { keepOpen(); merge(await api(`/api/tg/${CUR}/teaser`, { method: "DELETE" })); toast("Extrait retiré"); } catch (e) { toast(e.message, 1); } };
-  qa("[data-img]").forEach(i => i.onchange = e => upFile(`/api/tg/${CUR}/img/${i.dataset.img}`, e.target.files[0], q(`[data-ups="${i.dataset.img}"]`), 45e6, "Fichier enregistré"));
-  qa("[data-rmimg]").forEach(b => b.onclick = async () => { try { keepOpen(); merge(await api(`/api/tg/${CUR}/img/${b.dataset.rmimg}`, { method: "DELETE" })); toast("Fichier retiré"); } catch (e) { toast(e.message, 1); } });
-  const bph = q("#bph"); if (bph) bph.onchange = e => upFile(`/api/tg/${CUR}/bot/photo`, e.target.files[0], q("#bphS"), 9e6, "Photo de profil changée");
-  const bs = q("#bSave"); if (bs) bs.onclick = async () => { bs.disabled = true; try { merge(await api(`/api/tg/${CUR}/bot`, { method: "PUT", body: { name: q("#bName").value, about: q("#bAbout").value, description: q("#bDesc").value } })); toast("Apparence enregistrée"); } catch (e) { toast(e.message, 1); bs.disabled = false; } };
-  if (m.hasToken && !m.profile && !ASKED.has(m.id)) { ASKED.add(m.id); api(`/api/tg/${m.id}/bot`).then(r => { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) merge(r); else { const i = D.models.findIndex(x => x.id === r.id); if (i >= 0) D.models[i] = r; } }).catch(() => {}); }
-  if (OPEN) { const d = q("details.adv"); if (d) d.open = true; OPEN = false; }
-  const rm = q("#rmT"); if (rm) rm.onclick = async () => { try { merge(await api(`/api/tg/${CUR}/teaser`, { method: "DELETE" })); toast("Extrait retiré"); } catch (e) { toast(e.message, 1); } };
-  q("#ann").onclick = async e => { if (!c.teaser && !confirm("Aucun extrait n'est choisi : le robot n'enverra que le message et le bouton. Publier quand même ?")) return; e.target.disabled = true;
-    try { const r = await api(`/api/tg/${CUR}/announce`, { body: {} }); merge(r); toast(r.pinned ? "Annonce publiée et épinglée" : "Annonce publiée (le robot n'a pas le droit d'épingler)"); } catch (x) { toast(x.message, 1); e.target.disabled = false; } };
-  const pv = what => async e => { e.target.disabled = true; try { localStorage.setItem("tf:pv", q("#pvU").value); } catch (x) {} try { await api(`/api/tg/${CUR}/preview`, { body: { username: q("#pvU").value, what } }); toast("Envoyé : regarde ton Telegram"); } catch (x) { toast(x.message, 1); } e.target.disabled = false; };
-  qa("[data-pv]").forEach(b => b.onclick = e => { let who = q("#pvU").value.trim(); if (!who) { who = (prompt("Ton pseudo Telegram (tu dois avoir démarré le robot) :", "@") || "").trim(); if (!who || who === "@") return; q("#pvU").value = who; } keepOpen(); pv(b.dataset.pv)(e); });
-  q("#pv").onclick = pv("reward"); q("#pvW").onclick = pv("welcome"); try { if (!q("#pvU").value) q("#pvU").value = localStorage.getItem("tf:pv") || ""; } catch (x) {}
 }
+function bindPilot(m,c){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>qa(".bars i").forEach(i=>i.style.height=i.dataset.h+"%")));
+  qa("[data-cp]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);toast("Copié");}catch(e){toast(b.dataset.cp);}});
+}
+
 (async () => {
   const me = await api("/api/me"); renderShell("trafic", me);
   if (window.RK !== "founder") { g.innerHTML = '<div class="soon">Réservé au fondateur.</div>'; return; }
