@@ -12,6 +12,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/profil.css">
+<style>html,body{overflow-x:clip}
+html.rk-founder .pf{--ac:#f5f5f5!important;max-width:820px;margin:0 auto}
+html.rk-founder .pf-hd h1{font-size:38px;letter-spacing:-.04em}html.rk-founder .pf-hd h1 em{color:#f5f5f5}
+html.rk-founder .pf-sec{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015))!important;border:1px solid rgba(255,255,255,.085)!important;border-radius:22px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px -30px #000!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.rk-founder .pf-b.w{background:linear-gradient(135deg,#fff,#d9d9d9)!important;color:#0a0a0a!important;border-color:transparent!important}
+html.rk-founder .pf-sw2.on::after,html.rk-founder .pf-sw2.on i{background:#0a0a0a}</style>
 </head>
 <body>
 <div class="shell">
@@ -43,7 +49,7 @@
     const top = ST === "ios-install" ? PUSH.iosSteps() : ST === "unsupported" ? `<div class="pf-empty">Ce navigateur ne gère pas les notifications. ${D ? "Utilise Chrome, Edge, Firefox ou Safari à jour." : "Utilise Chrome ou l'appli installée."}</div>`
       : ST === "denied" ? `<div class="pf-empty" style="border-color:rgba(255,138,122,.35);color:#ffb3a8">${PUSH.blocked()}</div>`
       : `<div class="pf-tg"><span><b style="display:block">${on ? "Activées sur " + here : "Désactivées sur " + here}</b><small style="color:#8f8f8f;font-weight:600">${on ? "Tu reçois les alertes même quand StellADS est fermé" : "Active-les pour être prévenu même quand StellADS est fermé"}</small></span><button type="button" class="pf-sw2${on ? " on" : ""}" id="here" role="switch" aria-checked="${on}" aria-label="Notifications sur ${here}"></button></div>`;
-    const kinds = INFO ? `<span class="pf-lab" style="margin-top:6px">CE QUE JE REÇOIS</span><div>${Object.entries(INFO.kinds).map(([k, l]) => `<div class="pf-tg"><span>${esc(l)}</span><button type="button" class="pf-sw2${INFO.prefs[k] ? " on" : ""}" role="switch" aria-checked="${!!INFO.prefs[k]}" aria-label="${esc(l)}" data-k="${k}"></button></div>`).join("")}</div>` : "";
+    const kinds = INFO ? `<span class="pf-lab" style="margin-top:6px">CE QUE JE REÇOIS</span><div>${Object.entries(INFO.kinds).filter(([k]) => window.RK !== "founder" || !["mention", "announce", "shift", "help", "coach"].includes(k)).map(([k, l]) => `<div class="pf-tg"><span>${esc(l)}</span><button type="button" class="pf-sw2${INFO.prefs[k] ? " on" : ""}" role="switch" aria-checked="${!!INFO.prefs[k]}" aria-label="${esc(l)}" data-k="${k}"></button></div>`).join("")}</div>` : "";
     const devs = DEV.length ? DEV.map(d => { const me = MYEP && d.endpoint === MYEP;
       return `<div class="pf-dv" data-d="${d.id}"><span class="ic2">${SV(d.phone ? IC.phone : IC.desk, 22)}</span><div class="mid"><b>${esc(d.os)}${d.br ? " · " + esc(d.br) : ""}${d.app ? ` <small style="font-weight:800">· appli installée</small>` : ""}${me ? '<span class="pf-me">CET APPAREIL</span>' : ""}</b><small>Relié ${when(d.created_at)} · dernière notification reçue ${when(d.last_ok)}</small></div><button type="button" class="pf-b r rm" data-rm="${d.id}">Retirer</button></div>`; }).join("")
       : `<div class="pf-empty">Aucun appareil relié pour l'instant. Active les notifications ci-dessus et ${here} apparaîtra ici.</div>`;
@@ -55,7 +61,7 @@
       ${ME.role === "chatter" ? `<section class="pf-sec"><div class="pf-sh"><span class="ic">${SV("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5v7l5.5-3.5z")}</span><div><h3>Présentation du site</h3><small>Tout StellADS expliqué en 3 minutes</small></div></div>
         <div class="pf-row"><button type="button" class="pf-b w" id="replay">Revoir la présentation</button></div></section>` : ""}
       <section class="pf-sec"><div class="pf-sh"><span class="ic">${SV(IC.phone)}</span><div><h3>Appareils reliés</h3><small>${DEV.length} appareil${DEV.length > 1 ? "s" : ""} reçoi${DEV.length > 1 ? "vent" : "t"} tes notifications</small></div></div>
-        <div class="pf-expl"><span class="ic">${SV(IC.info)}</span><span>Chaque téléphone ou ordinateur où tu as activé les notifications apparaît ici. C'est là que tes alertes arrivent : messages privés, rappels de shift, renforts… <b>Si tu as changé de téléphone ou utilisé un ordinateur qui n'est pas le tien, retire-le</b> pour qu'il ne reçoive plus rien.</span></div>
+        <div class="pf-expl"><span class="ic">${SV(IC.info)}</span><span>Chaque téléphone ou ordinateur où tu as activé les notifications apparaît ici. C'est là que tes alertes arrivent : ${window.RK === "founder" ? "messages privés, ventes, achats des fans…" : "messages privés, rappels de shift, renforts…"} <b>Si tu as changé de téléphone ou utilisé un ordinateur qui n'est pas le tien, retire-le</b> pour qu'il ne reçoive plus rien.</span></div>
         <div>${devs}</div>
       </section>`;
     bind();

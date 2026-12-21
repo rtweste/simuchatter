@@ -13,7 +13,15 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/pcard.css">
 <link rel="stylesheet" href="/profil.css">
-<style>html,body{overflow-x:clip}@media(max-width:860px){.pf-grid{grid-template-columns:minmax(0,1fr)!important}}</style>
+<style>html,body{overflow-x:clip}
+@media(max-width:860px){.pf-grid{grid-template-columns:minmax(0,1fr)!important}}
+html.rk-founder .tm{display:none!important}
+html.rk-founder .pf{--ac:#f5f5f5!important;max-width:820px;margin:0 auto}
+html.rk-founder .pf-grid{grid-template-columns:minmax(0,1fr)!important}
+html.rk-founder .pf-hd h1{font-size:38px;letter-spacing:-.04em}html.rk-founder .pf-hd h1 em{color:#f5f5f5}
+html.rk-founder .pf-sec{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015))!important;border:1px solid rgba(255,255,255,.085)!important;border-radius:22px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px -30px #000!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.rk-founder .pf-b.w{background:linear-gradient(135deg,#fff,#d9d9d9)!important;color:#0a0a0a!important;border-color:transparent!important}
+html.rk-founder .pf-bar{border-color:rgba(255,255,255,.12)!important}</style>
 </head>
 <body>
 <div class="shell">
@@ -53,25 +61,25 @@
   function draw() {
     const pay = F.pay;
     root.innerHTML = `<div class="pf-hd"><div><div class="eb">MON COMPTE</div><h1>Mon <em>profil</em></h1></div>
-      <div class="pf-row"><span class="pf-vis"><i></i>Visible par ton équipe</span><a class="pf-b" href="/parametres" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none">${SV("M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z", 16)}Paramètres</a></div></div>
-    <div class="pf-grid"><div class="pf-stick"><div id="card"></div><div class="pf-cap">C'est ce que ton équipe voit quand elle touche ton nom dans le chat. Ton shift se met à jour tout seul.</div></div>
+      <div class="pf-row"><span class="pf-vis tm"><i></i>Visible par ton équipe</span><a class="pf-b" href="/parametres" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none">${SV("M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z", 16)}Paramètres</a></div></div>
+    <div class="pf-grid"><div class="pf-stick tm"><div id="card"></div><div class="pf-cap">C'est ce que ton équipe voit quand elle touche ton nom dans le chat. Ton shift se met à jour tout seul.</div></div>
     <div>
-      <section class="pf-sec"><div class="pf-sh"><span class="ic">${SV(IC.id)}</span><div><h3>Identité</h3><small>Ta photo, ta couleur et comment tu apparais</small></div></div>
+      <section class="pf-sec"><div class="pf-sh"><span class="ic">${SV(IC.id)}</span><div><h3>Identité</h3><small>Ta photo, ton nom affiché et ton identifiant</small></div></div>
         <div class="pf-photo"><label class="pf-drop${P.avatar ? " ph" : ""}" id="drop" ${P.avatar ? `style="background-image:url(${esc(P.avatar)})"` : ""} tabindex="0" aria-label="Choisir une photo">${SV(IC.cam, 22)}<span>Ajouter</span><input type="file" id="file" accept="image/*" hidden></label>
           <div><div class="pf-btns"><button class="pf-b w" type="button" id="pick">${P.avatar ? "Changer la photo" : "Choisir une photo"}</button>${P.avatar ? `<button class="pf-b r" type="button" id="rmAv">Retirer</button>` : ""}</div><p class="pf-hint" style="margin:10px 0 0">Une photo carrée ou un visage bien centré. Tu pourras la recadrer avant de l'envoyer.</p></div></div>
-        <div><span class="pf-lab">MA COULEUR</span><div class="pf-sw" role="radiogroup" aria-label="Couleur">${P.colors.map(c => `<button type="button" role="radio" aria-checked="${c === F.color}" aria-label="Couleur ${c}" class="${c === F.color ? "on" : ""}" style="--c:${c}" data-c="${c}"></button>`).join("")}</div></div>
+        <div class="tm"><span class="pf-lab">MA COULEUR</span><div class="pf-sw" role="radiogroup" aria-label="Couleur">${P.colors.map(c => `<button type="button" role="radio" aria-checked="${c === F.color}" aria-label="Couleur ${c}" class="${c === F.color ? "on" : ""}" style="--c:${c}" data-c="${c}"></button>`).join("")}</div></div>
         <div class="pf-two"><div><label class="pf-lab" for="fName">NOM AFFICHÉ</label><input class="pf-in" id="fName" maxlength="24" placeholder="${esc(P.username)}" value="${esc(F.name)}" autocomplete="nickname"><div class="pf-cnt"><span id="cName">${F.name.length}</span> / 24</div></div>
           <div><label class="pf-lab">IDENTIFIANT</label><input class="pf-in" value="@${esc(P.username)}" disabled style="opacity:.55"><div class="pf-cnt">Pour te connecter, ne change pas</div></div></div>
-        <div><label class="pf-lab" for="fBio">PHRASE D'ACCROCHE</label><textarea class="pf-in" id="fBio" maxlength="80" placeholder="Ex. : Spécialiste des PPV du soir 🌙">${esc(F.bio)}</textarea><div class="pf-cnt"><span id="cBio">${F.bio.length}</span> / 80</div></div>
-        <div><span class="pf-lab">MON ANNIVERSAIRE <span style="opacity:.6;font-weight:600;letter-spacing:0">· facultatif</span></span><div class="pf-two" style="margin-top:0">
+        <div class="tm"><label class="pf-lab" for="fBio">PHRASE D'ACCROCHE</label><textarea class="pf-in" id="fBio" maxlength="80" placeholder="Ex. : Spécialiste des PPV du soir 🌙">${esc(F.bio)}</textarea><div class="pf-cnt"><span id="cBio">${F.bio.length}</span> / 80</div></div>
+        <div class="tm"><span class="pf-lab">MON ANNIVERSAIRE <span style="opacity:.6;font-weight:600;letter-spacing:0">· facultatif</span></span><div class="pf-two" style="margin-top:0">
           <select class="pf-in" id="fBd" aria-label="Jour"><option value="">Jour</option>${Array.from({ length: 31 }, (_, i) => `<option value="${String(i + 1).padStart(2, "0")}"${F.birthday.slice(3) === String(i + 1).padStart(2, "0") ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
           <select class="pf-in" id="fBm" aria-label="Mois"><option value="">Mois</option>${["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"].map((l, i) => `<option value="${String(i + 1).padStart(2, "0")}"${F.birthday.slice(0, 2) === String(i + 1).padStart(2, "0") ? " selected" : ""}>${l}</option>`).join("")}</select></div>
           <div class="pf-cnt" style="text-align:left">Juste le jour et le mois. L'équipe te le souhaitera dans le chat 🎂</div></div>
       </section>
-      <section class="pf-sec"><div class="pf-sh"><span class="ic">${SV(IC.spark)}</span><div><h3>Mes créatrices</h3><small>Celles sur qui tu travailles le plus souvent. Ton accueil et tes renforts sont préparés pour elles.</small></div></div>
+      <section class="pf-sec tm"><div class="pf-sh"><span class="ic">${SV(IC.spark)}</span><div><h3>Mes créatrices</h3><small>Celles sur qui tu travailles le plus souvent. Ton accueil et tes renforts sont préparés pour elles.</small></div></div>
         ${P.allModels.length ? `<div class="pf-chips">${P.allModels.map(m => `<button type="button" class="pf-chip${F.models.includes(m.id) ? " on" : ""}" aria-pressed="${F.models.includes(m.id)}" data-m="${m.id}"><span class="bx">${SV(IC.check, 14, 3)}</span>${esc(m.name)}</button>`).join("")}</div>` : `<div class="pf-empty">Aucune créatrice pour l'instant.</div>`}
       </section>
-      <section class="pf-sec"><div class="pf-sh"><span class="ic">${SV(IC.wallet)}</span><div><h3>Recevoir ma paie</h3><small>Où on t'envoie ta paie à chaque fin de quinzaine</small></div><span class="lock">${SV(IC.lock, 13, 2.2)}Vu seulement par le fondateur</span></div>
+      <section class="pf-sec tm"><div class="pf-sh"><span class="ic">${SV(IC.wallet)}</span><div><h3>Recevoir ma paie</h3><small>Où on t'envoie ta paie à chaque fin de quinzaine</small></div><span class="lock">${SV(IC.lock, 13, 2.2)}Vu seulement par le fondateur</span></div>
         <div class="pf-seg pf-seg3" role="tablist">${[["crypto", "Crypto"], ["iban", "Virement"], ["paypal", "PayPal"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${pay.method === k}" class="${pay.method === k ? "on" : ""}" data-pm="${k}">${l}</button>`).join("")}<span class="ind" style="transform:translateX(${["crypto", "iban", "paypal"].indexOf(pay.method) * 100}%)"></span></div>
         <div class="pay-b" data-pb="crypto" ${pay.method === "crypto" ? "" : "hidden"}><span class="pf-lab">RÉSEAU</span><div class="pf-nets">${P.nets.map(n => `<button type="button" class="pf-net${pay.network === n ? " on" : ""}" data-net="${esc(n)}">${esc(n)}</button>`).join("")}</div>
           <label class="pf-lab" for="fAddr" style="margin-top:14px">ADRESSE DE MON PORTEFEUILLE</label><input class="pf-in" id="fAddr" spellcheck="false" autocomplete="off" placeholder="Colle ton adresse ici" value="${esc(pay.address)}" style="font-family:ui-monospace,Menlo,monospace;font-size:13.5px">
