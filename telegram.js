@@ -45,7 +45,23 @@ module.exports = function mount(app, db, auth, admin, ctx) {
         if (!best || w * h > best.w * best.h) best = { w: Math.round(w), h: Math.round(h) }; }
       return best; } catch (e) { return null; }
   }
-  const vidExtra = (f, fp) => { if (!f.w && fp && fs.existsSync(fp)) { const d = vdim(fp); if (d) { f.w = d.w; f.h = d.h; f.file_id = null; f.dimNew = true; } } return f.w ? { width: f.w, height: f.h } : {}; };
+  // remise au format : MP4 H.264 lisible partout, rotation appliquée, 1 280 px au plus ; les dimensions réelles sont relues ensuite
+  const { execFile } = require("child_process"), run = (cmd, args, ms) => new Promise((ok, ko) => execFile(cmd, args, { timeout: ms, maxBuffer: 4e6 }, (e, out) => e ? ko(e) : ok(String(out))));
+  async function normalize(cid, f) {
+    if (!f || !/^video\//.test(f.type) || f.conv) return false; const src = path.join(DIR, f.file); if (!fs.existsSync(src)) return false;
+    const file = `${cid}-${Date.now()}-n.mp4`, dst = path.join(DIR, file);
+    try { await run("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-vf", "scale=w='if(gt(iw,ih),min(1280,iw),-2)':h='if(gt(iw,ih),-2,min(1280,ih))',setsar=1", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", dst], 240e3);
+      const j = JSON.parse(await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", dst], 20e3)), st = (j.streams || [])[0] || {};
+      if (!(st.width > 0 && st.height > 0)) throw new Error("dimensions illisibles");
+      fs.rm(src, { force: true }, () => {}); Object.assign(f, { file, type: "video/mp4", size: fs.statSync(dst).size, w: st.width, h: st.height, dur: Math.round(+((j.format || {}).duration) || 0) || undefined, conv: 1, file_id: null }); return true; }
+    catch (e) { fs.rm(dst, { force: true }, () => {}); f.conv = -1; f.file_id = null; const d = vdim(src); if (d) { f.w = d.w; f.h = d.h; } log(cid, "error", "Remise au format de la vidéo impossible (" + str(e.message).slice(0, 120) + ") : elle part telle quelle"); return true; }
+  }
+  let normBusy = false;
+  async function normalizeAll() { if (normBusy) return; normBusy = true;
+    try { for (const c of creators()) { const cfg = cfgOf(c.id), L = [cfg.teaser, ...Object.values(cfg.imgs || {})].filter(f => f && /^video\//.test(f.type) && !f.conv); if (!L.length) continue;
+      for (const f of L) await normalize(c.id, f); const cur = cfgOf(c.id); if (cur.teaser && cfg.teaser && cur.teaser.name === cfg.teaser.name && !cur.teaser.conv) cur.teaser = cfg.teaser; for (const k in cfg.imgs) if (cur.imgs[k] && cur.imgs[k].name === cfg.imgs[k].name && !cur.imgs[k].conv) cur.imgs[k] = cfg.imgs[k]; S.set("tg_cfg:" + c.id, cur); } }
+    catch (e) { console.error("Telegram vidéos", e.message); } finally { normBusy = false; } }
+  const vidExtra = (f, fp) => { if (!f.w && fp && fs.existsSync(fp)) { const d = vdim(fp); if (d) { f.w = d.w; f.h = d.h; f.file_id = null; f.dimNew = true; } } return f.w ? { width: f.w, height: f.h, ...(f.dur ? { duration: f.dur } : {}) } : {}; };
 
   /* ---------- appels à Telegram ---------- */
   async function tg(c, method, params, file) {
@@ -202,7 +218,7 @@ const slot = intro ? "welcome" : null;
         await send(c, u.user_id, `🔓 Il te manque ${Math.max(1, cfg.need - n)} ami${cfg.need - n > 1 ? "s" : ""} pour débloquer l'extrait de ${nameOf(c)}. Envoie ton lien perso 👇`, { reply_markup: shareKb(c, link) }); await sleep(200); } } }
     finally { holdBusy = false; }
   }
-  if (!process.env.TG_OFF) { setTimeout(supervise, 8e3).unref(); setInterval(supervise, 30e3).unref(); setInterval(() => holdScan().catch(() => {}), (+process.env.TG_HOLD_SCAN || 300) * 1e3).unref(); }
+  if (!process.env.TG_OFF) { setTimeout(() => normalizeAll(), 5e3).unref(); setTimeout(supervise, 8e3).unref(); setInterval(supervise, 30e3).unref(); setInterval(() => holdScan().catch(() => {}), (+process.env.TG_HOLD_SCAN || 300) * 1e3).unref(); }
 
   /* ---------- la page Trafic du fondateur ---------- */
   const pday = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
@@ -259,11 +275,11 @@ const slot = intro ? "welcome" : null;
   const dropFile = f => { if (f && f.file) fs.rm(path.join(DIR, f.file), { force: true }, () => {}); };
   // l'extrait envoyé en récompense (photo ou vidéo, 45 Mo au plus : limite de Telegram pour un robot)
   app.post("/api/tg/:cid/teaser", auth, founder, (req, res) => upload(req, res, /^(video\/mp4|video\/quicktime|image\/jpeg|image\/png)$/, 45e6, "Fichier trop lourd : 45 Mo au plus pour un envoi par robot Telegram",
-    (c, f) => { const cfg = cfgOf(c.id); dropFile(cfg.teaser); cfg.teaser = f; S.set("tg_cfg:" + c.id, cfg); }));
+    async (c, f) => { await normalize(c.id, f); const cfg = cfgOf(c.id); dropFile(cfg.teaser); cfg.teaser = f; S.set("tg_cfg:" + c.id, cfg); }));
   // la photo d'un message du robot : accueil (en privé) ou annonce (dans le canal)
   const SLOTS = ["welcome", "announce"];
   app.post("/api/tg/:cid/img/:slot", auth, founder, (req, res) => { if (!SLOTS.includes(req.params.slot)) return res.status(400).json({ error: "Message inconnu" });
-    upload(req, res, /^(video\/mp4|video\/quicktime|image\/jpeg|image\/png)$/, 45e6, "Fichier trop lourd : 45 Mo au plus", (c, f) => { const cfg = cfgOf(c.id); cfg.imgs = cfg.imgs || {}; dropFile(cfg.imgs[req.params.slot]); cfg.imgs[req.params.slot] = f; S.set("tg_cfg:" + c.id, cfg); }); });
+    upload(req, res, /^(video\/mp4|video\/quicktime|image\/jpeg|image\/png)$/, 45e6, "Fichier trop lourd : 45 Mo au plus", async (c, f) => { await normalize(c.id, f); const cfg = cfgOf(c.id); cfg.imgs = cfg.imgs || {}; dropFile(cfg.imgs[req.params.slot]); cfg.imgs[req.params.slot] = f; S.set("tg_cfg:" + c.id, cfg); }); });
   app.delete("/api/tg/:cid/img/:slot", auth, founder, wrap(async req => { const c = okC(req.params.cid), cfg = cfgOf(c.id); if (cfg.imgs) { dropFile(cfg.imgs[req.params.slot]); delete cfg.imgs[req.params.slot]; S.set("tg_cfg:" + c.id, cfg); } return summary(c); }));
   // l'apparence du robot sur Telegram : nom, phrase du profil, texte avant « Démarrer », photo de profil
   async function readProfile(c) { const st = stOf(c.id), g = async (m, k) => { try { return str((await tg(c, m, {}))[k]); } catch (e) { return ""; } };
