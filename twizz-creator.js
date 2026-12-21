@@ -287,6 +287,35 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     return { id: c.id, label: c.label, username: c.username || null, model: c.model || null, varName: c.username ? varName(c.username) : null, hasPassword: !!passOf(c),
       connected: !!(SESS[c.id] && SESS[c.id].token), stat: STAT[c.id] || null, challenge: (x => x ? { email: x.email, exp: x.exp } : null)(CHC(c.id)), wipe: WIPE[c.id] || null, queue: q, presQueue: pq, lastPublished: last || null, next: autoOn() ? nextSlot(c.id) : null, rule: ruleOf(c.id), presRule: presRuleOf(c.id) };
   };
+  /* ---------- profils Twizz (fondateur) : lecture du compte de la créatrice, avec sa propre session ---------- */
+  const okU = u => (/^https?:\/\//i.test(str(u)) ? str(u) : "");
+  const thumbF = f => { if (!f) return ""; if (typeof f === "string") return okU(f); const t = f.thumbnails || [], x = t.find(y => y && y.type === "CLEAR") || t[0]; return okU((x && (x.absolutePath || x.url)) || f.thumbnailUrl || f.absolutePath || f.url); };
+  const isVid = f => /video/i.test(str(f && (f.type || f.mimeType || f.fileType))) || /\.(mp4|mov|webm|m3u8)(\?|$)/i.test(str(f && f.url));
+  const numO = v => (v == null || v === "" || !isFinite(+v) ? null : +v);
+  const listOf = d => (Array.isArray(d) ? d : (d && (d.data || d.items || d.list || d.collections || d.feeds || d.docs)) || []);
+  const collOf = x => { const F = Array.isArray(x.files) ? x.files : Array.isArray(x.medias) ? x.medias : [], vids = F.filter(isVid).length, th = x.thumbnail || x.cover || F.find(f => f && f.isThumbnail) || F[0];
+    return { id: str(x._id || x.id), title: str(x.title || x.name || "Sans titre"), price: numO(x.price ?? x.amount), hidden: !!(x.isHidden ?? x.hidden ?? x.isHide), photos: F.length ? F.length - vids : numO(x.imagesCount ?? x.filesCount), videos: F.length ? vids : numO(x.videosCount),
+      cover: thumbF(th), sales: numO(x.purchaseCount ?? x.purchasesCount ?? x.salesCount ?? x.buyersCount ?? (Array.isArray(x.buyers) ? x.buyers.length : null)), net: numO(x.totalNet ?? x.revenue ?? x.earnings), at: x.createdAt || null }; };
+  // forme d'une réponse Twizz, sans les valeurs sensibles : sert à brancher une nouvelle lecture sans deviner
+  const SENS = /token|pass|secret|iban|bic|bank|mail|phone|address|birth|dob|siret|stripe|card|ip$|lastname|firstname|legal|document|identity/i;
+  const shape = (v, k = "", d = 0) => { if (v == null) return null; if (SENS.test(k)) return "(masqué)";
+    if (Array.isArray(v)) return d > 5 ? `[${v.length}]` : { "[]": v.length, of: v.length ? shape(v[0], k, d + 1) : null };
+    if (typeof v === "object") return d > 5 ? "{…}" : Object.fromEntries(Object.keys(v).slice(0, 60).map(x => [x, shape(v[x], x, d + 1)]));
+    if (typeof v === "string") return /^https?:\/\//i.test(v) ? "url:" + v.split("?")[0].slice(0, 70) : v.length > 40 ? v.slice(0, 40) + "…(" + v.length + ")" : v;
+    return v; };
+  const PROBES = { me: "/users/me", feed: "/feeds/creators?page=1", collections: "/collections/creators?page=1", monetizations: "/monetizations", monetizations2: "/users/creator/monetizations", promotions: "/promotions", promotionsUser: "/promotions/user", tracking: "/tracking-links", discover: "/discover/creator", albums: "/quick-files/albums", automation: "/automation", blocked: "/block-fans", unlock: "/unlock-link", scripts: "/scripts" };
+  app.get("/api/twizz/profile", auth, founder, wrap(async () => ({ creators: creators().map(c => ({ id: c.id, name: c.model || c.label, username: c.username || null, hasPassword: !!passOf(c), connected: !!(SESS[c.id] && SESS[c.id].token), varName: c.username ? varName(c.username) : null })) })));
+  app.get("/api/twizz/profile/:cid/probe", auth, founder, wrap(async req => { const c = okC(req.params.cid), only = str(req.query.only).split(",").filter(Boolean), out = {};
+    for (const [k, p] of Object.entries(PROBES)) { if (only.length && !only.includes(k)) continue; try { out[k] = { path: p, shape: shape(await call(c.id, "GET", p)) }; } catch (e) { out[k] = { path: p, error: str(e.message).slice(0, 160) }; } }
+    return out; }));
+  const PCACHE = new Map();
+  app.get("/api/twizz/profile/:cid/collections", auth, founder, wrap(async req => { const c = okC(req.params.cid), hit = PCACHE.get("col:" + c.id);
+    if (!passOf(c)) throw fail(`Ce profil n'est pas encore relié : ajoute le mot de passe Twizz de ${c.label} dans Railway (variable ${c.username ? varName(c.username) : "TWIZZ_PW_…"})`);
+    let all; if (hit && !req.query.fresh && now() - hit.at < 120e3) all = hit.all; else { all = []; for (let p = 1; p <= 10; p++) { const L = listOf(dataOf(await call(c.id, "GET", "/collections/creators?page=" + p))); all.push(...L); if (L.length < 5) break; } PCACHE.set("col:" + c.id, { at: now(), all }); }
+    const seen = new Set(), items = all.map(collOf).filter(x => x.id && !seen.has(x.id) && seen.add(x.id));
+    const t = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(net), 0) net FROM twizz_tx WHERE creator_id = ? AND at >= ? AND COALESCE(refund, 0) = 0 AND LOWER(type) LIKE '%collection%'").get(c.id, now() - 30 * 864e5);
+    return { items, month: { sales: t.n, net: Math.round(t.net * 100) / 100 }, readAt: now() }; }));
+
   app.get("/api/pub", auth, mgr, wrap(async req => ({ auto: autoOn(), founder: req.user.rk === "founder", creators: creators().map(summary) })));
   app.post("/api/pub/auto", auth, founder, wrap(async req => { const on = !!(req.body && req.body.on); S.set("twizz_pub_auto", on);
     log(req.user.id, "a", `**${req.user.username}** a ${on ? "activé" : "coupé"} la publication automatique Twizz`, ""); return { auto: on }; }));

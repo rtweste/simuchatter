@@ -653,24 +653,6 @@ module.exports = function mount(app, db, auth, admin, { twizz, ai, notify }) {
     return { files: L.map(file).filter(f => f.id), sample: req.query.debug ? L[0] : undefined };
   }));
 
-  /* ---------- profils Twizz (fondateur) : les collections d'une créatrice, en lecture ---------- */
-  const collOf = x => { const F = (x.files || x.medias || x.media || x.quickFiles || []).map(file), th = x.thumbnail || x.cover || (x.files || []).find(f => f && f.isThumbnail) || (x.files || [])[0] || {};
-    const n = v => (v == null || v === "" || !isFinite(+v) ? null : +v), vids = F.filter(f => f.kind === "video").length, auds = F.filter(f => f.kind === "audio").length;
-    return { id: str(x._id || x.id), title: str(x.title || x.name || "Sans titre"), price: n(x.price ?? x.amount ?? x.resultPrice), hidden: !!(x.isHidden ?? x.hidden ?? x.isHide ?? x.hide), order: n(x.order ?? x.position),
-      photos: n(x.imagesCount ?? x.photosCount) ?? (F.length ? F.length - vids - auds : n(x.filesCount ?? x.mediaCount)), videos: n(x.videosCount) ?? (F.length ? vids : null),
-      cover: typeof th === "string" ? okUrl(th) : file(th).thumb, sales: n(x.purchaseCount ?? x.purchasesCount ?? x.salesCount ?? x.buyersCount ?? x.nbPurchases ?? x.sold ?? (Array.isArray(x.buyers) ? x.buyers.length : null)),
-      net: n(x.totalNet ?? x.netRevenue ?? x.revenue ?? x.earnings ?? x.totalEarned), at: x.createdAt || x.date || null, keys: Object.keys(x) }; };
-  app.get("/api/twizz/profile", auth, founderOnly, wrap(async () => ({ creators: mapped().map(c => ({ id: c.id, name: c.model || c.label })) })));
-  app.get("/api/twizz/profile/:cid/collections", auth, founderOnly, wrap(async req => {
-    const cid = creatorOk(req.params.cid), ttl = req.query.fresh ? 0 : 120e3, tries = [p => `/collections/creators?page=${p}&creatorId=${enc(cid)}`, p => `/collections?page=${p}&creatorId=${enc(cid)}`];
-    let used = null, all = [], err = null, raw = null;
-    for (const P of tries) { try { const out = []; for (let p = 1; p <= 10; p++) { const j = await G(P(p), ttl); if (p === 1) raw = j; const L = arr(j); out.push(...L); if (L.length < 5) break; } used = P(1).replace(enc(cid), "…"); all = out; break; } catch (e) { err = e.message; } }
-    if (!used) throw Object.assign(new Error("Twizz ne donne pas les collections : " + (err || "erreur")), { twizz: true });
-    const seen = new Set(), items = all.map(collOf).filter(c => c.id && !seen.has(c.id) && seen.add(c.id));
-    const from = Date.now() - 30 * 864e5, t = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(net), 0) net FROM twizz_tx WHERE creator_id = ? AND at >= ? AND COALESCE(refund, 0) = 0 AND LOWER(type) LIKE '%collection%'").get(cid, from);
-    return { items, month: { sales: t.n, net: Math.round(t.net * 100) / 100 }, readAt: Date.now(), debug: req.query.debug ? { used, first: all[0] || null, shape: raw && typeof raw === "object" ? Object.keys(raw.data ?? raw).slice(0, 30) : typeof raw } : undefined };
-  }));
-
   // téléchargement d'un média du coffre (fondateur) : le fichier d'origine, ou la vidéo en flux remise en MP4
   app.get("/api/twizz/inbox/:cid/vault/:album/:fid/download", auth, async (req, res) => {
     if (req.user.rk !== "founder" || req.viewAs) return res.status(403).json({ error: "Réservé au fondateur" });
