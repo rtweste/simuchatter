@@ -197,5 +197,5 @@ window.VENTES = (() => {
     q(".vt-q input").oninput = e => { clearTimeout(qT); qT = setTimeout(() => { Q = e.target.value.trim(); LIMIT = 60; SEEN = null; load(); }, 300); };
     load(); setInterval(() => { if (!document.hidden) load(); }, 30000);
   }
-  return { mount, load, setModels: m => { models = (m || []).filter(x => x.id != null); if (V) paint(); }, _comet: comet };
+  return { mount, load, setModels: m => { models = (m || []).filter(x => x.id != null && !x.archived); if (V) paint(); }, _comet: comet };
 })();

@@ -87,8 +87,8 @@
     q("[data-n=reste]").textContent = "après les modèles (" + eur(D.part) + ") et l'agence (" + eur(D.commission) + ")";
     [["chat", S.chat], ["coll", S.coll], ["abo", S.abo], ["live", S.live], ["push", S.push], ["part", D.part]].forEach(([k, v]) => count(q(`[data-k=${k}]`), v));
     q("[data-n=chat]").textContent = "dont " + eur(D.commission) + " pour l'agence (" + String(D.pct).replace(".", ",") + " %)";
-    const top = Math.max(1, ...D.models.map(m => m.net));
-    q(".pl-md").innerHTML = D.models.length ? D.models.map((m, i) => `<div><div class="t"><span>${esc(m.name)}</span><span>${eur(m.net)}</span></div><div class="bar"><i style="background:${i ? "#8f8f8f" : "#f5f5f5"}" data-w="${Math.max(1.5, m.net / top * 100).toFixed(1)}%"></i></div><small>${m.chat > 0 ? "dont " + eur(m.chat) + " de chatting" : "aucune vente de chatting"} · sa part ${eur(m.part)}</small></div>`).join("")
+    const MS = D.models.filter(m => !m.archived), top = Math.max(1, ...MS.map(m => m.net));   // modèles retirées : cachées (leurs ventes restent dans les totaux)
+    q(".pl-md").innerHTML = MS.length ? MS.map((m, i) => `<div><div class="t"><span>${esc(m.name)}</span><span>${eur(m.net)}</span></div><div class="bar"><i style="background:${i ? "#8f8f8f" : "#f5f5f5"}" data-w="${Math.max(1.5, m.net / top * 100).toFixed(1)}%"></i></div><small>${m.chat > 0 ? "dont " + eur(m.chat) + " de chatting" : "aucune vente de chatting"} · sa part ${eur(m.part)}</small></div>`).join("")
       : `<div class="pl-empty">Aucune vente sur cette période.</div>`;
     requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll(".pl-md .bar i").forEach(i => i.style.width = i.dataset.w)));
     chart();

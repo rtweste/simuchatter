@@ -74,9 +74,9 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     rows.forEach(r => { if (!inScope(r) || !ok(r)) return; const d = P(r.at), c = cats[cat(r.type)]; if (!c) return;
       if (d >= from) { c.v += r.net; if (d in dIdx) c.spark[dIdx[d]] += r.net; } else if (d >= pFrom && d <= pTo) c.prev += r.net; });
     Object.values(cats).forEach(c => { c.v = r2(c.v); c.prev = r2(c.prev); c.spark = c.spark.map(r2); });
-    const L = rows.filter(r => P(r.at) >= from && inScope(r) && (!c0 || cat(r.type) === c0)), good = L.filter(ok);
+    const L = rows.filter(r => P(r.at) >= from && inScope(r) && (!c0 || cat(r.type) === c0) && (r.refund || r.net > 0)), good = L.filter(ok);   // les lignes à 0 € ne sont pas des ventes
     const fil = rows.filter(r => P(r.at) === today && ok(r) && inScope(r)).map(r => ({ id: r.id, at: r.at, net: r2(r.net), cat: cat(r.type), model: r.model || "", fan: r.fan_name || "" }));
-    res.json({ per, from, to: today, count: good.length, total: r2(good.reduce((t, r) => t + r.net, 0)), refunds: L.length - good.length, cats, fil,
+    res.json({ per, from, to: today, count: good.length, total: r2(good.reduce((t, r) => t + r.net, 0)), refunds: L.filter(r => r.refund).length, cats, fil,
       dayStart: Date.parse(today + "T01:00:00+01:00"),
       items: L.slice(0, 300).map(r => { const f = nth[r.fan_id]; return { id: r.id, at: r.at, model: r.model || "Sans modèle", model_id: r.model_id, cat: cat(r.type), type: lbl(r.type), fan: r.fan_name || "Fan", net: r2(r.net), refund: !!r.refund,
         n: f ? f.n : 1, ltv: f ? r2(f.s) : r2(r.net), link: r.conv_id && r.creator_id ? "/messagerie?" + new URLSearchParams({ cr: r.creator_id, conv: r.conv_id, fan: r.fan_id || "", name: r.fan_name || "" }) : null }; }),
