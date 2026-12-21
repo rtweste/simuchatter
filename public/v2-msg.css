@@ -109,3 +109,5 @@ html.rk-founder .mx-c.un .av,html.rk-founder .mx-c.on .av{box-shadow:0 0 0 2px #
 @media(prefers-reduced-motion:reduce){.mx-stats .st,html.rk-founder .mx-sub i{animation:none}}
 html.rk-founder .mx-live span{display:none}
 @media(max-width:1500px){html.rk-founder .mx-body{grid-template-columns:290px minmax(0,1fr) 290px!important}}
+
+@media(max-width:860px){html.rk-founder .mx-body{grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:0!important}html.rk-founder .mx-stats b{font-size:22px}html.rk-founder .mx-stats .st{padding:14px 15px}}

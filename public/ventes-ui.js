@@ -46,7 +46,7 @@ window.VENTES = (() => {
 .vt-c .br i{display:block;height:100%;width:0;background:currentColor;transition:width 1.1s cubic-bezier(.16,1,.3,1)}
 .vt-c small{display:block;margin-top:8px;font-size:12px;opacity:.65}
 .vt-list{margin-top:18px;display:flex;flex-direction:column;gap:6px}
-.vt-day{display:flex;justify-content:space-between;align-items:baseline;padding:14px 6px 6px}.vt-day b{font-size:14px;font-weight:800}.vt-day span{font:500 11.5px 'JetBrains Mono',monospace;color:#8f8f8f}
+.vt-day{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;padding:14px 6px 6px}.vt-day span{white-space:nowrap}.vt-day b{font-size:14px;font-weight:800}.vt-day span{font:500 11.5px 'JetBrains Mono',monospace;color:#8f8f8f}
 .vt-r{position:relative;overflow:hidden;display:grid;grid-template-columns:44px 64px 160px minmax(0,1fr) auto 130px;gap:16px;align-items:center;min-height:62px;padding:0 20px 0 26px;border-radius:16px;color:#f5f5f5;text-decoration:none;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.075);transition:transform .45s cubic-bezier(.16,1,.3,1),border-color .3s,background .3s;animation:vtIn .7s cubic-bezier(.16,1,.3,1) both}
 .vt-r:hover{transform:translateX(3px);border-color:rgba(255,255,255,.2)}
 .vt-r .st{position:absolute;left:0;top:0;bottom:0;width:4px;transition:width .45s cubic-bezier(.16,1,.3,1)}.vt-r:hover .st{width:8px}
@@ -94,7 +94,7 @@ window.VENTES = (() => {
 .vh-band{position:fixed;left:50%;top:26px;transform:translateX(-50%);z-index:61;display:flex;align-items:center;gap:14px;padding:12px 20px;border-radius:16px;background:linear-gradient(135deg,#fff,#d4d4d4);color:#0a0a0a;box-shadow:0 20px 60px rgba(255,255,255,.25);pointer-events:none;animation:vhBand 8s cubic-bezier(.2,1.4,.4,1) both}
 .vh-band span{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.3em}.vh-band b{font:900 18px Inter,sans-serif}
 @keyframes vhBand{0%{opacity:0;transform:translateX(-50%) translateY(-40px) scale(.8)}8%,88%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
-@media(max-width:760px){.vh{width:96px;right:16px;bottom:84px}.vh .bb{display:none}.vh .ti{font-size:9px;bottom:-34px}}
+@media(max-width:760px){.vh{width:70px;right:14px;bottom:104px}.vh .bb,.vh .ti,.vh .cf{display:none!important}.vh .r1{inset:-5px}.vh .r2{inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px)}.vh .cr{top:-34px;width:40px;margin-left:-20px}}
 @media(prefers-reduced-motion:reduce){.vh,.vh .hb,.vh .sh,.vh .r2,.vh .cr,.vh .bb,.vh-band,.vh.rec .md,.vh.rec .gl{animation:none!important}.vh .cf{display:none}}
 @media(prefers-reduced-motion:reduce){.vt-dot,.vt-c,.vt-r,.vt-line,.vt-r.fresh::after{animation:none!important}.vt-line{stroke-dashoffset:0}}`;
   let host = null, V = null, PER = "quinzaine", CAT0 = "", MOD = null, Q = "", LIMIT = 60, SEEN = null, FRESH = new Set(), HI = null, models = [], qT = 0;
