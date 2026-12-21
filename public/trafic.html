@@ -116,6 +116,9 @@ function draw() {
         <span class="lb">Texte du bouton vers Twizz</span><input class="in" id="btn" maxlength="40" value="${esc(c.btn)}" style="width:100%">
         <details class="adv"><summary>Les messages du robot</summary>
           <span class="lb">Message d'accueil</span><textarea class="in" id="welcome" maxlength="900">${esc(c.welcome)}</textarea>${pic("welcome", "Photo ou vidéo du message d'accueil")}
+          <span class="lb">Objectif 1</span><input class="in" id="step1" maxlength="200" value="${esc(c.step1)}" style="width:100%">
+          <span class="lb">Objectif 2</span><input class="in" id="step2" maxlength="200" value="${esc(c.step2)}" style="width:100%">
+          <span class="lb">Phrase sous les objectifs</span><input class="in" id="hint" maxlength="300" value="${esc(c.hint)}" style="width:100%">
           <span class="lb">Message avec l'extrait</span><textarea class="in" id="reward" maxlength="900">${esc(c.reward)}</textarea>
           <span class="lb">Annonce dans le canal</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo ou vidéo de l'annonce")}
           <span class="lb">Bouton de l'annonce</span><input class="in" id="annBtn" maxlength="40" value="${esc(c.annBtn)}" style="width:100%">
@@ -152,7 +155,7 @@ function draw() {
   const conn = async chat => { try { merge(await api(`/api/tg/${CUR}/connect`, { body: { chat } })); toast("Canal relié"); } catch (e) { toast(e.message, 1); } };
   q("#conn").onclick = () => conn(q("#chat").value.trim()); qa("[data-chat]").forEach(b => b.onclick = () => conn(b.dataset.chat));
   const txt = (id, n) => { const el = q("#" + id); if (el) el.onchange = () => { keepOpen(); put({ [id]: n ? +String(el.value).replace(",", ".") : el.value }, "Enregistré"); }; };
-  ["twizz", "btn", "welcome", "reward", "announce", "annBtn"].forEach(k => txt(k)); txt("need", 1); txt("hold", 1);
+  ["twizz", "btn", "welcome", "reward", "announce", "annBtn", "step1", "step2", "hint"].forEach(k => txt(k)); txt("need", 1); txt("hold", 1);
   const upFile = (url, f, sp, max, okMsg) => { if (!f) return; if (f.size > max) return toast(`Fichier trop lourd : ${Math.round(max / 1e6)} Mo au plus`, 1); UP = true;
     const x = new XMLHttpRequest(); x.open("POST", url); x.setRequestHeader("Content-Type", f.type || "application/octet-stream"); x.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
     x.upload.onprogress = ev => { if (ev.lengthComputable && sp) sp.textContent = "Envoi " + Math.round(ev.loaded / ev.total * 100) + " %"; };

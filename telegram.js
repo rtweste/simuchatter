@@ -31,7 +31,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const DEF = { on: false, need: 3, hold: 24, twizz: "", btn: "Voir la suite sur Twizz",
     welcome: "Salut {prenom} 👋\nJe t'envoie un extrait exclusif de {modele} dès que tu as rempli ces deux missions.\n\nRéservé aux plus de 18 ans.", nudge: true,
     reward: "Bravo, c'est débloqué 🔓\nLa suite est sur mon Twizz 👇",
-    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", teaser: null, chat: null, imgs: {} };
+    announce: "🎁 Invite {need} amis et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", step1: "1️⃣ Rejoins mon canal", step2: "2️⃣ Invite {need} amis avec ton lien perso", hint: "Commence par rejoindre le canal, puis appuie sur « C'est fait ».", teaser: null, chat: null, imgs: {} };
   const cfgOf = cid => { const o = S.get("tg_cfg:" + cid, {}); return { ...DEF, ...o, imgs: { ...(o.imgs || {}) } }; };   // imgs recopié : jamais partagé entre deux modèles
   const stOf = cid => S.get("tg_state:" + cid, { offset: 0, me: null, chats: [], err: null, at: null });
   const fill = (t, c, cfg, u, extra = {}) => str(t).replace(/\{(\w+)\}/g, (m, k) => ({ need: cfg.need, hold: cfg.hold, modele: nameOf(c), prenom: (u && u.name) || "toi", ...extra })[k] ?? m);
@@ -102,9 +102,10 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       return cap ? m : send(c, chat, text, extra); }
     catch (e) { if (strict) throw e; if (e.status === 403) { upd(c.id, chat, { blocked: 1 }); return null; } log(c.id, "error", "Photo ou vidéo du message : " + e.message); return send(c, chat, text, extra); }
   }
+  const steps = (c, cfg, u) => [fill(cfg.step1, c, cfg, u), fill(cfg.step2, c, cfg, u)].filter(Boolean).join("\n");
   async function mission(c, cfg, u, intro) {   // où en est l'abonné, et ce qu'il lui reste à faire
 const slot = intro ? "welcome" : null;
-    if (!inChan(u)) return say(c, u.user_id, slot, [intro || "", `1️⃣ Rejoins le canal de ${nameOf(c)}\n2️⃣ Invite ${cfg.need} amis avec ton lien perso`, "Commence par rejoindre le canal, puis appuie sur « C'est fait »."].filter(Boolean).join("\n\n"), { reply_markup: joinKb(cfg) });
+    if (!inChan(u)) return say(c, u.user_id, slot, [intro || "", steps(c, cfg, u), fill(cfg.hint, c, cfg, u)].filter(Boolean).join("\n\n"), { reply_markup: joinKb(cfg) });
     const n = pointsOf(c.id, u.user_id), w = waitingOf(c.id, u.user_id), link = myLink(c.id, u);
     if (u.rewarded_at) return say(c, u.user_id, slot, [intro || "", "🔓 Ton extrait est déjà débloqué.", "Tu peux continuer à inviter tes amis avec les boutons 👇"].filter(Boolean).join("\n\n"), { reply_markup: shareKb(c, link) });
     await say(c, u.user_id, slot, [intro || "", `✅ Tu es dans le canal.`, `Il te reste à inviter ${Math.max(1, cfg.need - n)} ami${cfg.need - n > 1 ? "s" : ""} avec ton lien perso 👇`,
@@ -257,7 +258,7 @@ const slot = intro ? "welcome" : null;
     const c = okC(req.params.cid), b = req.body || {}, cfg = cfgOf(c.id), T = (k, n) => { if (typeof b[k] === "string") cfg[k] = b[k].trim().slice(0, n); };
     if (typeof b.on === "boolean") { if (b.on && !tokenOf(c)) throw fail(`Ajoute d'abord la variable ${varName(c)} dans Railway`); if (b.on && !cfg.chat) throw fail("Relie d'abord le canal"); cfg.on = b.on; }
     if (b.need != null) cfg.need = Math.min(50, Math.max(1, Math.round(+b.need) || 3)); if (b.hold != null) cfg.hold = Math.min(168, Math.max(0, Math.round(+b.hold) || 0));
-    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40);
+    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("step1", 200); T("step2", 200); T("hint", 300);
     if (typeof b.twizz === "string") { const u = b.twizz.trim(); if (u && !/^https:\/\/(www\.)?twizz\.com\//i.test(u)) throw fail("Le lien doit commencer par https://www.twizz.com/"); cfg.twizz = u.slice(0, 300); }
     S.set("tg_cfg:" + c.id, cfg); supervise(); return summary(c);
   }));
@@ -309,7 +310,7 @@ const slot = intro ? "welcome" : null;
   app.post("/api/tg/:cid/preview", auth, founder, wrap(async req => {
     const c = okC(req.params.cid), cfg = cfgOf(c.id), who = str(req.body && req.body.username).replace(/^@/, "").toLowerCase(); if (!who) throw fail("Donne ton pseudo Telegram");
     const u = db.prepare("SELECT * FROM tg_users WHERE cid = ? AND LOWER(username) = ?").get(c.id, who); if (!u) throw fail(`Ce pseudo n'a pas encore écrit au robot : sur Telegram, ouvre @${(stOf(c.id).me || {}).username || "ton robot"} avec le compte @${who}, appuie sur Démarrer (ou envoie-lui un message), puis réessaie`);
-    if (req.body && req.body.what === "welcome") { await say(c, u.user_id, "welcome", [fill(cfg.welcome, c, cfg, u), `1️⃣ Rejoins le canal de ${nameOf(c)}\n2️⃣ Invite ${cfg.need} amis avec ton lien perso`, "Commence par rejoindre le canal, puis appuie sur « C'est fait »."].join("\n\n"), cfg.chat ? { reply_markup: joinKb(cfg) } : {}, true); return { ok: true }; }
+    if (req.body && req.body.what === "welcome") { await say(c, u.user_id, "welcome", [fill(cfg.welcome, c, cfg, u), steps(c, cfg, u), fill(cfg.hint, c, cfg, u)].filter(Boolean).join("\n\n"), cfg.chat ? { reply_markup: joinKb(cfg) } : {}, true); return { ok: true }; }
     await reward(c, cfg, u, true); return { ok: true };
   }));
   return { supervise, holdScan };
