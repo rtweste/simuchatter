@@ -386,6 +386,28 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   app.delete("/api/twizz/profile/:cid/promos/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/promotions/" + encodeURIComponent(req.params.id)); PCACHE.delete("me:" + c.id);
     log(req.user.id, "a", `Code promo supprimé pour **${c.label}**`, str(req.query.code).slice(0, 30)); return { ok: true }; }));
 
+  /* ---------- réglages : messages automatiques (nouvel abonné, renouvellement, désabonnement, réabonnement) ---------- */
+  const AUTOF = ["newSubscriber", "renewSubscription", "unsubscribe", "resubscribe"];
+  const okF = f => { if (!AUTOF.includes(f)) throw fail("Message automatique inconnu"); return f; };
+  const aFile = f => ({ id: str(f.id || f._id || f.fileId), thumb: thumbF(f) || (/\.mp4/i.test(str(f.url)) ? "" : str(f.url)), video: /\.mp4/i.test(str(f.url)) || isVid(f), free: f.isPrivate === false });
+  app.get("/api/twizz/profile/:cid/auto", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), d = dataOf(await call(c.id, "GET", "/automation")) || {};
+    return { items: AUTOF.map(k => { const x = d[k] || {}, F = Array.isArray(x.fileIds) ? x.fileIds.filter(Boolean) : []; return { id: k, on: str(x.status) === "active", text: str(x.text), files: F.map(aFile) }; }), readAt: now() }; }));
+  app.get("/api/twizz/profile/:cid/auto/:field", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), k = okF(req.params.field), d = dataOf(await call(c.id, "GET", "/automation/fieldData?field=" + k)) || {};
+    if (req.query.shape) return { shape: shape(d) };
+    return { id: k, text: str(d.text), price: +d.price || 0, promo: d.promo ? { discount: +d.discount || 0, pct: str(d.discountType) !== "CURRENCY" } : null, files: (Array.isArray(d.fileIds) ? d.fileIds.filter(Boolean) : []).map(aFile).filter(f => f.id) }; }));
+  app.post("/api/twizz/profile/:cid/auto/:field/toggle", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), k = okF(req.params.field); await call(c.id, "PATCH", "/automation/updateStatus", { fieldName: k });
+    log(req.user.id, "a", `Message automatique de **${c.label}** activé ou coupé`, k); return { ok: true }; }));
+  app.put("/api/twizz/profile/:cid/auto/:field", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), k = okF(req.params.field), b = req.body || {}, text = str(b.text).trim().slice(0, 2000), price = Math.max(0, Math.round(+b.price || 0));
+    if (!text) throw fail("Écris le texte du message"); if (price > 500) throw fail("Prix trop élevé");
+    const seen = new Set(), L = (Array.isArray(b.files) ? b.files : []).map(f => ({ id: str(f && f.id), isPrivate: price > 0 ? !(f && f.free) : false })).filter(f => f.id && !seen.has(f.id) && seen.add(f.id)).slice(0, 10);
+    if (price > 0 && !L.some(f => f.isPrivate)) throw fail("Avec un prix, au moins un média doit être payant");
+    const cur = dataOf(await call(c.id, "GET", "/automation/fieldData?field=" + k)) || {};   // la promotion déjà réglée sur Twizz est gardée telle quelle
+    const f = new FormData(); f.set("price", String(price)); f.set("text", text);
+    if (price > 0 && cur.promo && cur.discount) { f.set("promo", "true"); f.set("discount", String(cur.discount)); f.set("discountType", str(cur.discountType || "PERCENTAGE")); if (cur.expireTimeType) f.set("expireTimeType", str(cur.expireTimeType)); if (cur.expireTime != null) f.set("expireTime", String(cur.expireTime)); } else f.set("promo", "false");
+    f.set("fileIds", "[]"); f.set("quickFiles", JSON.stringify(L)); f.set("type", k);
+    const j = await call(c.id, "PATCH", "/automation/update", f); if (j && j.error) throw fail("Twizz a refusé : " + str(j.error || j.message).slice(0, 140));
+    log(req.user.id, "a", `Message automatique de **${c.label}** modifié`, `${k} · ${text.slice(0, 60)}`); return { ok: true }; }));
+
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */
   const VTMP = path.join(dataDir || require("os").tmpdir(), "twizz-vault-tmp"); try { fs.mkdirSync(VTMP, { recursive: true }); for (const f of fs.readdirSync(VTMP)) try { fs.unlinkSync(path.join(VTMP, f)); } catch (e) {} } catch (e) {}
   const vKind = f => /audio/i.test(str(f && (f.type || f.mimeType))) || f.isAudio ? "audio" : isVid(f) || /video/i.test(str(f && f.mimeType)) ? "video" : "image";
