@@ -470,12 +470,14 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   /* ---------- envois push : un message (avec ou sans média) envoyé d'un coup à un groupe de fans ---------- */
   const SEGS = ["subscribers", "followers", "oldFollowers"];
   app.get("/api/twizz/profile/:cid/push", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid));
-    const sg = dataOf(await call(c.id, "GET", "/mediapush/segmentation")), hj = await call(c.id, "GET", "/earning/creator/mediaPushHistory?limit=30&offset=0"), hd = dataOf(hj) || {};
-    if (req.query.shape) return { seg: shape(sg), hist: shape(hd) };
+    let sg = null, sgErr = null, hd = {}, hErr = null;
+    if (req.query.part !== "history") try { sg = dataOf(await call(c.id, "GET", "/mediapush/segmentation")); } catch (e) { sgErr = e.message; }
+    if (req.query.part !== "segments") try { hd = dataOf(await call(c.id, "GET", "/earning/creator/mediaPushHistory?limit=30&offset=0")) || {}; } catch (e) { hErr = e.message; }
+    if (req.query.shape) return { seg: shape(sg), sgErr, hist: shape(hd), hErr };
     const num = k => { const x = sg && sg[k]; return x == null ? null : typeof x === "object" ? numO(x.num ?? x.count ?? x.total) : numO(x); };
     const L = Array.isArray(hd) ? hd : (hd.data || hd.items || []);
     return { segments: SEGS.map(k => ({ id: k, n: num(k), locked: !!(sg && sg[k] && typeof sg[k] === "object" && (sg[k].disabled || sg[k].isDisabled || sg[k].locked)) })), total: numO(hd.totalGenerated),
-      history: L.map(x => { const F = Array.isArray(x.files) ? x.files : Array.isArray(x.medias) ? x.medias : []; return { id: str(x._id || x.id || x.mediaPushId), text: str(x.text || x.message || ""), price: numO(x.price), at: x.createdAt || x.date || null, sent: numO(x.totalSent ?? x.numberOfReceivers ?? x.sent ?? x.receivers), sales: numO(x.totalPurchases ?? x.numberOfPurchases ?? x.purchases ?? x.sales), revenue: numO(x.totalGenerated ?? x.totalRevenue ?? x.revenue ?? x.generated ?? x.total_amount), thumb: thumbF(F[0]) || str(x.thumbnail || ""), files: F.length }; }), readAt: now() }; }));
+      history: L.map(x => { const F = Array.isArray(x.files) ? x.files : Array.isArray(x.medias) ? x.medias : []; return { id: str(x._id || x.id || x.mediaPushId), text: str(x.text || x.message || ""), price: numO(x.price), at: x.createdAt || x.date || null, sent: numO(x.totalSent ?? x.numberOfReceivers ?? x.sent ?? x.receivers), sales: numO(x.totalPurchases ?? x.numberOfPurchases ?? x.purchases ?? x.sales), revenue: numO(x.totalGenerated ?? x.totalRevenue ?? x.revenue ?? x.generated ?? x.total_amount), thumb: thumbF(F[0]) || str(x.thumbnail || ""), files: F.length }; }), segError: sgErr, histError: hErr, readAt: now() }; }));
   app.post("/api/twizz/profile/:cid/push", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), b = req.body || {}, text = str(b.text).trim().slice(0, 2000), price = Math.max(0, Math.round(+b.price || 0));
     const seg = (Array.isArray(b.segments) ? b.segments : []).filter(x => SEGS.includes(x)); if (!seg.length) throw fail("Choisis à qui envoyer"); if (!text) throw fail("Écris le message");
     if (str(b.confirm) !== "ENVOYER") throw fail("Confirmation manquante");
@@ -491,13 +493,13 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
 
   /* ---------- lives : voir le live programmé et l'historique, programmer un live, l'annuler ---------- */
   const lvOf = x => { const sd = x.scheduleData || {}, m = sd.media || x.scheduleMedia || x.media || x.thumbnail || {}; return { id: str(x._id || x.id), at: sd.dateTime || x.dateTime || x.scheduledAt || x.startedAt || x.createdAt || null, text: str(sd.message || x.message || x.title || ""), access: str(x.access || ""), price: numO(x.amount ?? x.price), freeSubs: !!x.isFreeForSubscribers, chat: x.isChatAll ? "all" : x.isChatSubscribers ? "subs" : "none", status: str(x.status || ""), type: str(x.startType || ""),
-    thumb: typeof m === "string" ? m : str(m.url || m.absolutePath || thumbF(m) || ""), viewers: numO(x.totalViewers ?? x.viewers ?? x.numberOfViewers ?? x.reservationsCount), revenue: numO(x.totalRevenue ?? x.revenue ?? x.totalEarning ?? x.totalAmount), duration: numO(x.duration) }; };
+    thumb: typeof m === "string" ? m : str(m.url || m.absolutePath || thumbF(m) || ""), viewers: numO(x.totalViewers ?? x.viewers ?? x.numberOfViewers ?? x.reservationsCount), revenue: numO(x.revenue && typeof x.revenue === "object" ? x.revenue.total : (x.totalRevenue ?? x.revenue ?? x.totalEarning ?? x.totalAmount)), duration: numO(x.duration) }; };
   const arrOf = d => Array.isArray(d) ? d : (d && (d.lives || d.data || d.items || d.docs || d.results)) || (d && d._id ? [d] : []);
   app.get("/api/twizz/profile/:cid/lives", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid));
     let sc = null, scErr = null, hi = null, hiErr = null; try { sc = dataOf(await call(c.id, "GET", "/streaming/lives/schedule/creator/" + encodeURIComponent(c.id))); } catch (e) { scErr = e.message; }
     try { hi = dataOf(await call(c.id, "GET", "/streaming/creator/lives/history")); } catch (e) { hiErr = e.message; }
     if (req.query.shape) return { sc: shape(sc), scErr, hi: shape(hi), hiErr };
-    return { scheduled: arrOf(sc).map(lvOf).filter(x => x.id), history: arrOf(hi).map(lvOf).filter(x => x.id).slice(0, 30), error: scErr || hiErr || null, readAt: now() }; }));
+    return { scheduled: (sc && sc.event ? [sc.event] : sc && "event" in sc ? [] : arrOf(sc)).map(lvOf).filter(x => x.id), liveNow: !!(sc && sc.currentStream), total: numO(hi && hi.total), history: arrOf(hi).map(lvOf).filter(x => x.id).slice(0, 30), error: scErr || hiErr || null, readAt: now() }; }));
   app.post("/api/twizz/profile/:cid/lives", auth, founder, (req, res) => { const chunks = []; let n = 0, dead = false, c, type, o;
     try { c = needPw(okC(req.params.cid)); type = str(req.headers["content-type"]).split(";")[0]; if (!/^image\/(jpeg|png|webp)$/.test(type)) throw fail("L'image du live doit être en JPG, PNG ou WebP");
       o = JSON.parse(decodeURIComponent(str(req.headers["x-live"]) || "{}")); if (str(o.confirm) !== "PROGRAMMER") throw fail("Confirmation manquante");
