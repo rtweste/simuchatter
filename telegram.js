@@ -311,6 +311,7 @@ const slot = intro ? "welcome" : null;
     const c = okC(req.params.cid), cfg = cfgOf(c.id), who = str(req.body && req.body.username).replace(/^@/, "").toLowerCase(); if (!who) throw fail("Donne ton pseudo Telegram");
     const u = db.prepare("SELECT * FROM tg_users WHERE cid = ? AND LOWER(username) = ?").get(c.id, who); if (!u) throw fail(`Ce pseudo n'a pas encore écrit au robot : sur Telegram, ouvre @${(stOf(c.id).me || {}).username || "ton robot"} avec le compte @${who}, appuie sur Démarrer (ou envoie-lui un message), puis réessaie`);
     if (req.body && req.body.what === "welcome") { await say(c, u.user_id, "welcome", [fill(cfg.welcome, c, cfg, u), steps(c, cfg, u), fill(cfg.hint, c, cfg, u)].filter(Boolean).join("\n\n"), cfg.chat ? { reply_markup: joinKb(cfg) } : {}, true); return { ok: true }; }
+    if (req.body && req.body.what === "invite") { const link = myLink(c.id, u); await tg(c, "sendMessage", { chat_id: u.user_id, text: ["✅ Tu es dans le canal.", fill(cfg.invite, c, cfg, u, { reste: cfg.need }), `Amis validés : 0 sur ${cfg.need}`].join("\n\n"), reply_markup: shareKb(c, link) }); return { ok: true }; }
     await reward(c, cfg, u, true); return { ok: true };
   }));
   return { supervise, holdScan };
