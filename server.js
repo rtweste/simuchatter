@@ -616,6 +616,7 @@ require("./agence")(app, db, auth, admin, { compta: COMPTA, log: (...a) => GEST.
 const NOTIFY = require("./notify")(app, db, auth, admin, { bcrypt, PROD, gest: GEST, planning: PLAN });
 require("./backups")(app, db, auth, admin, { dbPath: DB_PATH, notify: NOTIFY, gest: GEST });   // sauvegardes de nuit + téléchargement fondateur
 const TWIZZ = require("./twizz")(app, db, auth, admin, { gest: GEST });   // CRM Twizz : ventes automatiques (lecture seule)
+require("./telegram")(app, db, auth, admin, { dbPath: DB_PATH });   // trafic : parrainage sur les canaux Telegram des modèles
 const INBOX = require("./twizz-inbox")(app, db, auth, admin, { twizz: TWIZZ, ai, notify: NOTIFY });   // messagerie Twizz (fondateur, puis l'équipe qu'il ouvre)
 require("./whales")(app, db, auth, admin, { inbox: INBOX, notify: NOTIFY });   // gros clients : sans réponse, refroidissement, relecture Grok quotidienne
 require("./paid")(app, db, auth, { notify: NOTIFY, inbox: INBOX, perms: PERM });   // achats des fans : le chatter est prévenu, avec le nom du fan et un lien vers la conversation

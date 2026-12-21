@@ -1,0 +1,221 @@
+// Trafic : parrainage sur les canaux Telegram des modèles
+// Un robot par modèle (créé avec @BotFather, clé dans Railway). Chaque abonné reçoit son lien d'invitation personnel ;
+// quand assez d'amis ont rejoint le canal par ce lien (et y sont restés), le robot lui envoie un teaser et le bouton vers Twizz.
+const fs = require("fs"), path = require("path");
+
+module.exports = function mount(app, db, auth, admin, ctx) {
+  const API = (process.env.TG_API || "https://api.telegram.org").replace(/\/$/, "");
+  const DIR = path.join(path.dirname(ctx.dbPath), "tg"); fs.mkdirSync(DIR, { recursive: true });
+  db.exec(`CREATE TABLE IF NOT EXISTS tg_users (cid TEXT NOT NULL, user_id INTEGER NOT NULL, name TEXT, username TEXT, link TEXT, started_at INTEGER, points INTEGER NOT NULL DEFAULT 0, rewarded_at INTEGER, blocked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cid, user_id));
+    CREATE INDEX IF NOT EXISTS tg_users_link ON tg_users (cid, link);
+    CREATE TABLE IF NOT EXISTS tg_joins (cid TEXT NOT NULL, user_id INTEGER NOT NULL, name TEXT, inviter_id INTEGER, joined_at INTEGER, left_at INTEGER, counted_at INTEGER, status TEXT NOT NULL DEFAULT 'pending', PRIMARY KEY (cid, user_id));
+    CREATE TABLE IF NOT EXISTS tg_log (id INTEGER PRIMARY KEY, cid TEXT, at INTEGER, kind TEXT, text TEXT);`);
+  const now = () => Date.now(), str = v => (v == null ? "" : String(v)), sleep = ms => new Promise(r => setTimeout(r, ms));
+  const S = { get(k, d) { const r = db.prepare("SELECT value FROM settings WHERE key = ?").get(k); if (!r) return d; try { return JSON.parse(r.value); } catch (e) { return d; } },
+    set(k, v) { db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(k, JSON.stringify(v)); } };
+  const founder = (req, res, next) => req.user.rk === "founder" && !req.viewAs ? next() : res.status(403).json({ error: "Réservé au fondateur" });
+  const wrap = fn => async (req, res) => { try { res.json(await fn(req, res)); } catch (e) { if (!e.tg) console.error("Telegram", e); res.status(400).json({ error: e.message || "Erreur" }); } };
+  const fail = m => { const e = new Error(m); e.tg = true; return e; };
+  const log = (cid, kind, text) => { db.prepare("INSERT INTO tg_log (cid, at, kind, text) VALUES (?,?,?,?)").run(cid, now(), kind, str(text).slice(0, 300));
+    db.prepare("DELETE FROM tg_log WHERE id NOT IN (SELECT id FROM tg_log ORDER BY id DESC LIMIT 600)").run(); };
+
+  /* ---------- les modèles, leur clé et leurs réglages ---------- */
+  const has = t => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
+  const creators = () => has("twizz_creators") ? db.prepare("SELECT c.twizz_id id, c.label, c.username, m.name model FROM twizz_creators c LEFT JOIN models m ON m.id = c.model_id WHERE COALESCE(c.hidden, 0) = 0 ORDER BY c.label").all() : [];
+  const nameOf = c => c.model || c.label || "Modèle";
+  const varName = c => "TG_BOT_" + nameOf(c).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const tokenOf = c => str(process.env[varName(c)]).trim().replace(/^["']|["']$/g, "");
+  const DEF = { on: false, need: 3, hold: 24, twizz: "", btn: "Voir la suite sur Twizz",
+    welcome: "Salut {prenom} 👋\nInvite {need} amis dans le canal de {modele} avec ton lien perso et je t'envoie un extrait exclusif.\n\nRéservé aux plus de 18 ans.",
+    reward: "Bravo, c'est débloqué 🔓\nLa suite est sur mon Twizz 👇",
+    announce: "🎁 Invite {need} amis dans ce canal et débloque un extrait exclusif.\nAppuie sur le bouton pour recevoir ton lien perso.", annBtn: "Obtenir mon lien", teaser: null, chat: null };
+  const cfgOf = cid => ({ ...DEF, ...S.get("tg_cfg:" + cid, {}) });
+  const stOf = cid => S.get("tg_state:" + cid, { offset: 0, me: null, chats: [], err: null, at: null });
+  const fill = (t, c, cfg, u, extra = {}) => str(t).replace(/\{(\w+)\}/g, (m, k) => ({ need: cfg.need, hold: cfg.hold, modele: nameOf(c), prenom: (u && u.name) || "toi", ...extra })[k] ?? m);
+
+  /* ---------- appels à Telegram ---------- */
+  async function tg(c, method, params, file) {
+    const tok = tokenOf(c); if (!tok) throw fail(`Clé du robot absente : ajoute la variable ${varName(c)} dans Railway`);
+    let body, headers = {};
+    if (file) { body = new FormData(); for (const k in params) body.append(k, typeof params[k] === "object" ? JSON.stringify(params[k]) : str(params[k]));
+      body.append(file.field, new Blob([fs.readFileSync(file.path)], { type: file.type || "application/octet-stream" }), file.name); }
+    else { body = JSON.stringify(params || {}); headers["Content-Type"] = "application/json"; }
+    let r; try { r = await fetch(`${API}/bot${tok}/${method}`, { method: "POST", headers, body, signal: AbortSignal.timeout(method === "getUpdates" ? 40000 : file ? 120000 : 20000) }); }
+    catch (e) { throw fail("Telegram ne répond pas (" + (e.name === "TimeoutError" ? "délai dépassé" : e.message) + ")"); }
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!j || !j.ok) { const e = fail("Telegram : " + ((j && j.description) || "erreur " + r.status)); e.status = r.status; e.retry = j && j.parameters && j.parameters.retry_after; throw e; }
+    return j.result;
+  }
+  const send = async (c, uid, text, extra = {}) => { try { return await tg(c, "sendMessage", { chat_id: uid, text, link_preview_options: { is_disabled: true }, ...extra }); }
+    catch (e) { if (e.status === 403) db.prepare("UPDATE tg_users SET blocked = 1 WHERE cid = ? AND user_id = ?").run(c.id, uid); return null; } };
+
+  /* ---------- le parcours d'un abonné ---------- */
+  const userOf = (cid, uid) => db.prepare("SELECT * FROM tg_users WHERE cid = ? AND user_id = ?").get(cid, uid);
+  const pointsOf = (cid, uid) => db.prepare("SELECT COUNT(*) n FROM tg_joins WHERE cid = ? AND inviter_id = ? AND status = 'counted'").get(cid, uid).n;
+  const waitingOf = (cid, uid) => db.prepare("SELECT COUNT(*) n FROM tg_joins WHERE cid = ? AND inviter_id = ? AND status = 'pending'").get(cid, uid).n;
+  const shareKb = (c, cfg, u) => ({ inline_keyboard: [[{ text: "📨 Partager mon lien", url: "https://t.me/share/url?" + new URLSearchParams({ url: u.link, text: `Rejoins le canal de ${nameOf(c)}` }) }], [{ text: "📊 Où j'en suis", callback_data: "st" }]] });
+  async function status(c, cfg, u, intro) {
+    const n = pointsOf(c.id, u.user_id), w = waitingOf(c.id, u.user_id);
+    const lines = [intro || "", `🔗 Ton lien : ${u.link}`, `✅ Amis validés : ${Math.min(n, cfg.need)} sur ${cfg.need}${w ? `\n⏳ En attente : ${w} (validé${w > 1 ? "s" : ""} après ${cfg.hold} h dans le canal)` : ""}`,
+      u.rewarded_at ? "🔓 Ton extrait est déjà débloqué." : ""].filter(Boolean);
+    await send(c, u.user_id, lines.join("\n\n"), { reply_markup: shareKb(c, cfg, u) });
+  }
+  async function start(c, cfg, from) {
+    const name = str(from.first_name || from.username || "").slice(0, 60); let u = userOf(c.id, from.id);
+    if (!u) { db.prepare("INSERT INTO tg_users (cid, user_id, name, username, started_at) VALUES (?,?,?,?,?)").run(c.id, from.id, name, str(from.username), now()); u = userOf(c.id, from.id); }
+    else db.prepare("UPDATE tg_users SET name = ?, username = ?, blocked = 0 WHERE cid = ? AND user_id = ?").run(name, str(from.username), c.id, from.id);
+    if (!cfg.chat) return send(c, from.id, "Le parrainage n'est pas encore ouvert. Reviens bientôt 🙏");
+    if (!u.link) { const l = await tg(c, "createChatInviteLink", { chat_id: cfg.chat.id, name: ("ref " + from.id).slice(0, 32) });
+      db.prepare("UPDATE tg_users SET link = ? WHERE cid = ? AND user_id = ?").run(l.invite_link, c.id, from.id); u = userOf(c.id, from.id); }
+    await status(c, cfg, { ...u, name }, fill(cfg.welcome, c, cfg, { name }));
+  }
+  async function reward(c, cfg, u) {
+    if (u.rewarded_at) return; const kb = cfg.twizz ? { inline_keyboard: [[{ text: cfg.btn || DEF.btn, url: cfg.twizz }]] } : undefined, cap = fill(cfg.reward, c, cfg, u);
+    db.prepare("UPDATE tg_users SET rewarded_at = ? WHERE cid = ? AND user_id = ? AND rewarded_at IS NULL").run(now(), c.id, u.user_id);
+    try {
+      const t = cfg.teaser, fp = t && path.join(DIR, t.file);
+      if (t && (t.file_id || fs.existsSync(fp))) { const vid = /^video\//.test(t.type), method = vid ? "sendVideo" : "sendPhoto", field = vid ? "video" : "photo";
+        const base = { chat_id: u.user_id, caption: cap, protect_content: true, reply_markup: kb, ...(vid ? { supports_streaming: true } : {}) };
+        const m = t.file_id ? await tg(c, method, { ...base, [field]: t.file_id }) : await tg(c, method, base, { field, path: fp, name: t.name || (vid ? "teaser.mp4" : "teaser.jpg"), type: t.type });
+        const fid = vid ? m.video && m.video.file_id : m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
+        if (fid && !t.file_id) { const cur = cfgOf(c.id); if (cur.teaser && cur.teaser.file === t.file) { cur.teaser.file_id = fid; S.set("tg_cfg:" + c.id, cur); } } }
+      else await tg(c, "sendMessage", { chat_id: u.user_id, text: cap, protect_content: true, reply_markup: kb });
+      log(c.id, "reward", `${u.name || "Un abonné"} a débloqué son extrait (${cfg.need} amis)`);
+    } catch (e) { db.prepare("UPDATE tg_users SET rewarded_at = NULL WHERE cid = ? AND user_id = ?").run(c.id, u.user_id); log(c.id, "error", "Envoi de l'extrait : " + e.message); if (e.status === 403) db.prepare("UPDATE tg_users SET blocked = 1 WHERE cid = ? AND user_id = ?").run(c.id, u.user_id); }
+  }
+  async function count(c, cfg, j) {   // un ami est validé : point pour le parrain, extrait s'il a le compte
+    db.prepare("UPDATE tg_joins SET status = 'counted', counted_at = ? WHERE cid = ? AND user_id = ?").run(now(), c.id, j.user_id);
+    const u = userOf(c.id, j.inviter_id); if (!u) return; const n = pointsOf(c.id, u.user_id);
+    db.prepare("UPDATE tg_users SET points = ? WHERE cid = ? AND user_id = ?").run(n, c.id, u.user_id);
+    if (n >= cfg.need && !u.rewarded_at) await reward(c, cfg, u);
+    else if (!u.rewarded_at && !u.blocked) await send(c, u.user_id, `✅ ${j.name || "Ton ami"} est validé : ${n} sur ${cfg.need}.${cfg.need - n > 0 ? ` Plus que ${cfg.need - n}.` : ""}`);
+  }
+  const IN = ["member", "administrator", "creator"], isIn = m => IN.includes(m.status) || (m.status === "restricted" && m.is_member);
+  async function member(c, cfg, up) {
+    if (!cfg.chat || up.chat.id !== cfg.chat.id) return; const who = up.new_chat_member.user, uid = who.id, was = isIn(up.old_chat_member), is = isIn(up.new_chat_member);
+    if (who.is_bot) return; const seen = db.prepare("SELECT * FROM tg_joins WHERE cid = ? AND user_id = ?").get(c.id, uid), nm = str(who.first_name || who.username || "").slice(0, 60);
+    if (!was && is) {
+      if (seen) { if (seen.status === "pending" && seen.left_at) db.prepare("UPDATE tg_joins SET status = 'left' WHERE cid = ? AND user_id = ?").run(c.id, uid); return; }   // déjà venu : ne compte pas
+      const link = up.invite_link && up.invite_link.invite_link, inv = link ? db.prepare("SELECT * FROM tg_users WHERE cid = ? AND link = ?").get(c.id, link) : null;
+      const ok = inv && inv.user_id !== uid;
+      db.prepare("INSERT INTO tg_joins (cid, user_id, name, inviter_id, joined_at, status) VALUES (?,?,?,?,?,?)").run(c.id, uid, nm, ok ? inv.user_id : null, now(), ok ? "pending" : "direct");
+      if (!ok) return;
+      if (!(cfg.hold > 0)) return count(c, cfg, { user_id: uid, inviter_id: inv.user_id, name: nm });
+      if (!inv.rewarded_at && !inv.blocked) await send(c, inv.user_id, `🎉 ${nm || "Un ami"} vient de rejoindre grâce à toi. Il sera validé dans ${cfg.hold} h s'il reste dans le canal.`);
+    } else if (was && !is) {
+      if (!seen) return void db.prepare("INSERT INTO tg_joins (cid, user_id, name, joined_at, left_at, status) VALUES (?,?,?,?,?, 'old')").run(c.id, uid, nm, null, now());   // ancien abonné qui part : son retour ne comptera pas
+      db.prepare("UPDATE tg_joins SET left_at = ? WHERE cid = ? AND user_id = ?").run(now(), c.id, uid);
+      if (seen.status === "pending") db.prepare("UPDATE tg_joins SET status = 'left' WHERE cid = ? AND user_id = ?").run(c.id, uid);
+      else if (seen.status === "counted" && seen.inviter_id) { const u = userOf(c.id, seen.inviter_id);
+        if (u && !u.rewarded_at) { db.prepare("UPDATE tg_joins SET status = 'left' WHERE cid = ? AND user_id = ?").run(c.id, uid); db.prepare("UPDATE tg_users SET points = ? WHERE cid = ? AND user_id = ?").run(pointsOf(c.id, u.user_id), c.id, u.user_id); } }
+    }
+  }
+  async function handle(c, up) {
+    const cfg = cfgOf(c.id);
+    if (up.my_chat_member) { const m = up.my_chat_member, ch = m.chat; if (ch.type === "private") return;
+      const st = stOf(c.id), L = (st.chats || []).filter(x => x.id !== ch.id);
+      if (m.new_chat_member.status === "administrator") L.push({ id: ch.id, title: str(ch.title), username: str(ch.username), type: ch.type, invite: !!m.new_chat_member.can_invite_users });
+      st.chats = L.slice(-12); S.set("tg_state:" + c.id, st); return; }
+    if (up.chat_member) return member(c, cfg, up.chat_member);
+    if (up.callback_query) { const q = up.callback_query; tg(c, "answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
+      const u = userOf(c.id, q.from.id); if (u && u.link) return status(c, cfg, u); return start(c, cfg, q.from); }
+    const m = up.message; if (m && m.chat && m.chat.type === "private" && m.from && !m.from.is_bot) return start(c, cfg, m.from);
+  }
+
+  /* ---------- écoute : une boucle par robot ---------- */
+  const RUN = new Map();
+  async function loop(c, run) {
+    try { await tg(c, "deleteWebhook", {}); } catch (e) {}
+    while (run.on) {
+      const st = stOf(c.id);
+      try {
+        const ups = await tg(c, "getUpdates", { offset: st.offset || 0, timeout: 25, allowed_updates: ["message", "callback_query", "chat_member", "my_chat_member"] });
+        for (const up of ups) { try { await handle(c, up); } catch (e) { log(c.id, "error", e.message); }
+          const s2 = stOf(c.id); s2.offset = up.update_id + 1; s2.at = now(); s2.err = null; S.set("tg_state:" + c.id, s2); }
+        if (!ups.length) { const s2 = stOf(c.id); if (s2.err || !s2.at || now() - s2.at > 60e3) { s2.err = null; s2.at = now(); S.set("tg_state:" + c.id, s2); } }
+      } catch (e) { const s2 = stOf(c.id); s2.err = e.message; s2.at = now(); S.set("tg_state:" + c.id, s2); await sleep(e.status === 409 ? 30e3 : (e.retry ? e.retry * 1e3 : 8e3)); }
+    }
+  }
+  function supervise() {
+    const L = creators();
+    L.forEach(c => { const want = !!tokenOf(c) && cfgOf(c.id).on, cur = RUN.get(c.id);
+      if (want && !cur) { const run = { on: true }; RUN.set(c.id, run); loop(c, run).catch(e => console.error("Telegram boucle", e.message)).finally(() => { if (RUN.get(c.id) === run) RUN.delete(c.id); }); }
+      else if (!want && cur) { cur.on = false; RUN.delete(c.id); } });
+  }
+  // amis en attente : validés s'ils sont toujours dans le canal après le délai
+  let holdBusy = false;
+  async function holdScan() {
+    if (holdBusy) return; holdBusy = true;
+    try { for (const c of creators()) { const cfg = cfgOf(c.id); if (!cfg.on || !cfg.chat || !tokenOf(c)) continue;
+      const L = db.prepare("SELECT * FROM tg_joins WHERE cid = ? AND status = 'pending' AND joined_at <= ? ORDER BY joined_at LIMIT 40").all(c.id, now() - cfg.hold * 3600e3);
+      for (const j of L) { try { const m = await tg(c, "getChatMember", { chat_id: cfg.chat.id, user_id: j.user_id });
+          if (isIn(m)) await count(c, cfg, j); else db.prepare("UPDATE tg_joins SET status = 'left', left_at = ? WHERE cid = ? AND user_id = ?").run(now(), c.id, j.user_id); }
+        catch (e) { log(c.id, "error", "Vérification d'un ami : " + e.message); } await sleep(150); } } }
+    finally { holdBusy = false; }
+  }
+  if (!process.env.TG_OFF) { setTimeout(supervise, 8e3).unref(); setInterval(supervise, 30e3).unref(); setInterval(() => holdScan().catch(() => {}), (+process.env.TG_HOLD_SCAN || 300) * 1e3).unref(); }
+
+  /* ---------- la page Trafic du fondateur ---------- */
+  const pday = ms => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  function summary(c) {
+    const cfg = cfgOf(c.id), st = stOf(c.id), q = (s, ...a) => db.prepare(s).get(c.id, ...a).n;
+    const days = [...Array(14)].map((_, i) => pday(now() - (13 - i) * 864e5)), per = Object.fromEntries(days.map(d => [d, { all: 0, ref: 0 }]));
+    db.prepare("SELECT joined_at, inviter_id FROM tg_joins WHERE cid = ? AND joined_at >= ?").all(c.id, now() - 15 * 864e5).forEach(r => { const d = per[pday(r.joined_at)]; if (d) { d.all++; if (r.inviter_id) d.ref++; } });
+    return { id: c.id, name: nameOf(c), varName: varName(c), hasToken: !!tokenOf(c), running: RUN.has(c.id), cfg: { ...cfg, teaser: cfg.teaser ? { name: cfg.teaser.name, type: cfg.teaser.type, size: cfg.teaser.size } : null },
+      bot: st.me, chats: st.chats || [], err: st.err, seenAt: st.at,
+      stats: { users: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ?"), pending: q("SELECT COUNT(*) n FROM tg_joins WHERE cid = ? AND status = 'pending'"), counted: q("SELECT COUNT(*) n FROM tg_joins WHERE cid = ? AND status = 'counted'"),
+        left: q("SELECT COUNT(*) n FROM tg_joins WHERE cid = ? AND status = 'left'"), direct: q("SELECT COUNT(*) n FROM tg_joins WHERE cid = ? AND status = 'direct'"), rewards: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND rewarded_at IS NOT NULL"),
+        days: days.map(d => ({ d, ...per[d] })) },
+      top: db.prepare("SELECT u.name, u.username, u.rewarded_at, (SELECT COUNT(*) FROM tg_joins j WHERE j.cid = u.cid AND j.inviter_id = u.user_id AND j.status = 'counted') n, (SELECT COUNT(*) FROM tg_joins j WHERE j.cid = u.cid AND j.inviter_id = u.user_id AND j.status = 'pending') w FROM tg_users u WHERE u.cid = ? ORDER BY n DESC, w DESC, u.started_at LIMIT 8").all(c.id).filter(r => r.n || r.w),
+      log: db.prepare("SELECT at, kind, text FROM tg_log WHERE cid = ? ORDER BY id DESC LIMIT 12").all(c.id) };
+  }
+  const okC = cid => { const c = creators().find(x => x.id === cid); if (!c) throw fail("Modèle inconnue"); return c; };
+  app.get("/api/tg", auth, founder, wrap(async () => ({ models: creators().map(summary) })));
+  // connexion : vérifie la clé, lit le nom du robot, et retrouve le canal donné (@nom) ou choisi
+  app.post("/api/tg/:cid/connect", auth, founder, wrap(async req => {
+    const c = okC(req.params.cid), me = await tg(c, "getMe", {}), st = stOf(c.id); st.me = { id: me.id, username: me.username, name: me.first_name }; st.err = null; S.set("tg_state:" + c.id, st);
+    const cfg = cfgOf(c.id), want = str(req.body && req.body.chat).trim();
+    if (want) { const ref = /^-?\d+$/.test(want) ? +want : "@" + want.replace(/^https?:\/\/t\.me\//i, "").replace(/^@/, "").split(/[/?]/)[0];
+      const ch = await tg(c, "getChat", { chat_id: ref }), adm = await tg(c, "getChatMember", { chat_id: ch.id, user_id: me.id });
+      if (adm.status !== "administrator") throw fail(`Le robot @${me.username} n'est pas administrateur de « ${ch.title} » : ajoute-le comme administrateur du canal`);
+      if (!adm.can_invite_users) throw fail("Le robot est administrateur mais sans le droit « Ajouter des abonnés » : active ce droit dans le canal");
+      cfg.chat = { id: ch.id, title: str(ch.title), username: str(ch.username), type: ch.type }; S.set("tg_cfg:" + c.id, cfg); log(c.id, "info", `Canal relié : ${ch.title}`); }
+    return summary(c);
+  }));
+  app.put("/api/tg/:cid", auth, founder, wrap(async req => {
+    const c = okC(req.params.cid), b = req.body || {}, cfg = cfgOf(c.id), T = (k, n) => { if (typeof b[k] === "string") cfg[k] = b[k].trim().slice(0, n); };
+    if (typeof b.on === "boolean") { if (b.on && !tokenOf(c)) throw fail(`Ajoute d'abord la variable ${varName(c)} dans Railway`); if (b.on && !cfg.chat) throw fail("Relie d'abord le canal"); cfg.on = b.on; }
+    if (b.need != null) cfg.need = Math.min(50, Math.max(1, Math.round(+b.need) || 3)); if (b.hold != null) cfg.hold = Math.min(168, Math.max(0, Math.round(+b.hold) || 0));
+    T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40);
+    if (typeof b.twizz === "string") { const u = b.twizz.trim(); if (u && !/^https:\/\/(www\.)?twizz\.com\//i.test(u)) throw fail("Le lien doit commencer par https://www.twizz.com/"); cfg.twizz = u.slice(0, 300); }
+    S.set("tg_cfg:" + c.id, cfg); supervise(); return summary(c);
+  }));
+  // l'extrait envoyé en récompense (photo ou vidéo, 45 Mo au plus : limite de Telegram pour un robot)
+  app.post("/api/tg/:cid/teaser", auth, founder, (req, res) => {
+    let c; try { c = okC(req.params.cid); } catch (e) { return res.status(400).json({ error: e.message }); }
+    const type = str(req.get("content-type")).split(";")[0], name = decodeURIComponent(str(req.get("x-file-name") || "extrait")).slice(0, 120);
+    if (!/^(video\/mp4|video\/quicktime|image\/jpeg|image\/png)$/.test(type)) return res.status(400).json({ error: "Format refusé : envoie une vidéo MP4 ou une photo JPG/PNG" });
+    const file = `${c.id}-${Date.now()}${/^video/.test(type) ? ".mp4" : type === "image/png" ? ".png" : ".jpg"}`, fp = path.join(DIR, file), out = fs.createWriteStream(fp); let size = 0, dead = false;
+    const bad = m => { if (dead) return; dead = true; out.destroy(); fs.rm(fp, { force: true }, () => {}); res.status(400).json({ error: m }); };
+    req.on("data", d => { size += d.length; if (size > 45e6) { req.unpipe(out); req.resume(); bad("Fichier trop lourd : 45 Mo au plus pour un envoi par robot Telegram"); } });
+    out.on("error", e => bad("Écriture impossible : " + e.message)); req.pipe(out);
+    out.on("finish", () => { if (dead) return; const cfg = cfgOf(c.id), old = cfg.teaser; cfg.teaser = { file, name, type, size }; S.set("tg_cfg:" + c.id, cfg);
+      if (old && old.file) fs.rm(path.join(DIR, old.file), { force: true }, () => {}); res.json(summary(c)); });
+  });
+  app.delete("/api/tg/:cid/teaser", auth, founder, wrap(async req => { const c = okC(req.params.cid), cfg = cfgOf(c.id); if (cfg.teaser && cfg.teaser.file) fs.rm(path.join(DIR, cfg.teaser.file), { force: true }, () => {}); cfg.teaser = null; S.set("tg_cfg:" + c.id, cfg); return summary(c); }));
+  // le message d'annonce dans le canal, épinglé si le robot en a le droit
+  app.post("/api/tg/:cid/announce", auth, founder, wrap(async req => {
+    const c = okC(req.params.cid), cfg = cfgOf(c.id), st = stOf(c.id); if (!cfg.chat) throw fail("Relie d'abord le canal"); if (!st.me) throw fail("Teste d'abord la connexion du robot");
+    const m = await tg(c, "sendMessage", { chat_id: cfg.chat.id, text: fill(cfg.announce, c, cfg), reply_markup: { inline_keyboard: [[{ text: cfg.annBtn || DEF.annBtn, url: `https://t.me/${st.me.username}?start=go` }]] } });
+    let pinned = false; if (!(req.body && req.body.pin === false)) { try { await tg(c, "pinChatMessage", { chat_id: cfg.chat.id, message_id: m.message_id, disable_notification: true }); pinned = true; } catch (e) {} }
+    log(c.id, "info", "Annonce publiée dans le canal" + (pinned ? " et épinglée" : "")); return { ok: true, pinned, ...summary(c) };
+  }));
+  // aperçu : le fondateur reçoit l'extrait sur son propre Telegram (il doit avoir démarré le robot)
+  app.post("/api/tg/:cid/preview", auth, founder, wrap(async req => {
+    const c = okC(req.params.cid), cfg = cfgOf(c.id), who = str(req.body && req.body.username).replace(/^@/, "").toLowerCase(); if (!who) throw fail("Donne ton pseudo Telegram");
+    const u = db.prepare("SELECT * FROM tg_users WHERE cid = ? AND LOWER(username) = ?").get(c.id, who); if (!u) throw fail("Ce pseudo n'a pas encore démarré le robot : ouvre le robot sur Telegram, appuie sur Démarrer, puis réessaie");
+    const keep = u.rewarded_at; db.prepare("UPDATE tg_users SET rewarded_at = NULL WHERE cid = ? AND user_id = ?").run(c.id, u.user_id); await reward(c, cfg, { ...u, rewarded_at: null });
+    db.prepare("UPDATE tg_users SET rewarded_at = ? WHERE cid = ? AND user_id = ?").run(keep, c.id, u.user_id); return { ok: true };
+  }));
+  return { supervise, holdScan };
+};
