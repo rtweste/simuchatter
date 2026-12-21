@@ -67,11 +67,12 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     const img = slot && (cfgOf(c.id).imgs || {})[slot], fp = img && path.join(DIR, img.file);
     if (!img || !(img.file_id || fs.existsSync(fp))) return send(c, chat, text, extra);
     try { const cap = text.length <= 1024, base = { chat_id: chat, ...(cap ? { caption: text, ...extra } : {}) };
-      const m = img.file_id ? await tg(c, "sendPhoto", { ...base, photo: img.file_id }) : await tg(c, "sendPhoto", base, { field: "photo", path: fp, name: img.name || "photo.jpg", type: img.type });
-      const fid = m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
+      const vid = /^video\//.test(img.type), method = vid ? "sendVideo" : "sendPhoto", field = vid ? "video" : "photo"; if (vid) base.supports_streaming = true;
+      const m = img.file_id ? await tg(c, method, { ...base, [field]: img.file_id }) : await tg(c, method, base, { field, path: fp, name: img.name || (vid ? "video.mp4" : "photo.jpg"), type: img.type });
+      const fid = vid ? m.video && m.video.file_id : m.photo && m.photo.length && m.photo[m.photo.length - 1].file_id;
       if (fid && !img.file_id) { const cur = cfgOf(c.id); if (cur.imgs && cur.imgs[slot] && cur.imgs[slot].file === img.file) { cur.imgs[slot].file_id = fid; S.set("tg_cfg:" + c.id, cur); } }
       return cap ? m : send(c, chat, text, extra); }
-    catch (e) { if (e.status === 403) { upd(c.id, chat, { blocked: 1 }); return null; } log(c.id, "error", "Photo du message : " + e.message); return send(c, chat, text, extra); }
+    catch (e) { if (e.status === 403) { upd(c.id, chat, { blocked: 1 }); return null; } log(c.id, "error", "Photo ou vidéo du message : " + e.message); return send(c, chat, text, extra); }
   }
   async function mission(c, cfg, u, intro) {   // où en est l'abonné, et ce qu'il lui reste à faire
 const slot = intro ? "welcome" : null;
@@ -202,7 +203,7 @@ const slot = intro ? "welcome" : null;
     const bySrc = Object.fromEntries(db.prepare("SELECT COALESCE(src, 'direct') src, COUNT(*) n, SUM(CASE WHEN joined_at IS NOT NULL THEN 1 ELSE 0 END) j FROM tg_users WHERE cid = ? GROUP BY 1").all(c.id).map(r => [r.src, r]));
     const known = new Set([...SRC.map(x => x[0]), "ami", "canal", "direct"]), extra = Object.keys(bySrc).filter(k => !known.has(k)).map(k => [k, k]);
     return { id: c.id, name: nameOf(c), varName: varName(c), hasToken: !!tokenOf(c), running: RUN.has(c.id), cfg: { ...cfg, imgs: undefined, teaser: cfg.teaser ? { name: cfg.teaser.name, type: cfg.teaser.type, size: cfg.teaser.size } : null },
-      photoAt: st.photoAt || null, bot: st.me, profile: st.profile || null, imgs: Object.fromEntries(Object.entries(cfg.imgs || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, size: v.size }])), chats: st.chats || [], err: st.err, seenAt: st.at,
+      photoAt: st.photoAt || null, bot: st.me, profile: st.profile || null, imgs: Object.fromEntries(Object.entries(cfg.imgs || {}).filter(([, v]) => v).map(([k, v]) => [k, { name: v.name, size: v.size, video: /^video\//.test(v.type) }])), chats: st.chats || [], err: st.err, seenAt: st.at,
       links: st.me ? [...SRC, ...extra].map(([k, l]) => ({ key: k, label: l, url: `https://t.me/${st.me.username}?start=${k}`, starts: (bySrc[k] || {}).n || 0, joined: (bySrc[k] || {}).j || 0 })) : [],
       stats: { users: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ?"), inChan: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND joined_at IS NOT NULL AND left_at IS NULL"), pending: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'pending'"), counted: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'counted'"),
         left: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND ref_status = 'left'"), friends: (bySrc.ami || {}).n || 0, fromChan: (bySrc.canal || {}).n || 0, rewards: q("SELECT COUNT(*) n FROM tg_users WHERE cid = ? AND rewarded_at IS NOT NULL"),
@@ -250,7 +251,7 @@ const slot = intro ? "welcome" : null;
   // la photo d'un message du robot : accueil (en privé) ou annonce (dans le canal)
   const SLOTS = ["welcome", "announce"];
   app.post("/api/tg/:cid/img/:slot", auth, founder, (req, res) => { if (!SLOTS.includes(req.params.slot)) return res.status(400).json({ error: "Message inconnu" });
-    upload(req, res, /^image\/(jpeg|png)$/, 9e6, "Photo trop lourde : 9 Mo au plus", (c, f) => { const cfg = cfgOf(c.id); cfg.imgs = cfg.imgs || {}; dropFile(cfg.imgs[req.params.slot]); cfg.imgs[req.params.slot] = f; S.set("tg_cfg:" + c.id, cfg); }); });
+    upload(req, res, /^(video\/mp4|video\/quicktime|image\/jpeg|image\/png)$/, 45e6, "Fichier trop lourd : 45 Mo au plus", (c, f) => { const cfg = cfgOf(c.id); cfg.imgs = cfg.imgs || {}; dropFile(cfg.imgs[req.params.slot]); cfg.imgs[req.params.slot] = f; S.set("tg_cfg:" + c.id, cfg); }); });
   app.delete("/api/tg/:cid/img/:slot", auth, founder, wrap(async req => { const c = okC(req.params.cid), cfg = cfgOf(c.id); if (cfg.imgs) { dropFile(cfg.imgs[req.params.slot]); delete cfg.imgs[req.params.slot]; S.set("tg_cfg:" + c.id, cfg); } return summary(c); }));
   // l'apparence du robot sur Telegram : nom, phrase du profil, texte avant « Démarrer », photo de profil
   async function readProfile(c) { const st = stOf(c.id), g = async (m, k) => { try { return str((await tg(c, m, {}))[k]); } catch (e) { return ""; } };

@@ -83,7 +83,7 @@ function draw() {
   if (!D.models.length) { g.innerHTML = '<div class="soon">Aucune modèle reliée à Twizz pour l\'instant.</div>'; return; }
   const m = D.models.find(x => x.id === CUR), c = m.cfg, s = m.stats, [stT] = stateOf(m), mx = Math.max(1, ...s.days.map(d => d.all));
   const s1 = m.hasToken, s2 = !!m.bot, s3 = !!c.chat, s4 = !!c.twizz, s5 = !!c.teaser, ready = s1 && s3;
-  const pic = (slot, label) => { const f = (m.imgs || {})[slot]; return `<div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${f ? "Changer la photo" : "Ajouter une photo"}<input type="file" data-img="${slot}" accept="image/jpeg,image/png" hidden aria-label="${label}"></label>${f ? `<button class="bt r" data-rmimg="${slot}">Retirer</button><span class="mut">${esc(f.name)}</span>` : `<span class="mut">Aucune photo : le message part en texte seul.</span>`}<span class="mut" data-ups="${slot}"></span></div>`; };
+  const pic = (slot, label) => { const f = (m.imgs || {})[slot]; return `<div class="ln"><label class="bt" style="display:inline-flex;align-items:center">${f ? "Changer la photo ou la vidéo" : "Ajouter une photo ou une vidéo"}<input type="file" data-img="${slot}" accept="image/jpeg,image/png,video/mp4,video/quicktime" hidden aria-label="${label}"></label>${f ? `<button class="bt r" data-rmimg="${slot}">Retirer</button><span class="mut">${f.video ? "Vidéo" : "Photo"} : ${esc(f.name)} · ${mb(f.size)}</span>` : `<span class="mut">Rien pour l'instant : le message part en texte seul.</span>`}<span class="mut" data-ups="${slot}"></span></div>`; };
   const P = m.profile || {};
   const step = (n, ok, t, body) => `<div class="step${ok ? " ok" : ""}"><span class="n">${ok ? "✓" : n}</span><div><b>${t}</b>${body}</div></div>`;
   g.innerHTML = `<div class="ms up" role="tablist">${D.models.map(x => `<button role="tab" aria-selected="${x.id === CUR}" class="${x.id === CUR ? "on" : ""}" data-m="${esc(x.id)}"><i>${esc(x.name[0])}</i>${esc(x.name)}<em>${stateOf(x)[0]}</em></button>`).join("")}</div>
@@ -115,11 +115,11 @@ function draw() {
         <div class="onl" style="margin-top:16px"><div><b style="font:700 14px Inter;color:#f5f5f5">Relances automatiques</b><div class="mut">Deux messages au plus par personne : s'il n'a pas rejoint le canal après 3 h, puis s'il lui manque des amis après 2 jours.</div></div><button class="sw${c.nudge ? " on" : ""}" id="nudge" role="switch" aria-checked="${!!c.nudge}" aria-label="Relances automatiques"></button></div>
         <span class="lb">Texte du bouton vers Twizz</span><input class="in" id="btn" maxlength="40" value="${esc(c.btn)}" style="width:100%">
         <details class="adv"><summary>Les messages du robot</summary>
-          <span class="lb">Message d'accueil</span><textarea class="in" id="welcome" maxlength="900">${esc(c.welcome)}</textarea>${pic("welcome", "Photo du message d'accueil")}
+          <span class="lb">Message d'accueil</span><textarea class="in" id="welcome" maxlength="900">${esc(c.welcome)}</textarea>${pic("welcome", "Photo ou vidéo du message d'accueil")}
           <span class="lb">Message avec l'extrait</span><textarea class="in" id="reward" maxlength="900">${esc(c.reward)}</textarea>
-          <span class="lb">Annonce dans le canal</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo de l'annonce")}
+          <span class="lb">Annonce dans le canal</span><textarea class="in" id="announce" maxlength="900">${esc(c.announce)}</textarea>${pic("announce", "Photo ou vidéo de l'annonce")}
           <span class="lb">Bouton de l'annonce</span><input class="in" id="annBtn" maxlength="40" value="${esc(c.annBtn)}" style="width:100%">
-          <p class="mut" style="margin:10px 0 0">Les photos restent soft, sans nudité : Telegram ne vérifie pas l'âge. Tu peux écrire {need} pour le nombre d'amis, {modele} pour le nom de la modèle et {prenom} pour le prénom de l'abonné.</p></details>
+          <p class="mut" style="margin:10px 0 0">Les photos et vidéos restent soft, sans nudité (45 Mo au plus) : Telegram ne vérifie pas l'âge. Tu peux écrire {need} pour le nombre d'amis, {modele} pour le nom de la modèle et {prenom} pour le prénom de l'abonné.</p></details>
         <span class="lb">Essayer sur ton Telegram</span><div class="ln"><input class="in" id="pvU" placeholder="@tonpseudo" aria-label="Ton pseudo Telegram"><button class="bt" id="pv" ${m.bot ? "" : "disabled"}>M'envoyer l'extrait</button></div>
         <p class="mut" style="margin:8px 0 0">Ouvre d'abord le robot sur Telegram et appuie sur Démarrer.</p>
       </div>
@@ -159,8 +159,8 @@ function draw() {
     x.onload = () => { UP = false; let j = {}; try { j = JSON.parse(x.responseText); } catch (er) {} if (x.status === 200) { keepOpen(); merge(j); toast(okMsg); } else { if (sp) sp.textContent = ""; toast(j.error || "L'envoi a échoué (code " + x.status + ")", 1); } };
     x.onerror = () => { UP = false; if (sp) sp.textContent = ""; toast("L'envoi a été coupé : réessaie", 1); }; x.send(f); };
   q("#file").onchange = e => upFile(`/api/tg/${CUR}/teaser`, e.target.files[0], q("#upS"), 45e6, "Extrait enregistré");
-  qa("[data-img]").forEach(i => i.onchange = e => upFile(`/api/tg/${CUR}/img/${i.dataset.img}`, e.target.files[0], q(`[data-ups="${i.dataset.img}"]`), 9e6, "Photo enregistrée"));
-  qa("[data-rmimg]").forEach(b => b.onclick = async () => { try { keepOpen(); merge(await api(`/api/tg/${CUR}/img/${b.dataset.rmimg}`, { method: "DELETE" })); toast("Photo retirée"); } catch (e) { toast(e.message, 1); } });
+  qa("[data-img]").forEach(i => i.onchange = e => upFile(`/api/tg/${CUR}/img/${i.dataset.img}`, e.target.files[0], q(`[data-ups="${i.dataset.img}"]`), 45e6, "Fichier enregistré"));
+  qa("[data-rmimg]").forEach(b => b.onclick = async () => { try { keepOpen(); merge(await api(`/api/tg/${CUR}/img/${b.dataset.rmimg}`, { method: "DELETE" })); toast("Fichier retiré"); } catch (e) { toast(e.message, 1); } });
   const bph = q("#bph"); if (bph) bph.onchange = e => upFile(`/api/tg/${CUR}/bot/photo`, e.target.files[0], q("#bphS"), 9e6, "Photo de profil changée");
   const bs = q("#bSave"); if (bs) bs.onclick = async () => { bs.disabled = true; try { merge(await api(`/api/tg/${CUR}/bot`, { method: "PUT", body: { name: q("#bName").value, about: q("#bAbout").value, description: q("#bDesc").value } })); toast("Apparence enregistrée"); } catch (e) { toast(e.message, 1); bs.disabled = false; } };
   if (m.hasToken && !m.profile && !ASKED.has(m.id)) { ASKED.add(m.id); api(`/api/tg/${m.id}/bot`).then(r => { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) merge(r); else { const i = D.models.findIndex(x => x.id === r.id); if (i >= 0) D.models[i] = r; } }).catch(() => {}); }
