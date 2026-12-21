@@ -225,7 +225,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     const L = Array.isArray(d) ? d : (d && (d.discovers || d.items || d.data || d.list)) || [];
     const thumb = f => { const t = (f && f.thumbnails) || []; const x = t.find(y => y.type === "CLEAR") || t[0]; return str((x && (x.absolutePath || x.url)) || (f && f.url) || ""); };
     const list = L.map(x => { const st = x.stats || {}, views = +st.views || 0, clicks = +st.clicks || 0;
-      return { id: str(x._id || x.id), status: str(x.status || "ACTIVE").toUpperCase(), from: x.createdAt || null, to: x.updatedAt || null, views, clicks, conv: views ? Math.round(clicks / views * 1000) / 10 : 0, thumb: thumb(x.file), url: str(x.file && x.file.url) }; })
+      return { id: str(x._id || x.id), status: str(x.status || "ACTIVE").toUpperCase(), from: x.createdAt || null, to: x.updatedAt || null, views, clicks, conv: views ? Math.round(clicks / views * 1000) / 10 : 0, subs: +st.subscribers || 0, thumb: thumb(x.file), url: str(x.file && x.file.url) }; })
       .sort((a, b) => Date.parse(b.from || 0) - Date.parse(a.from || 0));
     const newest = Math.max(0, ...list.map(x => Date.parse(x.from || 0) || 0)); if (newest > (+S.get("twizz_pres_seen:" + cid, 0) || 0)) S.set("twizz_pres_seen:" + cid, newest);
     const on = new Set(list.map(x => x.id));   // vidéos retirées du profil (à la main sur Twizz) : elles reprennent leur tour dans la banque
@@ -560,6 +560,10 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     if (b.remove) { try { fs.unlinkSync(presFile(v)); } catch (e) {} db.prepare("DELETE FROM twizz_pres WHERE id = ?").run(id); return { ok: true }; }
     if (b.retry && v.status === "failed") db.prepare("UPDATE twizz_pres SET status = 'queued', error = NULL WHERE id = ?").run(id);
     return { ok: true }; }));
+  // retirer une vidéo de présentation du profil Twizz (depuis Profils Twizz) ; son fichier reste dans la banque du site
+  app.delete("/api/twizz/profile/:cid/pres/:did", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), did = str(req.params.did);
+    await call(c.id, "DELETE", `/discover/${encodeURIComponent(did)}`); db.prepare("UPDATE twizz_pres SET discover_id = NULL WHERE creator_id = ? AND discover_id = ?").run(c.id, did); PSTATS.delete(c.id);
+    log(req.user.id, "a", `Vidéo de présentation retirée du profil de **${c.label}**`, ""); return { ok: true }; }));
   app.post("/api/pub/pres/:id/send", auth, mgr, wrap(async req => sendPres(parseInt(req.params.id, 10), req.user.id, "manual")));
 
   return { tick, call, upload, varName };
