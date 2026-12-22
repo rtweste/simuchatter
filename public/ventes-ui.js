@@ -94,6 +94,30 @@ window.VENTES = (() => {
 .vh-band{position:fixed;left:50%;top:26px;transform:translateX(-50%);z-index:61;display:flex;align-items:center;gap:14px;padding:12px 20px;border-radius:16px;background:linear-gradient(135deg,#fff,#d4d4d4);color:#0a0a0a;box-shadow:0 20px 60px rgba(255,255,255,.25);pointer-events:none;animation:vhBand 8s cubic-bezier(.2,1.4,.4,1) both}
 .vh-band span{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.3em}.vh-band b{font:900 18px Inter,sans-serif}
 @keyframes vhBand{0%{opacity:0;transform:translateX(-50%) translateY(-40px) scale(.8)}8%,88%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+/* le dormeur : à partir de 500 € net dans la journée, il flotte à travers l'écran et rebondit sur les bords */
+.vh.out{animation:vhOut .75s cubic-bezier(.6,0,.9,.4) forwards}@keyframes vhOut{0%{transform:none;opacity:1}30%{transform:translateX(-14px) rotate(-6deg)}100%{transform:translateX(150%) rotate(24deg);opacity:0}}
+.vd{position:fixed;left:0;top:0;width:var(--vdw,220px);aspect-ratio:560/573;z-index:62;pointer-events:none;will-change:transform;transform:translate3d(-400px,200px,0)}
+.vd .ro{position:absolute;inset:0;transform-origin:52% 50%;will-change:transform}.vd .sq{position:absolute;inset:0}
+.vd img{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 22px 30px rgba(0,0,0,.6))}
+.vd .zz{position:absolute;left:30%;top:44%;font:900 19px Inter,sans-serif;color:#f5f5f5;opacity:0;text-shadow:0 0 14px rgba(255,255,255,.7);animation:vdZ 4.2s ease-in infinite}
+.vd .z2{animation-delay:1.4s;font-size:15px}.vd .z3{animation-delay:2.8s;font-size:12px}
+@keyframes vdZ{0%{opacity:0;transform:translate(0,0) rotate(-8deg) scale(.5)}15%{opacity:.95}100%{opacity:0;transform:translate(-34px,-110px) rotate(18deg) scale(1.7)}}
+.vd .cr{position:absolute;left:-7%;top:52%;width:29%;transform:rotate(-104deg);filter:drop-shadow(0 0 10px rgba(255,255,255,.7));animation:vdCr 1.1s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes vdCr{0%{opacity:0;transform:translate(-30px,-200px) rotate(30deg) scale(1.6)}60%{opacity:1;transform:translate(3px,5px) rotate(-116deg)}100%{transform:rotate(-104deg)}}
+.vd .pl{position:absolute;left:56%;top:44%;transform:translate(-50%,-50%);padding:6px 12px;border-radius:99px;background:linear-gradient(135deg,#fff,#d4d4d4);color:#0a0a0a;font:900 15px Inter,sans-serif;letter-spacing:-.02em;white-space:nowrap;opacity:0;box-shadow:0 14px 34px rgba(0,0,0,.6);z-index:3}
+.vd .pl.ja{animation:vdPa 2.2s cubic-bezier(.2,1.3,.3,1) both}.vd .pl.jb{animation:vdPb 2.2s cubic-bezier(.2,1.3,.3,1) both}
+@keyframes vdPa{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-150%) scale(1.15)}70%{opacity:1;transform:translate(-50%,-300%) scale(1)}100%{opacity:0;transform:translate(-50%,-380%) scale(.9)}}
+@keyframes vdPb{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-150%) scale(1.15)}70%{opacity:1;transform:translate(-50%,-300%) scale(1)}100%{opacity:0;transform:translate(-50%,-380%) scale(.9)}}
+.vd .bu{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:max-content;max-width:230px;padding:9px 13px;border-radius:15px;background:rgba(245,245,245,.96);color:#0a0a0a;box-shadow:0 18px 36px rgba(0,0,0,.5);z-index:2}
+.vd .bu b{display:block;font:800 13px/1.25 Inter,sans-serif;letter-spacing:-.01em}.vd .bu span{display:block;margin-top:2px;font:600 11px Inter,sans-serif;color:#5a5a5a}
+.vd .bu.pa{animation:vdBa .55s cubic-bezier(.34,1.56,.64,1) both}.vd .bu.pb{animation:vdBb .55s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes vdBa{from{opacity:0;transform:translateX(-50%) translateY(8px) scale(.6)}}@keyframes vdBb{from{opacity:0;transform:translateX(-50%) translateY(8px) scale(.6)}}
+.vd .ct{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;padding:5px 11px;border-radius:99px;background:rgba(10,10,10,.75);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.3);color:#f5f5f5;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+.vd-ban{position:fixed;left:50%;top:36%;z-index:9001;transform:translate(-50%,-50%);text-align:center;pointer-events:none;animation:vdBan 3.4s cubic-bezier(.2,1.3,.3,1) both}
+.vd-ban b{display:block;font:900 clamp(44px,7vw,86px)/.95 Inter,sans-serif;letter-spacing:-.05em;color:#fff;text-shadow:0 0 60px rgba(255,255,255,.55)}
+.vd-ban span{display:inline-block;margin-top:16px;padding:9px 16px;border-radius:99px;background:#f5f5f5;color:#0a0a0a;font:800 14px Inter,sans-serif}
+@keyframes vdBan{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-12deg)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(3deg)}18%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
+@media (prefers-reduced-motion:reduce){.vd .zz,.vh.out{animation:none!important}}
 @media(max-width:760px){.vh{width:70px;right:14px;bottom:104px}.vh .bb,.vh .ti,.vh .cf{display:none!important}.vh .r1{inset:-5px}.vh .r2{inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px)}.vh .cr{top:-34px;width:40px;margin-left:-20px}}
 @media(prefers-reduced-motion:reduce){.vh,.vh .hb,.vh .sh,.vh .r2,.vh .cr,.vh .bb,.vh-band,.vh.rec .md,.vh.rec .gl{animation:none!important}.vh .cf{display:none}}
 @media(prefers-reduced-motion:reduce){.vt-dot,.vt-c,.vt-r,.vt-line,.vt-r.fresh::after{animation:none!important}.vt-line{stroke-dashoffset:0}}`;
@@ -154,7 +178,8 @@ window.VENTES = (() => {
   const fmtH = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" });
   function horseOn() { return !!(HZ.el && HZ.el.style.display !== "none"); }
   function horse(ch) {
-    if (!ch) return; HZ.d = ch; const t = ch.today, on = t >= 250, rec = ch.rec > 0 && t > ch.rec;
+    if (!ch) return; HZ.d = ch; const t = ch.today, nap = t >= 500, on = t >= 250 && !nap, rec = ch.rec > 0 && t > ch.rec; dvd(ch);
+    if (nap && HZ.el && HZ.el.style.display !== "none" && !HZ.el.classList.contains("out")) { HZ.el.classList.add("out"); setTimeout(() => { if (HZ.el) { HZ.el.style.display = "none"; HZ.el.classList.remove("out"); } }, 760); return; }
     if (!HZ.el) { const e = document.createElement("div"); e.className = "vh"; e.setAttribute("aria-hidden", "true"); e.style.display = "none";
       const cf = Array.from({ length: 26 }, (_, i) => { const r = Math.sin(i * 12.9898) * 43758.5453, f = r - Math.floor(r); return `<i style="left:${(f * 100).toFixed(1)}%;width:${(5 + f * 6).toFixed(0)}px;height:${(9 + f * 8).toFixed(0)}px;background:${i % 3 ? "#f5f5f5" : "#8f8f8f"};animation-delay:${(-f * 3).toFixed(2)}s;animation-duration:${(2.2 + f * 1.8).toFixed(2)}s"></i>`; }).join("");
       e.innerHTML = `<div class="cf" style="display:none">${cf}</div><div class="bb pa"><b></b><span></span></div><div class="hb"><div class="gl"></div>
@@ -179,6 +204,52 @@ window.VENTES = (() => {
     L.push(next ? ["Prochain palier : " + eur(next), "Plus que " + eur(next - t)] : ["Plus de palier, que de la gloire", eur(t) + " aujourd'hui"]);
     const p = L[HZ.ph % L.length], bb = HZ.el.querySelector(".bb"); bb.className = "bb " + (HZ.ph % 2 ? "pa" : "pb"); bb.querySelector("b").textContent = p[0]; bb.querySelector("span").textContent = p[1];
   }
+  /* ---------- le dormeur : palier 500 € ---------- */
+  const DV = { el: null, on: false, x: -400, y: 200, vx: 150, vy: 98, rot: 0, spin: 0, boost: 0, bounces: 0, hits: 0, corners: 0, lastBX: -1e9, lastBY: -1e9, lastCorner: -1e9, last: 0, hover: false, mx: -1e4, my: -1e4, ph: 0, d: null, raf: 0 };
+  const dvW = () => innerWidth < 700 ? 150 : 220, dvH = () => dvW() * 573 / 560;
+  const dvPos = () => ({ x: DV.x + dvW() * .56, y: DV.y + dvH() * .445 });
+  function dvSay(force) { if (!DV.el || !DV.d) return; const d = DV.d, t = d.today, k = DV.hits, rec = d.rec > 0 && t > d.rec;
+    const L = t >= 600 ? [["Roi de la sieste", eur(t) + " aujourd'hui"], ["600 € les yeux fermés", "Ne le réveillez surtout pas"], ["La couronne gratte un peu", "Mais il dort quand même"]] : [["500 € et je n'ai pas bougé", eur(t) + " aujourd'hui"], ["Réveillez-moi à 600", "Plus que " + eur(Math.max(0, 600 - t))], ["Le téléphone travaille", "Moi je récupère"]];
+    L.push(["Chut, ça encaisse", k ? k + " vente" + (k > 1 ? "s" : "") + " en dormant" : "La journée roule toute seule"]);
+    if (d.top) L.push([d.top.model + " porte l'équipe", eur(d.top.net) + " rien que pour elle"]);
+    if (d.rec > 0) L.push(rec ? ["Record battu en dormant", "Ancien record : " + eur(d.rec)] : ["Encore " + eur(d.rec - t) + " pour le record", "Je me retourne et j'y vais"]);
+    const G = [["5 minutes…", "Laisse-moi flotter"], ["C'est qui qui paie ?", "Peu importe, encaisse"], ["Lâche-moi", "Je travaille, là"], ["Mmmh… encore une ?", "Pose ça sur le téléphone"]];
+    const p = DV.hover ? G[DV.ph % G.length] : L[DV.ph % L.length], bu = DV.el.querySelector(".bu"); if (!force && bu.querySelector("b").textContent === p[0]) return;
+    bu.className = "bu " + (DV.ph % 2 ? "pa" : "pb"); bu.querySelector("b").textContent = p[0]; bu.querySelector("span").textContent = p[1]; }
+  function dvCount() { if (!DV.el) return; const b = DV.bounces, k = DV.hits, c = DV.corners; DV.el.querySelector(".ct").textContent = b + " rebond" + (b > 1 ? "s" : "") + (k ? " · " + k + " vente" + (k > 1 ? "s" : "") + " en dormant" : "") + (c ? " · " + c + " coin" + (c > 1 ? "s" : "") : ""); }
+  function dvd(ch) { DV.d = ch; const on = ch.today >= 500;
+    if (!on) { if (DV.el) DV.el.style.display = "none"; DV.on = false; return; }
+    if (!DV.el) { const e = document.createElement("div"); e.className = "vd"; e.setAttribute("aria-hidden", "true");
+      e.innerHTML = `<div class="bu pa"><b></b><span></span></div><span class="zz">Z</span><span class="zz z2">z</span><span class="zz z3">z</span>
+        <div class="ro"><div class="sq"><img src="/img/dormeur.webp" alt="" draggable="false">
+        <svg class="cr" viewBox="0 0 120 64" style="display:none"><path d="M14 54 L8 16 L36 36 L60 6 L84 36 L112 16 L106 54 Z" fill="#f5f5f5" stroke="#0a0a0a" stroke-width="3" stroke-linejoin="round"/><path d="M16 60 H104" stroke="#f5f5f5" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="6" r="3.8" fill="#fff"/><circle cx="8" cy="16" r="3" fill="#fff"/><circle cx="112" cy="16" r="3" fill="#fff"/></svg></div></div>
+        <span class="pl"></span><div class="ct"></div>`;
+      document.body.appendChild(e); DV.el = e; setInterval(() => { DV.ph++; dvSay(); }, 6000);
+      addEventListener("pointermove", ev => { DV.mx = ev.clientX; DV.my = ev.clientY; }, { passive: true }); addEventListener("pointerleave", () => { DV.mx = DV.my = -1e4; });
+      document.addEventListener("visibilitychange", () => { DV.last = performance.now(); }); }
+    DV.el.style.display = ""; DV.el.style.setProperty("--vdw", dvW() + "px"); DV.el.querySelector(".cr").style.display = ch.today >= 600 ? "" : "none"; dvSay(); dvCount();
+    if (!DV.on) { DV.on = true; DV.in = false; DV.x = -dvW() - 20; DV.y = innerHeight * .2; DV.vx = 150; DV.vy = 98; DV.spin = 0; DV.rot = 0; DV.boost = 1.6; DV.last = performance.now(); if (!DV.raf) DV.raf = requestAnimationFrame(dvLoop); } }
+  function dvHit(c) { DV.spin += c.big ? 720 : 360; DV.boost = c.big ? 3.4 : 2.3; DV.hits++; dvCount(); const p = DV.el && DV.el.querySelector(".pl"); if (p) { p.textContent = "+ " + eur(c.amt); p.className = "pl " + (DV.hits % 2 ? "ja" : "jb"); } }
+  function dvCorner(now, cx, cy) { DV.lastCorner = now; DV.corners++; dvCount(); ensure();
+    for (let i = 0; i < 260; i++) { const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 15; E.parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, g: .22, dr: .972, t0: now, life: 1100 + Math.random() * 1300, r: 1.4 + Math.random() * 3.4, c: Math.random() < .7 ? 255 : 170 }); }
+    [0, 120, 260, 420].forEach((dl, i) => E.rings.push({ x: cx, y: cy, t0: now + dl, dur: 1200 + i * 160, max: 520 * (1 - i * .15), w: 4 - i * .6 })); E.flashes.push({ x: cx, y: cy, t0: now, dur: 900, r: 900 });
+    if (!E.run) { E.run = true; requestAnimationFrame(loop); }
+    const m = document.querySelector(".plt"); if (m && m.animate) m.animate([{ transform: "none" }, { transform: "translate(-14px,9px) rotate(-.4deg)" }, { transform: "translate(12px,-10px) rotate(.4deg)" }, { transform: "translate(-9px,6px)" }, { transform: "translate(6px,-3px)" }, { transform: "none" }], { duration: 900, easing: "ease-out" });
+    const b = document.createElement("div"); b.className = "vd-ban"; b.setAttribute("role", "status"); b.innerHTML = `<b>PILE DANS<br>LE COIN</b><span>${DV.corners > 1 ? DV.corners + " fois aujourd'hui. Il dort toujours." : "Ça n'arrive jamais. Il dort toujours."}</span>`; document.body.appendChild(b); setTimeout(() => b.remove(), 3500);
+    DV.spin += 1080; DV.boost = 2.6; }
+  function dvLoop(now) { DV.raf = 0; const el = DV.el; if (!el || !DV.on) return; DV.raf = requestAnimationFrame(dvLoop);
+    const W = dvW(), H = dvH(), IW = innerWidth, IH = innerHeight, dt = Math.min(.05, Math.max(0, (now - DV.last) / 1000)); DV.last = now;
+    if (still()) { DV.x = IW - W - 30; DV.y = IH - H - 110; el.style.transform = `translate3d(${DV.x}px,${DV.y}px,0)`; return; }
+    const hv = DV.mx > DV.x + W * .08 && DV.mx < DV.x + W * .94 && DV.my > DV.y + H * .1 && DV.my < DV.y + H * .92; if (hv !== DV.hover) { DV.hover = hv; dvSay(true); }
+    const k = (1 + DV.boost) * (hv ? .06 : 1); DV.boost *= Math.exp(-dt * 1.15); DV.x += DV.vx * k * dt; DV.y += DV.vy * k * dt; let bx = 0, by = 0;
+    if (!DV.in && DV.x >= 0) DV.in = true;
+    if (DV.in) { if (DV.x < 0) { DV.x = 0; DV.vx = Math.abs(DV.vx); bx = 1; } else if (DV.x > IW - W) { DV.x = IW - W; DV.vx = -Math.abs(DV.vx); bx = 1; } }
+    if (DV.y < 0) { DV.y = 0; DV.vy = Math.abs(DV.vy); by = 1; } else if (DV.y > IH - H) { DV.y = IH - H; DV.vy = -Math.abs(DV.vy); by = 1; }
+    if (bx) DV.lastBX = now; if (by) DV.lastBY = now;
+    if (bx || by) { DV.bounces++; const sq = el.querySelector(".sq"); if (sq && sq.animate) sq.animate(bx ? [{ transform: "scaleX(.84) scaleY(1.1)" }, { transform: "scaleX(1.06) scaleY(.97)" }, { transform: "none" }] : [{ transform: "scaleY(.84) scaleX(1.1)" }, { transform: "scaleY(1.06) scaleX(.97)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.3,1.6,.4,1)" });
+      if (Math.abs(DV.lastBX - DV.lastBY) < 140 && now - DV.lastCorner > 1500) dvCorner(now, DV.x < IW / 2 ? 0 : IW, DV.y < IH / 2 ? 0 : IH); else dvCount(); }
+    if (DV.spin > 0) { const stp = Math.min(DV.spin, (520 + DV.spin * 1.4) * dt); DV.rot += stp; DV.spin -= stp; }
+    el.style.transform = `translate3d(${DV.x.toFixed(1)}px,${DV.y.toFixed(1)}px,0)`; el.querySelector(".ro").style.transform = `rotate(${(DV.rot + Math.sin(now / 1300) * 5 + Math.sin(now / 470) * 1.2).toFixed(2)}deg)`; }
   /* ---------- la comète : la tête traverse l'écran et se pose sur le point de la vente ---------- */
   const E = { cv: null, g: null, img: null, parts: [], rings: [], comets: [], flashes: [], run: false };
   function ensure() {
@@ -187,17 +258,18 @@ window.VENTES = (() => {
     const rs = () => { const d = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * d; c.height = innerHeight * d; E.g.setTransform(d, 0, 0, d, 0, 0); }; rs(); addEventListener("resize", rs);
   }
   function comet(n) {
-    const onH = horseOn(), b = onH ? HZ.el.querySelector(".md") : host && host.querySelector(`.vt-dot[data-id="${CSS.escape(n.id)}"]`); if (!b) return;
-    const r = b.getBoundingClientRect(), tx = r.left + r.width / 2, ty = onH ? r.top + r.height / 2 : r.top + 9;
+    const onD = DV.on && !!DV.el, onH = !onD && horseOn(), b = onD ? DV.el : onH ? HZ.el.querySelector(".md") : host && host.querySelector(`.vt-dot[data-id="${CSS.escape(n.id)}"]`); if (!b) return;
+    const r = b.getBoundingClientRect(), dp = onD ? dvPos() : null, tx = onD ? dp.x : r.left + r.width / 2, ty = onD ? Math.max(0, Math.min(innerHeight, dp.y)) : onH ? r.top + r.height / 2 : r.top + 9;
     if (ty < -50 || ty > innerHeight + 50) return;   // le fil n'est pas à l'écran : pas de comète
     ensure(); const big = n.net >= 50, H = innerHeight, st = still();
-    E.comets.push({ sx: -180, sy: H + 180, cx: Math.max(80, tx * .18), cy: Math.max(-120, Math.min(ty - 380, 60)), tx, ty, amt: n.net, big, model: n.model, fan: n.fan, id: n.id, t0: performance.now(), pre: st ? 0 : 380, dur: st ? 0 : (big ? 1500 : 1250), size: onH ? 92 : big ? 150 : 108, hist: [], hit: false, still: st, onH });
+    E.comets.push({ sx: -180, sy: H + 180, cx: Math.max(80, tx * .18), cy: Math.max(-120, Math.min(ty - 380, 60)), tx, ty, amt: n.net, big, model: n.model, fan: n.fan, id: n.id, t0: performance.now(), pre: st ? 0 : 380, dur: st ? 0 : (big ? 1500 : 1250), size: onH || onD ? 92 : big ? 150 : 108, hist: [], hit: false, still: st, onH, onD });
     if (!E.run) { E.run = true; requestAnimationFrame(loop); }
   }
   const bez = (c, e) => { const u = 1 - e; return [u * u * c.sx + 2 * u * e * c.cx + e * e * c.tx, u * u * c.sy + 2 * u * e * c.cy + e * e * c.ty]; };
   function impact(c, now) {
     c.hit = true; c.ti = now; HI = c.id; const dot = host.querySelector(`.vt-dot[data-id="${CSS.escape(c.id)}"]`); if (dot) dot.classList.add("hi");
     setTimeout(() => { if (HI === c.id) HI = null; const d2 = host.querySelector(`.vt-dot[data-id="${CSS.escape(c.id)}"]`); if (d2) d2.classList.remove("hi"); }, 2600);
+    if (c.onD && DV.on) dvHit(c);
     if (c.still) return;
     if (c.onH && HZ.el) { const m = HZ.el.querySelector(".md"); if (m && m.animate) m.animate([{ transform: "rotateY(0) scale(1)" }, { transform: "rotateY(200deg) scale(1.12)", offset: .5 }, { transform: "rotateY(340deg) scale(1.03)", offset: .8 }, { transform: "rotateY(360deg) scale(1)" }], { duration: 1200, easing: "cubic-bezier(.3,.7,.25,1)" }); }
     for (let i = 0, n = c.big ? 120 : 70; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (2 + Math.random() * 7) * (c.big ? 1.35 : 1);
@@ -227,7 +299,7 @@ window.VENTES = (() => {
     E.rings = E.rings.filter(r => { const p = (now - r.t0) / r.dur; if (p < 0) return true; if (p >= 1) return false; const e = 1 - Math.pow(1 - p, 3); g.strokeStyle = `rgba(255,255,255,${(1 - p) * .9})`; g.lineWidth = r.w * (1 - p) + .5; g.beginPath(); g.arc(r.x, r.y, 10 + e * r.max, 0, 7); g.stroke(); return true; });
     E.parts = E.parts.filter(q => { const p = (now - q.t0) / q.life; if (p >= 1) return false; q.vx *= q.dr; q.vy = q.vy * q.dr + q.g; q.x += q.vx; q.y += q.vy; const a = (1 - p) * (1 - p); g.fillStyle = `rgba(${q.c},${q.c},${q.c},${a})`; g.beginPath(); g.arc(q.x, q.y, q.r * (1 - p * .5), 0, 7); g.fill(); return true; });
     g.globalCompositeOperation = "source-over";
-    E.comets = E.comets.filter(c => {
+    E.comets = E.comets.filter(c => { if (c.onD && !c.hit && DV.on) { const p = dvPos(); c.tx = p.x; c.ty = p.y; }
       const t = now - c.t0; if (t < c.pre) { arc(c, t / c.pre, .28 * t / c.pre); return true; }
       const fp = c.dur ? Math.min(1, (t - c.pre) / c.dur) : 1;
       if (fp < 1) { const e = ez(fp), [x, y] = bez(c, e), [x2, y2] = bez(c, Math.min(1, e + .01)), ang = Math.atan2(y2 - y, x2 - x); c.hist.push([x, y]); if (c.hist.length > 18) c.hist.shift();
@@ -236,13 +308,13 @@ window.VENTES = (() => {
         for (let i = 0; i < (c.big ? 7 : 5); i++) E.parts.push({ x: x + (Math.random() - .5) * c.size * .5, y: y + (Math.random() - .5) * c.size * .5, vx: -Math.cos(ang) * (1 + Math.random() * 2) + (Math.random() - .5) * 1.5, vy: -Math.sin(ang) * (1 + Math.random() * 2) + (Math.random() - .5) * 1.5, g: .02, dr: .95, t0: now, life: 420 + Math.random() * 520, r: 1 + Math.random() * 3, c: 255 });
         g.globalCompositeOperation = "source-over"; head(x, y, c.size * (.55 + .5 * e), (1 - e) * (c.big ? -5.5 : -4.2) * Math.PI, 1, 1, 1, 1); return true; }
       if (!c.hit) impact(c, now);
-      const tau = (now - c.ti) / 1000, hold = c.big ? 2.5 : 1.9, out = .6; if (tau > hold + out) return false;
+      const tau = (now - c.ti) / 1000, hold = c.onD ? .12 : c.big ? 2.5 : 1.9, out = c.onD ? .25 : .6; if (tau > hold + out) return false;
       const k = Math.exp(-6 * tau) * Math.cos(19 * tau), sx = c.still ? 1 : 1 + .3 * k, sy = c.still ? 1 : 1 - .26 * k, bob = c.still ? 0 : Math.sin(tau * 4) * 4 * Math.min(1, tau * 2);
       let a = 1, sc = 1, up = 0; if (tau > hold) { const p = (tau - hold) / out; a = 1 - p; sc = 1 - .35 * p; up = -40 * p;
         if (!c.still) for (let i = 0; i < 4; i++) E.parts.push({ x: c.tx + (Math.random() - .5) * c.size * .8, y: c.ty + up + (Math.random() - .3) * c.size * .9, vx: (Math.random() - .5) * .8, vy: -1 - Math.random() * 1.6, g: -.01, dr: .98, t0: now, life: 600 + Math.random() * 500, r: 1 + Math.random() * 2, c: 230 }); }
       head(c.tx, c.ty + bob + up, c.size * 1.05 * sc, Math.sin(tau * 3) * .05, sx, sy, a, Math.max(0, 1 - tau * .8) + .25);
       const lp = Math.max(0, Math.min(1, (tau - .12) / .5)), ls = c.still ? 1 : (lp < 1 ? 1 + .18 * Math.sin(lp * Math.PI) - .18 * (1 - lp) : 1), cnt = c.still ? 1 : 1 - Math.pow(1 - Math.min(1, Math.max(0, (tau - .12) / .7)), 3);
-      if (tau > .12) pill(c.tx, Math.max(76, c.ty + up - c.size * .62), "+ " + eur(c.amt * cnt), `${c.model} · ${c.fan}`, Math.max(.01, ls), a * Math.min(1, lp * 2.2));
+      if (tau > .12 && !c.onD) pill(c.tx, Math.max(76, c.ty + up - c.size * .62), "+ " + eur(c.amt * cnt), `${c.model} · ${c.fan}`, Math.max(.01, ls), a * Math.min(1, lp * 2.2));
       return true; });
     if (E.comets.length || E.parts.length || E.rings.length || E.flashes.length) requestAnimationFrame(loop); else { E.run = false; g.clearRect(0, 0, W, H); }
   }
@@ -260,5 +332,5 @@ window.VENTES = (() => {
     q(".vt-q input").oninput = e => { clearTimeout(qT); qT = setTimeout(() => { Q = e.target.value.trim(); LIMIT = 60; SEEN = null; load(); }, 300); };
     load(); setInterval(() => { if (!document.hidden) load(); }, 30000);
   }
-  return { mount, load, setModels: m => { models = (m || []).filter(x => x.id != null && !x.archived); if (V) paint(); }, _comet: comet };
+  return { mount, load, setModels: m => { models = (m || []).filter(x => x.id != null && !x.archived); if (V) paint(); }, _comet: comet, _dv: DV, _horse: horse };
 })();
