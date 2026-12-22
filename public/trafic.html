@@ -179,7 +179,14 @@ const stateOf = m => !m.hasToken || !m.cfg.chat ? ["À configurer", 0] : m.cfg.o
 const mb = n => n > 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n / 1e3)) + " Ko";
 async function load(keep) { D = await api("/api/tg?days=" + PD); if (!CUR || !D.models.some(m => m.id === CUR)) CUR = (D.models[0] || {}).id; const busy = keep && ((document.activeElement && g.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || UP); if (!busy) draw(); }
 const put = async (body, msg) => { try { const m = await api("/api/tg/" + CUR, { method: "PUT", body }); merge(m); if (msg) toast(msg); return true; } catch (e) { toast(e.message, 1); return false; } };
-const merge = m => { const i = D.models.findIndex(x => x.id === m.id); if (i >= 0) D.models[i] = m; draw(); };
+// redessine sans perdre ce qui est en train d'être écrit : les champs pas encore enregistrés gardent leur texte, et le curseur sa place
+function keepDraw() { const a = document.activeElement, id = a && g.contains(a) ? a.id : "", pos = id ? a.selectionStart : 0, dirty = {};
+  qa("input.in, textarea.in").forEach(el => { if (el.id && el.type !== "file" && el.value !== el.defaultValue) dirty[el.id] = el.value; });
+  DRAWING = true; try { draw(); } finally { DRAWING = false; }
+  for (const k in dirty) { const el = q("#" + k); if (dirty[k] === SENT[k]) delete SENT[k]; else if (el && !el.disabled) el.value = dirty[k]; }
+  if (id) { const el = q("#" + id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } } if (Object.keys(dirty).length) livePhone(); }
+let DRAWING = false; const SENT = {};
+const merge = m => { const i = D.models.findIndex(x => x.id === m.id); if (i >= 0) D.models[i] = m; keepDraw(); };
 
 // --- steps completion ---
 function flags(m){ const c=m.cfg,P=m.profile||{}; return {
@@ -329,7 +336,7 @@ function bindSetup(m,c,f){
   const shp=()=>{const el=q("#share"),pv=q("#sharePv"); if(!el||!pv)return; const L="t.me/"+(m.bot?esc(m.bot.username):"robot")+"?start=r…"; let t=subst(el.value||"",m,c); t=t.includes("{lien}")?t.replace(/\{lien\}/g,"<u>"+L+"</u>"):t+"<br><br>👉 <u>"+L+"</u>"; pv.innerHTML=t;}; shp(); const she=q("#share"); if(she) she.addEventListener("input",shp);
   const on2=q("#on2"); if(on2&&!on2.disabled) on2.onclick=()=>put({on:true},"Parrainage activé");
   // text fields -> save on change
-  const txt=(id,n)=>{const el=q("#"+id); if(el) el.onchange=()=>put({[id]:n?+String(el.value).replace(",","."):el.value},"Enregistré");};
+  const txt=(id,n)=>{const el=q("#"+id); if(el) el.onblur=()=>{ if(DRAWING||el.value===el.defaultValue) return; SENT[id]=el.value; put({[id]:n?+String(el.value).replace(",","."):el.value},"Enregistré"); };};
   ["twizz","btn","welcome","reward","announce","annBtn","step1","step2","hint","invite","share","onceText","onceBtn","afterText","joinBtn","doneBtn","shareBtn","copyBtn","statBtn"].forEach(k=>txt(k));
   txt("need",1);txt("hold",1);txt("onceExtra",1);
   const sw=(id,on,a,b)=>{const el=q("#"+id); if(el&&!el.disabled) el.onclick=()=>put({[id]:!on},on?b:a);};
