@@ -90,7 +90,8 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const chanUrl = cfg => cfg.chat ? (cfg.chat.username ? "https://t.me/" + cfg.chat.username : cfg.chat.link || "") : "";
   const joinKb = cfg => ({ inline_keyboard: [[{ text: cfg.joinBtn || DEF.joinBtn, url: chanUrl(cfg) }], [{ text: cfg.doneBtn || DEF.doneBtn, callback_data: "chk" }]] });
   const shareUrl = (c, link) => { const cfg = cfgOf(c.id); let t = fill(cfg.share || DEF.share, c, cfg, null, { lien: link }); if (!t.includes(link)) t += "\n\n👉 " + link; return "https://t.me/share/url?url=" + encodeURIComponent(t); };   // tout le message passe dans « url » : le texte d'abord, le lien où on veut
-  const shareKb = (c, link) => { const g = cfgOf(c.id); return { inline_keyboard: [[{ text: g.shareBtn || DEF.shareBtn, url: shareUrl(c, link) }], [{ text: g.copyBtn || DEF.copyBtn, copy_text: { text: link } }], [{ text: g.statBtn || DEF.statBtn, callback_data: "st" }]] }; };
+  const shareKb = (c, link) => { const g = cfgOf(c.id); const rows = [[{ text: g.shareBtn || DEF.shareBtn, url: shareUrl(c, link) }]]; if (g.copyBtn) rows.push([{ text: g.copyBtn, copy_text: { text: link } }]); if (g.statBtn) rows.push([{ text: g.statBtn, callback_data: "st" }]);   // « copier » et « où j'en suis » : un champ vidé retire le bouton
+    return { inline_keyboard: rows }; };
   // un message du robot, avec la photo choisie pour lui s'il y en a une (légende de 1 024 caractères au plus, sinon photo puis texte)
   async function say(c, chat, slot, text, extra = {}, strict) {
     const img = slot && (cfgOf(c.id).imgs || {})[slot], fp = img && path.join(DIR, img.file);
@@ -289,7 +290,7 @@ const slot = intro ? "welcome" : null;
     const c = okC(req.params.cid), b = req.body || {}, cfg = cfgOf(c.id), T = (k, n) => { if (typeof b[k] === "string") cfg[k] = b[k].trim().slice(0, n); };
     if (typeof b.on === "boolean") { if (b.on && !tokenOf(c)) throw fail(`Ajoute d'abord la variable ${varName(c)} dans Railway`); if (b.on && !cfg.chat) throw fail("Relie d'abord le canal"); cfg.on = b.on; }
     if (b.need != null) cfg.need = Math.min(50, Math.max(1, Math.round(+b.need) || 3)); if (b.hold != null) cfg.hold = Math.min(168, Math.max(0, Math.round(+b.hold) || 0));
-    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; if (typeof b.once === "boolean") cfg.once = b.once; if (b.onceExtra != null) cfg.onceExtra = Math.min(120, Math.max(0, Math.round(+b.onceExtra) || 0)); T("onceText", 500); T("onceBtn", 40); T("afterText", 500); T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("joinBtn", 40); T("doneBtn", 40); T("shareBtn", 40); T("copyBtn", 40); T("statBtn", 40); T("share", 400); T("step1", 200); T("step2", 200); T("invite", 400); T("hint", 300);
+    if (typeof b.nudge === "boolean") cfg.nudge = b.nudge; if (typeof b.once === "boolean") cfg.once = b.once; if (b.onceExtra != null) cfg.onceExtra = Math.min(120, Math.max(0, Math.round(+b.onceExtra) || 0)); T("onceText", 500); T("onceBtn", 40); T("afterText", 500); T("btn", 40); T("welcome", 900); T("reward", 900); T("announce", 900); T("annBtn", 40); T("joinBtn", 40); T("doneBtn", 40); T("shareBtn", 40); T("copyBtn", 40); T("statBtn", 40); for (const k of ["joinBtn", "doneBtn", "shareBtn"]) if (!cfg[k]) cfg[k] = DEF[k];   // ces trois-là ne se retirent pas : vidés, ils reprennent leur texte d'origine T("share", 400); T("step1", 200); T("step2", 200); T("invite", 400); T("hint", 300);
     if (typeof b.twizz === "string") { const u = b.twizz.trim(); if (u && !/^https:\/\/(www\.)?twizz\.com\//i.test(u)) throw fail("Le lien doit commencer par https://www.twizz.com/"); cfg.twizz = u.slice(0, 300); }
     S.set("tg_cfg:" + c.id, cfg); supervise(); return summary(c);
   }));
