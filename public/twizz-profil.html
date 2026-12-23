@@ -559,7 +559,11 @@ function bindVault() {
     try { await api(vurl(), { body: { name, type: NEWC.type } }); NEWC = null; toast("Catégorie créée sur Twizz"); loadVault(true); } catch (e) { NEWC.busy = false; draw(); toast(e.message, 1); } });
   qa("[data-f]").forEach(b => b.onclick = () => { const id = b.dataset.f; SEL.has(id) ? SEL.delete(id) : SEL.add(id); draw(); });
   on("vnone", () => { SEL.clear(); draw(); });
-  on("vdl", () => { [...SEL].forEach((id, i) => setTimeout(() => { const a = document.createElement("a"); a.href = `/api/twizz/inbox/${encodeURIComponent(CUR)}/vault/${encodeURIComponent(VA.id)}/${encodeURIComponent(id)}/download`; a.download = ""; document.body.appendChild(a); a.click(); a.remove(); }, i * 700)); });
+  on("vdl", async () => { const ids = [...SEL]; if (!ids.length) return; let bad = 0, why = "";   // on vérifie d'abord que le fichier peut sortir : sinon le navigateur enregistrait le message d'erreur à la place de la vidéo
+    for (let i = 0; i < ids.length; i++) { const u = `/api/twizz/profile/${encodeURIComponent(CUR)}/vault/${encodeURIComponent(VA.id)}/${encodeURIComponent(ids[i])}/download`;
+      try { const r = await fetch(u + "?check=1"), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.error || "Téléchargement impossible"); } catch (e) { bad++; why = e.message; continue; }
+      const a = document.createElement("a"); a.href = u; a.download = ""; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 700)); }
+    if (bad) toast(ids.length > 1 ? `${bad} fichier${bad > 1 ? "s" : ""} sur ${ids.length} non téléchargé${bad > 1 ? "s" : ""} : ${why}` : why, 1); else toast(ids.length > 1 ? ids.length + " téléchargements lancés" : "Téléchargement lancé"); });
   on("vdel", async () => { const n = SEL.size; if (!confirm(`Supprimer ${n} média${n > 1 ? "s" : ""} du coffre Twizz ? C'est définitif.`)) return;
     try { await api(vurl("/" + encodeURIComponent(VA.id) + "/delete"), { body: { ids: [...SEL] } }); SEL.clear(); V = null; toast(n > 1 ? n + " médias supprimés" : "Média supprimé"); openAlbum(VA, true); } catch (e) { toast(e.message, 1); } });
   on("vdelA", async () => { const t = prompt(`Supprimer la catégorie « ${VA.name} » et tous ses médias du coffre Twizz ? C'est définitif.\nÉcris SUPPRIMER pour confirmer.`); if ((t || "").trim().toUpperCase() !== "SUPPRIMER") return;

@@ -541,6 +541,32 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     return { albums, readAt: now() }; }));
   app.get("/api/twizz/profile/:cid/vault/:album", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), d = await vGet(c.id, "a:" + req.params.album, "/quick-files/album/" + encodeURIComponent(req.params.album), req.query.fresh);
     const L = Array.isArray(d) ? d : (d && (d.files || d.quickFiles || d.items)) || []; return { name: str(d && !Array.isArray(d) && (d.name || d.title) || ""), files: L.map(vFile).filter(f => f.id) }; }));
+  // téléchargement d'un média du coffre avec la session de la créatrice (ne dépend pas du compte agence) ; ?check=1 : dit seulement si c'est possible
+  app.get("/api/twizz/profile/:cid/vault/:album/:fid/download", auth, founder, async (req, res) => {
+    try {
+      const c = needPw(okC(req.params.cid)), d = await vGet(c.id, "a:" + req.params.album, "/quick-files/album/" + encodeURIComponent(req.params.album));
+      const L = Array.isArray(d) ? d : (d && (d.files || d.quickFiles || d.items)) || [], raw = L.find(x => str(x._id || x.id || x.fileId) === req.params.fid);
+      if (!raw) return res.status(404).json({ error: "Média introuvable dans cette catégorie" });
+      const f = vFile(raw), cand = [raw.originalUrl, raw.downloadUrl, raw.sourceUrl, raw.mp4Url, raw.url, raw.Location, raw.path, raw.absolutePath].map(str).filter(u => /^https:\/\//i.test(u));
+      const url = cand.find(u => !/\.m3u8(\?|$)/i.test(u)) || cand[0]; if (!url) return res.status(400).json({ error: "Twizz ne donne pas d'adresse pour ce fichier" });
+      const host = new URL(url).hostname; if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[)/i.test(host) || !host.includes(".")) return res.status(400).json({ error: "Adresse refusée" });
+      const base = (f.name || `${f.kind === "video" ? "video" : f.kind === "audio" ? "audio" : "photo"}-${f.id}`).replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[^\w .-]+/g, "_").slice(0, 80) || "media";
+      const hd = { Referer: "https://www.twizz.com/", Origin: "https://www.twizz.com", "User-Agent": "Mozilla/5.0" };
+      if (/\.m3u8(\?|$)/i.test(url)) {   // vidéo en flux : ffmpeg la recolle en un seul MP4
+        if (req.query.check) return res.json({ ok: true });
+        const { spawn } = require("child_process"), ff = spawn("ffmpeg", ["-loglevel", "error", "-headers", `Referer: ${hd.Referer}\r\nOrigin: ${hd.Origin}\r\n`, "-i", url, "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "frag_keyframe+empty_moov", "-f", "mp4", "pipe:1"]);
+        let sent = false; ff.on("error", () => { if (!sent && !res.headersSent) res.status(500).json({ error: "Conversion indisponible sur le serveur" }); });
+        ff.stdout.once("data", () => { sent = true; }); res.setHeader("Content-Type", "video/mp4"); res.setHeader("Content-Disposition", `attachment; filename="${base}.mp4"`);
+        ff.stdout.pipe(res); req.on("close", () => ff.kill("SIGKILL")); return; }
+      const ac = new AbortController(), r = await fetch(url, { headers: hd, signal: ac.signal }); if (!r.ok || !r.body) { ac.abort(); return res.status(502).json({ error: `Twizz a refusé le fichier (code ${r.status})` }); }
+      if (req.query.check) { ac.abort(); return res.json({ ok: true }); }
+      const ct = str(r.headers.get("content-type")) || (f.kind === "video" ? "video/mp4" : "image/jpeg"), ext = (url.split("?")[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || (ct.includes("mp4") ? "mp4" : ct.includes("quicktime") ? "mov" : ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : ct.includes("mpeg") ? "mp3" : f.kind === "video" ? "mp4" : "jpg");
+      res.setHeader("Content-Type", ct); const len = r.headers.get("content-length"); if (len) res.setHeader("Content-Length", len);
+      res.setHeader("Content-Disposition", `attachment; filename="${base}.${ext.toLowerCase()}"`);
+      req.on("close", () => { if (!res.writableEnded) ac.abort(); });
+      require("stream").Readable.fromWeb(r.body).on("error", () => res.destroy()).pipe(res);
+    } catch (e) { if (!res.headersSent) res.status(400).json({ error: e.message || "Erreur" }); }
+  });
   app.post("/api/twizz/profile/:cid/vault", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), name = str((req.body || {}).name).trim().slice(0, 60), type = (req.body || {}).type === "audio" ? "audio" : "photos-videos";
     if (!name) throw fail("Donne un nom à la catégorie"); const d = dataOf(await call(c.id, "POST", "/quick-files/album", { name, type })) || {}; vDrop(c.id);
     log(req.user.id, "a", `Coffre de **${c.label}** : catégorie créée`, name); return { ok: true, id: str(d._id || d.id || (d.album && d.album._id) || "") }; }));
