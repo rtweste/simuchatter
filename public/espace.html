@@ -36,13 +36,23 @@ h1{margin:3px 0 0;font:900 28px/1.05 Inter,sans-serif;letter-spacing:-.04em}h1 e
 .it i.dot{position:absolute;left:-23px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#0a0a0a;border:2px solid #4a4a4a}
 .it.done{opacity:.5}.it.done i.dot{background:#f5f5f5;border-color:#f5f5f5}.it.done .tt{text-decoration:line-through}
 .it.next,.it.now{border-color:rgba(255,255,255,.42);background:rgba(255,255,255,.09)}.it.next i.dot,.it.now i.dot{border-color:#f5f5f5;box-shadow:0 0 0 5px rgba(255,255,255,.12)}
+.it.ask{border-style:dashed;border-color:rgba(255,255,255,.4)}
+.sub{margin:-4px 0 2px 0;padding:10px 12px;border-radius:0 0 17px 17px;border-top:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rail .sub{margin-left:0}
+.snp{display:flex;align-items:center;gap:8px;flex:1;min-width:0;text-align:left}.snp b{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis}.snp em{margin-left:auto;font-style:normal;font-size:11px;color:#8f8f8f}
+.two{display:flex;gap:8px;flex:1 1 100%}.wbtn.sm,.obtn.sm{padding:10px;font-size:13px;box-shadow:none}.lk{font-size:12px;font-weight:600;color:#8f8f8f;text-decoration:underline}
+.cs{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.csb{width:100%;max-width:460px;padding:24px 18px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:linear-gradient(180deg,#1d1d1d,#101010);animation:up .5s cubic-bezier(.16,1,.3,1) both}
+.sg{display:flex;gap:3px;padding:4px;border-radius:999px;margin-top:12px}.sg button{flex:1;padding:9px 0;border-radius:999px;font-size:12.5px;font-weight:700;color:#9a9a9a}.sg button.on{background:rgba(255,255,255,.12);color:#fff;font-weight:800}
+.av{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}.av button{height:50px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);font-size:14px;font-weight:800;letter-spacing:-.02em;color:#8f8f8f;transition:all .2s}
+.av button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;border-color:#fff;box-shadow:0 8px 22px rgba(255,255,255,.14)}.av button.cam{box-shadow:inset 0 0 0 2px #0a0a0a,0 0 0 1px #fff}.av button:disabled{opacity:.25}
+.avd{display:flex;gap:5px;overflow-x:auto;margin:12px -18px 0;padding:0 18px 4px;scrollbar-width:none}.avd button{flex:none;width:52px;padding:8px 0;border-radius:14px;text-align:center;color:#9a9a9a;border:1px solid rgba(255,255,255,.08)}.avd button small{display:block;font:500 9px "JetBrains Mono",monospace;letter-spacing:.12em}.avd button b{font-size:15px;font-weight:800}.avd button i{display:block;margin:3px auto 0;width:16px;height:3px;border-radius:2px;background:rgba(255,255,255,.12)}.avd button.has i{background:#f5f5f5}.avd button.on{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
 .it.late{border-color:rgba(255,107,107,.55)}.it.late i.dot{border-color:#ff6b6b}
 .ic{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .tt{font-size:14px;font-weight:800;letter-spacing:-.01em}.ss{font-size:12px;color:#9a9a9a;margin-top:2px}
 .ck{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);display:grid;place-items:center}.done .ck{background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a}
 .bad{font-size:10px;font-weight:800;letter-spacing:.08em;border-radius:999px;padding:3px 8px}.bad.l{color:#ff6b6b;border:1px solid rgba(255,107,107,.5)}.bad.n{color:#0a0a0a;background:#f5f5f5}
-.strip{display:flex;gap:5px;align-items:flex-end;height:112px;padding:12px 12px 10px;border-radius:20px}
-.strip button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.strip{display:flex;gap:5px;align-items:flex-end;min-height:112px;padding:12px 12px 10px;border-radius:20px}
+.strip button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end}
 .strip .st{width:100%;display:flex;flex-direction:column-reverse;gap:3px}.strip .st i{display:block;height:11px;border-radius:4px;background:rgba(255,255,255,.16)}.strip .st i.d{background:#f5f5f5}.strip .st i.l{background:#ff6b6b}
 .strip .dn{width:100%;padding:6px 0;border-radius:12px;text-align:center}.strip .dn small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#8a8a8a}.strip .dn b{font-size:14px}
 .strip button.on .dn{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a}.strip button.on .dn small{color:#555}.strip button.td:not(.on) .dn{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
@@ -77,13 +87,14 @@ const IC = { tiktok: '<path d="M9 18a3 3 0 1 1 0-6M9 18a3 3 0 0 0 3-3V4c.5 2 2 3
   custom: '<rect x="3.5" y="6" width="12" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/>', cam: '<rect x="3.5" y="5" width="17" height="11" rx="2.5"/><path d="M9 20h6M12 16v4"/>' };
 const ico = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k] || IC.twizz}</svg>`;
 const CHK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>';
+let AV = null, WSUB = "plan", AVD = null, AVT = null; const AVQ = [];
 let D = null, TAB = "today", DAY = null, ASK = null, OFF = 0, LIVE_HIDE = {}, UPL = null;
 const now = () => Date.now() + OFF;
 const dur = m => m >= 60 ? (m % 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : m / 60 + " h") : m + " min";
 const JN = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MN = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const dObj = d => new Date(d + "T12:00:00Z"), addD = (d, n) => { const x = dObj(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const longDay = d => { const x = dObj(d); return `${JN[x.getUTCDay()]} ${x.getUTCDate()} ${MN[x.getUTCMonth()]}`; };
-const stOf = e => e.status === "done" ? "done" : e.slot ? (now() >= e.start_at + e.dur_min * 60e3 ? "late" : "todo") : e.type === "custom" ? (e.start_at && now() > e.start_at ? "late" : "todo") : now() >= e.start_at && now() < e.start_at + e.dur_min * 60e3 ? "now" : now() >= e.start_at + (e.dur_min + 15) * 60e3 ? "late" : "todo";
+const stOf = e => e.status === "done" ? "done" : e.status === "ask" ? "ask" : e.slot ? (now() >= e.start_at + e.dur_min * 60e3 ? "late" : "todo") : e.type === "custom" ? (e.start_at && now() > e.start_at ? "late" : "todo") : now() >= e.start_at && now() < e.start_at + e.dur_min * 60e3 ? "now" : now() >= e.start_at + (e.dur_min + 15) * 60e3 ? "late" : "todo";
 const left = ms => { const m = Math.round(ms / 60e3); return m < 60 ? [m, "min"] : m < 48 * 60 ? [Math.floor(m / 60), "h " + String(m % 60).padStart(2, "0")] : [Math.round(m / 1440), "jours"]; };
 const arc = (cx, r, a, b, w, op, delay, cap) => { const C = 2 * Math.PI * r, L = Math.max(.5, (b - a) * C); return `<circle class="ring" cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#fff" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="${cap || "round"}" stroke-dasharray="${L.toFixed(1)} ${(C - L).toFixed(1)}" stroke-dashoffset="${(-a * C).toFixed(1)}" transform="rotate(-90 ${cx} ${cx})" style="--c:${(C - a * C).toFixed(1)};animation-delay:${delay || 0}ms"></circle>`; };
 const ringSm = (size, r, w, pc, label) => `<div style="position:relative;flex:none;width:${size}px;height:${size}px"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${arc(size / 2, r, 0, 1, w, .1, 0, "butt")}${pc > 0 ? arc(size / 2, r, 0, Math.min(1, pc), w, 1, 200) : ""}</svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">${label}</div></div>`;
@@ -105,16 +116,16 @@ function loginView(msg) {
 }
 
 /* ---------- données ---------- */
-async function load(quiet) {
+let load = async function (quiet) {
   try { D = await api("/api/espace"); OFF = D.now - Date.now(); if (!DAY) DAY = D.today; draw(); }
   catch (e) { if (e.status === 401) { D = null; loginView(); } else if (!quiet) toast(e.message, 1); }
-}
+};
 const dayEv = d => D.week.filter(e => e.date === d);
 const item = (e, i, rail) => { const s = stOf(e), nxt = e._next;
   return `<button class="it g ${s}${nxt ? " next" : ""} up" style="animation-delay:${80 + i * 60}ms" data-ev="${esc(e.id)}">${rail ? '<i class="dot"></i>' : ""}<span class="ic">${ico(e.type)}</span>
     <span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span class="cap" style="font-size:10px;letter-spacing:.1em">${esc(D.types[e.type] || "")}</span>${s === "late" ? '<span class="bad l">EN RETARD</span>' : s === "now" ? '<span class="bad n">MAINTENANT</span>' : ""}</span>
-    <span class="tt" style="display:block;margin-top:2px">${esc(e.title)}${e.type !== "custom" && !e.slot ? " · " + dur(e.dur_min) : ""}</span>${e.note ? `<span class="ss" style="display:block">${esc(e.note)}</span>` : ""}</span>
-    <span style="flex:none;text-align:right"><span class="mono" style="display:block;font-size:13px;margin-bottom:7px">${e.type === "custom" ? "avant " : ""}${esc(e.slot ? (e.slot === "jour" ? "journée" : e.time) : e.time)}</span><span class="ck" style="margin-left:auto">${s === "done" ? CHK : ""}</span></span></button>`; };
+    ${s === "ask" ? '<span class="bad n" style="margin-left:6px">À CONFIRMER</span>' : ""}<span class="tt" style="display:block;margin-top:2px">${esc(e.title)}${e.type !== "custom" && !e.slot ? " · " + dur(e.dur_min) : ""}</span>${e.note ? `<span class="ss" style="display:block">${esc(e.note)}</span>` : ""}</span>
+    <span style="flex:none;text-align:right"><span class="mono" style="display:block;font-size:13px;margin-bottom:7px">${e.type === "custom" ? "avant " : ""}${esc(e.slot ? (e.slot === "jour" ? "journée" : e.time) : e.time)}</span><span class="ck" style="margin-left:auto">${s === "done" ? CHK : ""}</span></span></button>${e.type === "cam" && (e.snap || s === "ask") && s !== "done" ? `<div class="sub g ${s === "ask" ? "ask" : ""}">${e.snap ? `<button class="snp" data-copy="${esc(e.snap)}"><span class="cap" style="font-size:9.5px">SNAP</span><b>${esc(e.snap)}</b><em>copier</em></button>` : ""}${s === "ask" ? `<div class="two"><button class="wbtn sm" data-yes="${esc(e.id)}">J'accepte</button><button class="obtn sm" data-no="${esc(e.id)}">Je refuse</button></div>` : e.agency ? `<button class="lk" data-cant="${esc(e.id)}">Je ne peux pas</button>` : ""}</div>` : ""}`; };
 
 /* ---------- aujourd'hui ---------- */
 function todayView() {
@@ -148,11 +159,43 @@ function pushCard() { if (D.push.on || !D.push.key || !("serviceWorker" in navig
 /* ---------- semaine ---------- */
 function weekView() {
   const days = Array.from({ length: 7 }, (_, i) => addD(D.monday, i)), tot = D.week.length, dn = D.week.filter(e => stOf(e) === "done").length, L = dayEv(DAY);
+  const sg = `<div class="sg g up"><button data-wsub="plan" class="${WSUB === "plan" ? "on" : ""}">Mon planning</button><button data-wsub="avail" class="${WSUB === "avail" ? "on" : ""}">Mes dispos cam</button></div>`;
+  if (WSUB === "avail") return `<div class="row up"><h1>Mes <em>dispos</em></h1></div>${sg}${availView()}`;
   return `<div class="row up"><h1>Ma <em>semaine</em></h1><div style="display:flex;align-items:center;gap:8px">${ringSm(34, 13, 4, tot ? dn / tot : 0, "")}<div style="font-size:12px;font-weight:800;line-height:1.2">${dn} sur ${tot}<div style="font-size:10.5px;font-weight:600;color:#8a8a8a">${dObj(days[0]).getUTCDate()} → ${dObj(days[6]).getUTCDate()} ${MN[dObj(days[6]).getUTCMonth()].slice(0, 3)}.</div></div></div></div>
-  <div class="strip g up" style="margin-top:14px;animation-delay:80ms">${days.map((d, i) => { const E = dayEv(d); return `<button data-day="${d}" class="${d === DAY ? "on" : ""}${d === D.today ? " td" : ""}"><span class="st">${E.slice(0, 6).map((e, j) => `<i class="grow ${stOf(e) === "done" ? "d" : stOf(e) === "late" ? "l" : ""}" style="animation-delay:${i * 50 + j * 60}ms"></i>`).join("")}</span><span class="dn"><small>${"LMMJVSD"[i]}</small><b>${dObj(d).getUTCDate()}</b></span></button>`; }).join("")}</div>
+  ${sg}<div class="strip g up" style="margin-top:12px;animation-delay:80ms">${days.map((d, i) => { const E = dayEv(d); return `<button data-day="${d}" class="${d === DAY ? "on" : ""}${d === D.today ? " td" : ""}"><span class="st">${E.slice(0, 5).map((e, j) => `<i class="grow ${stOf(e) === "done" ? "d" : stOf(e) === "late" ? "l" : ""}" style="animation-delay:${i * 50 + j * 60}ms"></i>`).join("")}</span><span class="dn"><small>${"LMMJVSD"[i]}</small><b>${dObj(d).getUTCDate()}</b></span></button>`; }).join("")}</div>
   <div class="row" style="margin:16px 0 10px"><span style="font-size:14px;font-weight:800">${esc(cap1(longDay(DAY)))}${DAY === D.today ? " · aujourd'hui" : ""}</span><span style="font-size:11.5px;color:#8a8a8a">${L.length ? L.length + " rendez-vous" : "Repos"}</span></div>
   <div style="display:flex;flex-direction:column;gap:9px">${L.length ? L.map((e, i) => item(e, i)).join("") : '<div class="empty">Rien de prévu. Profite.</div>'}</div>`;
 }
+
+/* ---------- mes dispos cam : elle coche les heures où une cam peut être calée ---------- */
+function availView() {
+  if (!AV) { api("/api/espace/avail").then(j => { AV = j; if (!AVD) AVD = (AV.days.find(d => d.d === D.today) || AV.days[0]).d; if (TAB === "week" && WSUB === "avail") draw(); }).catch(e => toast(e.message, 1)); return '<div class="empty" style="margin-top:14px">Chargement…</div>'; }
+  const day = AV.days.find(d => d.d === AVD) || AV.days[0], n = day.slots.filter(s => s.on && !s.past).length, tot = AV.days.reduce((s, d) => s + d.slots.filter(x => x.on && !x.past).length, 0);
+  return `<p class="up" style="margin:12px 0 0;font-size:13px;color:#9a9a9a;line-height:1.5">Touche les heures où tu es d'accord pour une sexcam. L'agence ne peut en caler que là, au moins 30 minutes à l'avance.</p>
+  <div class="avd up">${AV.days.map(d => { const x = dObj(d.d), has = d.slots.some(s => s.on && !s.past); return `<button data-avd="${d.d}" class="${d.d === day.d ? "on" : ""} ${has ? "has" : ""}"><small>${"DLMMJVS"[x.getUTCDay()]}${d.d === D.today ? " ·" : ""}</small><b>${x.getUTCDate()}</b><i></i></button>`; }).join("")}</div>
+  <div class="row" style="margin-top:14px"><span style="font-size:14px;font-weight:800">${esc(cap1(longDay(day.d)))}</span><span style="font-size:11.5px;color:#8a8a8a">${n ? n + " h ouvertes" : "fermé"}</span></div>
+  <div class="av up">${day.slots.map(s => { const hh = new Date(s.at); const lab = clock(s.at).slice(0, 2) + " h"; return `<button data-av="${s.at}" class="${s.on ? "on" : ""} ${s.cam ? "cam" : ""}" ${s.past ? "disabled" : ""} title="${s.cam ? "Une cam est déjà calée sur cette heure" : ""}">${lab}</button>`; }).join("")}</div>
+  <div class="two" style="margin-top:12px"><button class="obtn sm" data-avall="1">Tout ouvrir</button><button class="obtn sm" data-avall="0">Tout fermer</button></div>
+  <button class="obtn sm" data-avcopy style="margin-top:8px;border-color:rgba(255,255,255,.2);font-weight:700">Mettre les mêmes heures tous les jours</button>
+  <p style="margin:14px 0 0;font-size:11.5px;color:#6f6f6f;text-align:center;line-height:1.5">${tot} heure${tot > 1 ? "s" : ""} ouverte${tot > 1 ? "s" : ""} sur les deux semaines · enregistré tout seul.<br>Une heure entourée a déjà une cam calée.</p>`;
+}
+function avSet(list) { list.forEach(([s, on]) => { if (s.past) return; s.on = on; const k = AVQ.findIndex(x => x.at === s.at); if (k >= 0) AVQ.splice(k, 1); AVQ.push({ at: s.at, on }); }); draw(); clearTimeout(AVT); AVT = setTimeout(async () => { const L = AVQ.splice(0); try { await api("/api/espace/avail", { body: { slots: L } }); } catch (e) { toast(e.message, 1); AV = null; draw(); } }, 600); }
+// « je ne peux pas » : un motif, et si elle veut un autre horaire à proposer à la place
+function cantSheet(o) {
+  const days = Array.from({ length: 7 }, (_, i) => addD(D.today, i)); let prop = false, day = days[0], el = document.createElement("div"); el.className = "cs";
+  const paint = () => { el.innerHTML = `<div class="csb g"><div class="cap">${esc(o.cap)}</div><div style="font-size:21px;font-weight:900;letter-spacing:-.03em;margin-top:8px;line-height:1.15">${esc(o.title)}</div>
+    <input class="fld" id="csR" maxlength="200" placeholder="${o.need ? "La raison, en quelques mots" : "La raison (facultatif)"}" style="margin-top:14px" value="${esc(el._r || "")}">
+    <button class="it g ${prop ? "next" : ""}" id="csP" style="margin-top:10px"><span class="ck" style="${prop ? "background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a" : ""}">${prop ? CHK : ""}</span><span style="flex:1"><span class="tt" style="display:block">Proposer un autre horaire</span><span class="ss" style="display:block">L'agence pourra l'accepter en un clic</span></span></button>
+    ${prop ? `<div class="avd" style="margin-top:10px">${days.map(d => { const x = dObj(d); return `<button data-cd="${d}" class="${d === day ? "on" : ""}"><small>${"DLMMJVS"[x.getUTCDay()]}</small><b>${x.getUTCDate()}</b></button>`; }).join("")}</div><input class="fld" id="csT" type="time" value="${esc(el._t || "22:00")}" style="margin-top:10px;color-scheme:dark">` : ""}
+    <button class="wbtn" id="csGo" style="margin-top:16px">${prop ? "Envoyer avec ma proposition" : "Envoyer à l'agence"}</button><button class="lk" id="csX" style="display:block;margin:14px auto 0">Finalement, je la fais</button></div>`;
+    const keep = () => { el._r = el.querySelector("#csR").value; const t = el.querySelector("#csT"); if (t) el._t = t.value; };
+    el.querySelector("#csP").onclick = () => { keep(); prop = !prop; paint(); }; el.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { keep(); day = b.dataset.cd; paint(); });
+    el.querySelector("#csX").onclick = () => el.remove();
+    el.querySelector("#csGo").onclick = async () => { keep(); const r = (el._r || "").trim(); if (o.need && r.length < 3) return toast("Écris la raison en quelques mots", 1);
+      try { await o.send(r, prop ? { date: day, time: el._t || "22:00" } : null); el.remove(); toast(prop ? "Envoyé, avec ta proposition." : "L'agence est prévenue."); AV = null; await load(1); } catch (e) { toast(e.message, 1); } }; };
+  paint(); document.body.appendChild(el); const f = el.querySelector("#csR"); if (f) f.focus();
+}
+async function askReason(t) { const r = prompt(t); return r == null ? null : r.trim(); }
 
 /* ---------- demandes (vidéos custom) ---------- */
 const ckKey = id => "espace_ck_" + id, ckGet = id => { try { return JSON.parse(localStorage.getItem(ckKey(id)) || "[]"); } catch (e) { return []; } };
@@ -171,7 +214,8 @@ function askDetail(c) {
   <div class="card g up" id="upBox" style="margin-top:12px;animation-delay:180ms"><div style="display:flex;align-items:center;gap:12px"><span class="ic" style="width:44px;height:56px">${ico("custom")}</span><div style="flex:1;min-width:0"><div class="tt" id="upName">${UPL && UPL.id === c.id ? esc(UPL.name) : "Ta vidéo"}</div><div class="ss" id="upSt">${UPL && UPL.id === c.id ? "Envoi à l'agence · " + UPL.pc + " %" : "Elle part directement à l'agence"}</div><div style="height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden"><div id="upBar" style="width:${UPL && UPL.id === c.id ? UPL.pc : 0}%;height:100%;border-radius:3px;background:#f5f5f5;transition:width .3s"></div></div></div></div></div>
   <input type="file" id="upFile" accept="video/*,image/*,audio/*" hidden>
   <button class="wbtn up" id="upGo" style="margin-top:18px;animation-delay:240ms" ${UPL ? "disabled" : ""}>Déposer la vidéo<span class="sheen"></span></button>
-  <p style="margin:12px 0 0;font-size:12.5px;color:#8a8a8a;text-align:center;line-height:1.5">Une fois déposée, la demande est marquée livrée.<br>Un empêchement ? Préviens l'agence directement.</p>`;
+  <p style="margin:12px 0 0;font-size:12.5px;color:#8a8a8a;text-align:center;line-height:1.5">Une fois déposée, la demande est marquée livrée.</p>
+  <button class="lk" data-ccant="${esc(c.id)}" style="display:block;margin:10px auto 0">Je ne peux pas la faire</button>`;
 }
 
 /* ---------- mes gains : le net du compte ---------- */
@@ -236,6 +280,17 @@ function draw() {
   A.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { DAY = b.dataset.day; draw(); });
   A.querySelectorAll("[data-ask]").forEach(b => b.onclick = () => { ASK = b.dataset.ask; draw(); scrollTo(0, 0); });
   A.querySelectorAll("[data-ev]").forEach(b => b.onclick = () => tapEv(b.dataset.ev));
+  A.querySelectorAll("[data-wsub]").forEach(b => b.onclick = () => { WSUB = b.dataset.wsub; draw(); });
+  A.querySelectorAll("[data-avd]").forEach(b => b.onclick = () => { AVD = b.dataset.avd; draw(); });
+  const avDay = () => AV.days.find(d => d.d === AVD) || AV.days[0];
+  A.querySelectorAll("[data-av]").forEach(b => b.onclick = () => { const s = avDay().slots.find(x => x.at === +b.dataset.av); if (s) avSet([[s, !s.on]]); });
+  A.querySelectorAll("[data-avall]").forEach(b => b.onclick = () => avSet(avDay().slots.map(s => [s, b.dataset.avall === "1"])));
+  const avc = A.querySelector("[data-avcopy]"); if (avc) avc.onclick = () => { const src = avDay().slots.map(s => s.on); if (!confirm("Mettre ces heures sur tous les jours des deux semaines ?")) return; avSet(AV.days.flatMap(d => d.slots.map((s, i) => [s, src[i]]))); toast("C'est fait."); };
+  A.querySelectorAll("[data-copy]").forEach(b => b.onclick = async ev => { ev.stopPropagation(); try { await navigator.clipboard.writeText(b.dataset.copy); toast("Pseudo copié."); } catch (e) { toast(b.dataset.copy); } });
+  A.querySelectorAll("[data-yes]").forEach(b => b.onclick = async () => { try { await api(`/api/espace/ev/${b.dataset.yes}/answer`, { body: { accept: true } }); toast("C'est calé."); AV = null; await load(1); } catch (e) { toast(e.message, 1); } });
+  A.querySelectorAll("[data-no]").forEach(b => b.onclick = () => cantSheet({ cap: "SEXCAM PROPOSÉE", title: "Tu refuses ce créneau ?", need: false, send: (reason, counter) => api(`/api/espace/ev/${b.dataset.no}/answer`, { body: { accept: false, reason, counter } }) }));
+  A.querySelectorAll("[data-cant]").forEach(b => b.onclick = () => cantSheet({ cap: "SEXCAM", title: "Tu ne peux pas faire cette cam ?", need: true, send: (reason, counter) => api(`/api/espace/ev/${b.dataset.cant}/cant`, { body: { reason, counter } }) }));
+  A.querySelectorAll("[data-ccant]").forEach(b => b.onclick = async () => { const r = await askReason("Tu ne peux pas faire cette vidéo ? Écris la raison, l'agence sera prévenue."); if (!r) return; try { await api(`/api/espace/custom/${b.dataset.ccant}/cant`, { body: { reason: r } }); ASK = null; toast("L'agence est prévenue."); await load(1); } catch (e) { toast(e.message, 1); } });
   const bk = A.querySelector("[data-back]"); if (bk) bk.onclick = () => { ASK = null; draw(); };
   A.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => { const i = +b.dataset.ck, L = ckGet(ASK), k = L.indexOf(i); k >= 0 ? L.splice(k, 1) : L.push(i); try { localStorage.setItem(ckKey(ASK), JSON.stringify(L)); } catch (e) {} draw(); });
   const go = A.querySelector("#upGo"), fi = A.querySelector("#upFile"); if (go) { go.onclick = () => fi.click(); fi.onchange = () => fi.files[0] && upload(ASK, fi.files[0]); }
@@ -247,6 +302,7 @@ async function tapEv(id) {
   const e = D.week.find(x => x.id === id); if (!e) return;
   if (e.type === "custom") { const c = D.asks.find(x => x.id === id); if (c) { TAB = "asks"; ASK = id; draw(); scrollTo(0, 0); } else toast(e.status === "done" ? "Déjà livrée." : "Ouvre l'onglet Demandes."); return; }
   if (stOf(e) === "now" && LIVE_HIDE[id]) { delete LIVE_HIDE[id]; liveOverlay(); return; }
+  if (e.status === "ask") return toast("Réponds d'abord : tu acceptes ou tu refuses ?");
   const on = e.status !== "done"; if (on && e.start_at > now() + 10 * 60e3) return toast(e.slot ? "Tu pourras le cocher le moment venu." : "Tu pourras le cocher une fois qu'il aura commencé.");
   e.status = on ? "done" : "todo"; draw();
   try { await api(`/api/espace/ev/${id}/done`, { body: { done: on } }); toast(on ? "C'est noté." : "Remis à faire."); } catch (err) { e.status = on ? "todo" : "done"; draw(); toast(err.message, 1); }
@@ -268,6 +324,7 @@ async function pushOn() {
   } catch (e) { toast("Impossible d'activer les rappels ici", 1); }
 }
 setInterval(() => { if (!D || document.hidden) return; if (TAB === "today" && !UPL) draw(); else liveOverlay(); }, 60000);
+const _load = load; load = async q => { if (q && TAB === "week" && WSUB === "avail" && AVQ.length) return; return _load(q); };
 setInterval(() => { if (D && !document.hidden) liveOverlay(); }, 1000);
 setInterval(() => { if (D && !document.hidden && !UPL) load(1); }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && D && !UPL) load(1); });

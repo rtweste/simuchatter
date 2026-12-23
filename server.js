@@ -623,7 +623,7 @@ require("./paid")(app, db, auth, { notify: NOTIFY, inbox: INBOX, perms: PERM });
 require("./tri")(app, db, auth, { notify: NOTIFY, inbox: INBOX, perms: PERM });
 require("./parcours")(app, db, auth, admin, { gest: GEST, notify: NOTIFY, inbox: INBOX, perms: PERM });   // chatters en formation : modules, entraînements, shifts accompagnés, onglet Formation   // tri des fans par l'IA : payeurs, doutes, time wasters, et liste « à reprendre » pour les chatters
 require("./twizz-ai")(app, db, auth, admin, { twizz: TWIZZ, inbox: INBOX, notify: NOTIFY, gest: GEST, dataDir: path.dirname(DB_PATH) });   // IA de secours (Grok) quand un chatter manque
-require("./mplan")(app, db, auth, admin, { gest: GEST, dataDir: path.dirname(DB_PATH) });   // planning des modèles et leur espace sur téléphone
+require("./mplan")(app, db, auth, admin, { gest: GEST, notify: NOTIFY, dataDir: path.dirname(DB_PATH) });   // planning des modèles et leur espace sur téléphone
 require("./twizz-creator")(app, db, auth, admin, { gest: GEST, notify: NOTIFY, dataDir: path.dirname(DB_PATH) });   // publications et vidéos de présentation (compte de chaque créatrice)
 require("./controle")(app, db, auth, admin);   // « À vérifier » : ventes automatiques et médias offerts qui sortent des clous
 require("./profile")(app, db, auth, { bcrypt, PERM });   // Mon profil, Paramètres, carte de profil dans le chat   // notifications sur le téléphone, invitations, premier lancement
@@ -632,6 +632,7 @@ require("./announce")(app, db, auth, admin, { gest: GEST });   // annonces impor
 LIVE = require("./simlive")(app, db, auth, admin, { loadSim, publicSim, PERSONAS, busy });
 
 /* ----- Pages ----- */
+app.get("/reservations", (req, res) => res.sendFile(path.join(__dirname, "public", "reservations.html")));
 app.get("/espace", (req, res) => res.sendFile(path.join(__dirname, "public", "espace.html")));
 app.get("/rejoindre", (req, res) => res.sendFile(path.join(__dirname, "public", "bienvenue.html")));   // comptes formation express (session d'entretien)
 // la Salle de contrôle a été retirée : ses adresses ramènent à l'accueil
