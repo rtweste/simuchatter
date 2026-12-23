@@ -56,7 +56,7 @@
     if (!EL || !EL.isConnected) return; EL.innerHTML = card();
     const b = s => EL.querySelector(s);
     b('[data-tw="test"]')?.addEventListener("click", e => { e.target.textContent = "Connexion en cours…"; act(async () => { const r = await api("/api/admin/twizz/test", { body: {} }); notify("Connexion Twizz réussie ✓", `${r.account} · ${r.creators} créatrice${r.creators > 1 ? "s" : ""}`, "ok"); return r; }); });
-    const ok = (D.status || {}).ok === true;
+    const ok = !!D && (D.status || {}).ok === true;
     const invl = b('[data-tw="invl"]'), invShow = async () => { if (!invl) return; try { const r = await api("/api/admin/twizz/invites"); const L = (r.list || []).filter(i => !/accept|reject|declin|cancel/i.test(i.status)); invl.innerHTML = L.length ? "Invitations en attente : " + L.map(i => `<b style="color:#fff">${esc(i.username || i.name || "?")}</b>`).join(", ") : ""; paint.invHtml = invl.innerHTML; } catch (e) { invl.textContent = ""; } };
     if (invl && paint.invHtml != null) invl.innerHTML = paint.invHtml; else if (invl && ok) { paint.invHtml = ""; invShow(); }
     b('[data-tw="inv"]')?.addEventListener("click", async e => { const inp = b('[data-tw="invu"]'), u = (inp.value || "").trim().replace(/^@/, ""); if (!u) return notify("Twizz", "Écris le pseudo Twizz de la créatrice", "err");
