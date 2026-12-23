@@ -385,6 +385,28 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
       res.json({ ok: true, account: u.username || u.email || [u.firstName, u.lastName].filter(Boolean).join(" ") || "compte agence", creators: list.length, ...overview() });
     } catch (e) { status.ok = false; status.error = e.message; status.at = now(); saveStatus(); res.status(e.twizz ? 502 : 500).json({ error: e.message, ...overview() }); }
   });
+  /* ---------- inviter une créatrice dans l'agence (comme le bouton « Inviter » du CRM Twizz Business) ---------- */
+  const shapeOf = (v, d = 0) => v == null ? null : Array.isArray(v) ? [v.length, v.length && d < 3 ? shapeOf(v[0], d + 1) : null] : typeof v === "object" ? (d > 3 ? "{…}" : Object.fromEntries(Object.entries(v).slice(0, 30).map(([k, x]) => [k, shapeOf(x, d + 1)]))) : typeof v;
+  const invRow = i => { const u = i.receiver || i.invitee || i.user || i.creator || i.to || i.receiverDetails || {}; return { id: String(i._id || i.id || ""), username: String(u.username || i.username || i.receiverUsername || ""), name: String(u.name || [u.firstName, u.lastName].filter(Boolean).join(" ") || i.name || ""), status: String(i.status || ""), at: +new Date(i.createdAt || i.sentAt || 0) || 0 }; };
+  const invList = async () => { const j = await get("/business/manager/invitations/creator?page=1"), d = j.data || j, L = d.invitations || (Array.isArray(d) ? d : []); return { list: L.map(invRow), total: +d.total || L.length, raw: j }; };
+  const findCreator = async q => { const j = await get("/users/search?" + new URLSearchParams({ q, limit: "10", offset: "0", type: "creator" })), d = j.data || j, L = (d && (d.data || d)) || []; return (Array.isArray(L) ? L : []).map(u => ({ username: String(u.username || ""), name: String(u.name || [u.firstName, u.lastName].filter(Boolean).join(" ") || "") })).filter(u => u.username); };
+  app.get("/api/admin/twizz/invites", auth, admin, founder, async (req, res) => { try { const r = await invList(); res.json(req.query.shape ? { shape: shapeOf(r.raw) } : { list: r.list, total: r.total }); } catch (e) { res.status(e.twizz ? 502 : 500).json({ error: e.message }); } });
+  app.get("/api/admin/twizz/invite/search", auth, admin, founder, async (req, res) => { try { const q = String(req.query.q || "").trim().replace(/^@/, "").slice(0, 60); if (q.length < 2) return res.json({ list: [] }); res.json({ list: await findCreator(q) }); } catch (e) { res.status(e.twizz ? 502 : 500).json({ error: e.message }); } });
+  app.post("/api/admin/twizz/invite", auth, admin, founder, async (req, res) => {
+    try {
+      const want = String(req.body?.username || "").trim().replace(/^@/, "").slice(0, 60);
+      if (!want) return res.status(400).json({ error: "Écris le pseudo Twizz de la créatrice" });
+      if (req.body?.confirm !== "INVITER") return res.status(400).json({ error: "Confirmation manquante" });
+      if (db.prepare("SELECT 1 FROM twizz_creators WHERE lower(username) = lower(?)").get(want)) return res.status(400).json({ error: "Cette créatrice est déjà dans ton agence" });
+      // on n'invite que si Twizz connaît exactement ce pseudo comme compte créatrice (pas d'invitation envoyée à la mauvaise personne)
+      const hit = (await findCreator(want)).find(u => u.username.toLowerCase() === want.toLowerCase());
+      if (!hit) return res.status(404).json({ error: `Twizz ne trouve pas de compte créatrice « ${want} » : vérifie le pseudo exact` });
+      const j = await call("POST", "/business/invite", { username: hit.username, invitationType: "manager-to-creator", message: "" });
+      if (j && j.success === false) return res.status(502).json({ error: "Twizz a refusé l'invitation" + (j.message ? " : " + j.message : "") });
+      console.log("Twizz : invitation agence envoyée à", hit.username);
+      res.json({ ok: true, username: hit.username, name: hit.name });
+    } catch (e) { res.status(e.twizz ? 502 : 500).json({ error: e.message }); }
+  });
   app.post("/api/admin/twizz/map", auth, admin, founder, (req, res) => {
     const id = String(req.body?.twizz_id || ""), mid = req.body?.model_id ? +req.body.model_id : null;
     if (!db.prepare("SELECT 1 FROM twizz_creators WHERE twizz_id = ?").get(id)) return res.status(404).json({ error: "Créatrice Twizz inconnue" });

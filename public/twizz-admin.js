@@ -35,6 +35,10 @@
       <div class="row2"><button class="bkb g" data-tw="test" type="button" ${D.configured ? "" : "disabled"}>Tester la connexion</button><button class="bkb" data-tw="sync" type="button" ${ok && mapped ? "" : "disabled"}>Synchroniser maintenant</button></div>
       ${st.lastSync ? `<div class="mut">Dernière synchro : ${ago(st.lastSync)} · aujourd'hui : <b style="color:#fff">${D.today.n} vente${D.today.n > 1 ? "s" : ""} · ${E(D.today.net)} net</b></div>` : ""}
       ${D.creators.length ? `<div class="sec">Créatrices Twizz → créatrices du site</div>${D.creators.map(c => `<div class="map"><b>${esc(c.label)}</b><select data-map="${esc(c.twizz_id)}"><option value="">— Ne pas importer —</option>${D.models.map(m => `<option value="${m.id}" ${m.id === c.model_id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div>`).join("")}` : ""}
+      <div class="sec">Ajouter une créatrice à l'agence</div>
+      <div class="mut" style="line-height:1.5">Écris son pseudo Twizz : le site lui envoie l'invitation de ton agence. Elle l'accepte sur son compte Twizz, puis « Tester la connexion » la fait apparaître ici.</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><input data-tw="invu" placeholder="pseudo Twizz" autocapitalize="off" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#141414;color:#fff;font:600 14px Inter,sans-serif;padding:0 12px"><button class="bkb g" data-tw="inv" type="button" style="flex:none;padding:0 16px" ${ok ? "" : "disabled"}>Envoyer l'invitation</button></div>
+      <div data-tw="invl" class="mut" style="margin-top:8px"></div>
       <div class="sec">Ventes qui donnent une commission au chatter</div>
       <div class="ty">${Object.entries(D.typeLabels).map(([k, l]) => `<label class="${D.types.includes(k) ? "on" : ""}"><input type="checkbox" data-ty="${k}" ${D.types.includes(k) ? "checked" : ""} hidden>${esc(l)}</label>`).join("")}</div>
       <div class="mut" style="margin-top:6px">Les autres ventes comptent dans le CA de l'agence, sans commission.</div>
@@ -52,6 +56,12 @@
     if (!EL || !EL.isConnected) return; EL.innerHTML = card();
     const b = s => EL.querySelector(s);
     b('[data-tw="test"]')?.addEventListener("click", e => { e.target.textContent = "Connexion en cours…"; act(async () => { const r = await api("/api/admin/twizz/test", { body: {} }); notify("Connexion Twizz réussie ✓", `${r.account} · ${r.creators} créatrice${r.creators > 1 ? "s" : ""}`, "ok"); return r; }); });
+    const invl = b('[data-tw="invl"]'), invShow = async () => { if (!invl) return; try { const r = await api("/api/admin/twizz/invites"); const L = (r.list || []).filter(i => !/accept|reject|declin|cancel/i.test(i.status)); invl.innerHTML = L.length ? "Invitations en attente : " + L.map(i => `<b style="color:#fff">${esc(i.username || i.name || "?")}</b>`).join(", ") : ""; paint.invHtml = invl.innerHTML; } catch (e) { invl.textContent = ""; } };
+    if (invl && paint.invHtml != null) invl.innerHTML = paint.invHtml; else if (invl && ok) { paint.invHtml = ""; invShow(); }
+    b('[data-tw="inv"]')?.addEventListener("click", async e => { const inp = b('[data-tw="invu"]'), u = (inp.value || "").trim().replace(/^@/, ""); if (!u) return notify("Twizz", "Écris le pseudo Twizz de la créatrice", "err");
+      if (!confirm(`Envoyer l'invitation de ton agence au compte Twizz « ${u} » ?`)) return; const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Envoi…";
+      try { const r = await api("/api/admin/twizz/invite", { body: { username: u, confirm: "INVITER" } }); notify("Invitation envoyée ✓", `${r.name || r.username} doit l'accepter sur son compte Twizz`, "ok"); inp.value = ""; await invShow(); }
+      catch (err) { notify("Twizz", err.message, "err"); } btn.disabled = false; btn.textContent = "Envoyer l'invitation"; });
     b('[data-tw="send"]')?.addEventListener("click", e => { const code = (b('[data-tw="code"]').value || "").trim(); e.target.textContent = "…"; act(async () => { await api("/api/admin/twizz/code", { body: { code } }); const r = await api("/api/admin/twizz/test", { body: {} }); notify("Connexion Twizz réussie ✓", "Le serveur est maintenant reconnu par Twizz", "ok"); return r; }); });
     b('[data-tw="code"]')?.addEventListener("keydown", e => { if (e.key === "Enter") b('[data-tw="send"]').click(); });
     b('[data-tw="resend"]')?.addEventListener("click", () => act(async () => { await api("/api/admin/twizz/resend", { body: {} }); notify("Code renvoyé", "Regarde ta boîte mail", "ok"); return await api("/api/admin/twizz"); }));
