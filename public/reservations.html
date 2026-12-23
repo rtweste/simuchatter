@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Réservations — StellADS</title>
+<title>Cams & customs — StellADS</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#0a0a0a"><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -61,7 +61,7 @@ const now = () => Date.now() + OFF, JN = ["dimanche", "lundi", "mardi", "mercred
 const dObj = d => new Date(d + "T12:00:00Z"), addD = (d, n) => { const x = dObj(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const clock = ms => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hour12: false }).format(ms), pd = ms => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(ms);
 const dayL = d => { const x = dObj(d); return `${JN[x.getUTCDay()]} ${x.getUTCDate()} ${MN[x.getUTCMonth()]}`; }, cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), mName = id => (D.models.find(m => m.id === id) || {}).name || "?";
-function loginView() { R.innerHTML = `<div class="aura"></div><form class="lg up" id="lf"><div class="kap">STELLADS · AGENCE DE CHATTING</div><h1>Caler <em>une cam</em></h1><p class="hint" style="margin-bottom:10px">Réserve une sexcam ou demande une vidéo custom, sans passer par WhatsApp.</p>
+function loginView() { R.innerHTML = `<div class="aura"></div><form class="lg up" id="lf"><div class="kap">STELLADS · AGENCE DE CHATTING</div><h1>Cams <em>&amp; customs</em></h1>
   <label><span>Identifiant</span><input class="in" id="lu" autocapitalize="off" autocomplete="username" spellcheck="false"></label><label><span>Mot de passe</span><input class="in" id="lp" type="password" autocomplete="current-password"></label>
   <div id="le" style="min-height:20px;margin-top:10px;font-size:13px;font-weight:600;color:#ff8a8a"></div><button class="go" style="margin-top:8px">Entrer</button></form>`;
   document.getElementById("lf").onsubmit = async e => { e.preventDefault(); try { await api("/api/resa/login", { body: { username: lu.value, password: lp.value } }); await load(); } catch (err) { le.textContent = err.message; } }; }
@@ -103,7 +103,7 @@ function sheet() { if (!F) { LAST = ""; return ""; } const key = "f" + F.cell, s
     <button class="go" id="fGo">${F.on ? "Caler la cam" : "Proposer ce créneau"}</button>
     <p class="hint">${F.on ? "Elle est <b>prévenue tout de suite</b> et la cam est confirmée." : "Ce n'est pas dans ses dispos : elle reçoit la proposition et doit <b>accepter</b>."} Fin à ${clock(at + F.dur * 60e3)}.</p></div></div>`; }
 function draw() { if (!D) return;
-  R.innerHTML = `<div class="aura"></div><header class="hd up"><div><div class="kap">AGENCE DE CHATTING · ${esc(D.label)}</div><h1>${TAB === "cam" ? "Caler <em>une cam</em>" : "Demander <em>un custom</em>"}</h1></div><div style="display:flex;gap:18px;align-items:center">${D.push.key && !D.push.on && "PushManager" in window ? '<button class="lk" id="pushOn">Activer les alertes</button>' : ""}<button class="lk" id="out">Se déconnecter</button></div></header>
+  R.innerHTML = `<div class="aura"></div><header class="hd up"><div><div class="kap">AGENCE DE CHATTING · ${esc(D.label)}</div><h1>Cams <em>&amp; customs</em></h1></div><div style="display:flex;gap:18px;align-items:center">${D.push.key && !D.push.on && "PushManager" in window ? '<button class="lk" id="pushOn">Activer les alertes</button>' : ""}<button class="lk" id="out">Se déconnecter</button></div></header>
   ${todoBar()}
   <div class="bar up" style="animation-delay:70ms"><div class="pill"><button data-tab="cam" class="${TAB === "cam" ? "on" : ""}">Sexcams</button><button data-tab="cust" class="${TAB === "cust" ? "on" : ""}">Vidéos custom</button></div>
     ${TAB === "cam" ? `<div class="pill soft">${D.models.map(m => `<button data-mid="${m.id}" class="${m.id === MID ? "on" : ""}">${esc(m.name)}</button>`).join("")}</div><div class="pill soft"><button data-wk="-7">‹</button><button class="on" style="pointer-events:none">${dObj(D.days[0]).getUTCDate()} → ${dObj(D.days[6]).getUTCDate()} ${MN[dObj(D.days[6]).getUTCMonth()].slice(0, 3)}.</button><button data-wk="7">›</button></div>` : ""}</div>
