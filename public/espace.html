@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon planning — StellADS</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0a0a0a;color:#f5f5f5;font:15px Inter,system-ui,sans-serif;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:inherit;color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:500}
+#app{position:relative;max-width:460px;min-height:100dvh;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(104px + env(safe-area-inset-bottom));background:radial-gradient(120% 50% at 50% 0%,#1b1b1b 0%,#0a0a0a 62%);overflow:hidden}
+.g{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.cap{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#8a8a8a}
+h1{margin:3px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}h1 em{font-weight:500}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.orb{position:absolute;border-radius:50%;filter:blur(44px);pointer-events:none;animation:drift 9s ease-in-out infinite}
+@keyframes drift{50%{transform:translate(18px,-14px)}}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}.up{animation:up .7s cubic-bezier(.16,1,.3,1) both}
+@keyframes ringin{from{stroke-dashoffset:var(--c)}}.ring{animation:ringin 1.5s cubic-bezier(.16,1,.3,1) both}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}70%{transform:scale(2.6);opacity:0}100%{opacity:0}}.pulse{animation:pulse 2s ease-out infinite}
+@keyframes grow{from{transform:scaleY(0)}}.grow{transform-origin:bottom;animation:grow .9s cubic-bezier(.16,1,.3,1) both}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+@keyframes blink{50%{opacity:.3}}
+@keyframes sheen{0%{transform:translateX(-120%)}60%,100%{transform:translateX(220%)}}
+.sheen{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}.sheen:after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:sheen 3.6s ease-in-out infinite}
+.chip{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;font-size:11.5px;font-weight:800}
+.dial{position:relative;width:260px;height:260px;margin:6px auto 0}.dial .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 46px}
+.big{font-size:44px;letter-spacing:-.04em;line-height:1.05}.big small{font-size:17px;margin-left:3px}
+.rail{position:relative;padding-left:26px;display:flex;flex-direction:column;gap:9px}.rail:before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:2px;border-radius:1px;background:rgba(255,255,255,.1)}
+.it{position:relative;display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;border-radius:17px;text-align:left;transition:transform .2s,opacity .3s}.it:active{transform:scale(.98)}
+.it i.dot{position:absolute;left:-23px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#0a0a0a;border:2px solid #4a4a4a}
+.it.done{opacity:.5}.it.done i.dot{background:#f5f5f5;border-color:#f5f5f5}.it.done .tt{text-decoration:line-through}
+.it.next,.it.now{border-color:rgba(255,255,255,.42);background:rgba(255,255,255,.09)}.it.next i.dot,.it.now i.dot{border-color:#f5f5f5;box-shadow:0 0 0 5px rgba(255,255,255,.12)}
+.it.late{border-color:rgba(255,107,107,.55)}.it.late i.dot{border-color:#ff6b6b}
+.ic{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);display:grid;place-items:center}
+.tt{font-size:14px;font-weight:700}.ss{font-size:12px;color:#9a9a9a;margin-top:2px}
+.ck{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);display:grid;place-items:center}.done .ck{background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a}
+.bad{font-size:10px;font-weight:800;letter-spacing:.08em;border-radius:999px;padding:3px 8px}.bad.l{color:#ff6b6b;border:1px solid rgba(255,107,107,.5)}.bad.n{color:#0a0a0a;background:#f5f5f5}
+.strip{display:flex;gap:5px;align-items:flex-end;height:112px;padding:12px 12px 10px;border-radius:20px}
+.strip button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.strip .st{width:100%;display:flex;flex-direction:column-reverse;gap:3px}.strip .st i{display:block;height:11px;border-radius:4px;background:rgba(255,255,255,.16)}.strip .st i.d{background:#f5f5f5}.strip .st i.l{background:#ff6b6b}
+.strip .dn{width:100%;padding:6px 0;border-radius:12px;text-align:center}.strip .dn small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#8a8a8a}.strip .dn b{font-size:14px}
+.strip button.on .dn{background:#f5f5f5;color:#0a0a0a}.strip button.on .dn small{color:#555}.strip button.td:not(.on) .dn{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(424px,calc(100% - 28px));display:flex;gap:4px;padding:5px;border-radius:999px;z-index:20;background:rgba(20,20,20,.72)}
+.tabs button{flex:1;padding:11px 0;border-radius:999px;font-size:12.5px;font-weight:700;color:#9a9a9a;transition:background .25s,color .25s}.tabs button.on{background:#f5f5f5;color:#0a0a0a}
+.tabs em{font-style:normal;margin-left:5px;font-size:10.5px;font-weight:800;background:#ff5a5a;color:#fff;border-radius:999px;padding:1px 6px}
+.wbtn{position:relative;display:block;width:100%;padding:15px;border-radius:999px;background:#f5f5f5;color:#0a0a0a;text-align:center;font-size:14.5px;font-weight:800;box-shadow:0 10px 30px rgba(255,255,255,.14)}
+.wbtn:disabled{opacity:.45;box-shadow:none}.obtn{display:block;width:100%;padding:14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.5);font-size:14.5px;font-weight:800;text-align:center}
+.card{padding:14px;border-radius:20px}.empty{padding:16px;border-radius:18px;border:1px dashed rgba(255,255,255,.16);font-size:13px;color:#8a8a8a;text-align:center}
+.fld{width:100%;height:52px;padding:0 16px;border-radius:16px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.14);font-size:16px;font-weight:600;outline:none}.fld:focus{border-color:rgba(255,255,255,.5)}
+.lv{position:fixed;inset:0;z-index:40;max-width:460px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));background:radial-gradient(90% 50% at 50% 30%,#232323,#0a0a0a 70%);display:flex;flex-direction:column;align-items:center}
+.eq{display:flex;align-items:flex-end;gap:4px;height:34px}.eq i{display:block;width:4px;border-radius:2px;background:#f5f5f5;transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);padding:11px 16px;border-radius:14px;background:#f5f5f5;color:#0a0a0a;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:all .3s;z-index:60;max-width:88%;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.k{background:#ff5a5a;color:#fff}
+.bars{display:flex;gap:10px;align-items:flex-end;height:96px}.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars span{position:relative;width:100%;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.bars span i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#fff,#bdbdbd)}.bars small{font-size:10.5px;font-weight:700;color:#8a8a8a}
+.cl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:13.5px;font-weight:600;padding:4px 0}.cl i{flex:none;width:19px;height:19px;border-radius:6px;border:1.5px solid rgba(255,255,255,.3)}.cl.on{color:#8a8a8a;text-decoration:line-through}.cl.on i{background:#f5f5f5;border-color:#f5f5f5}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast"></div>
+<script>
+(() => {
+const A = document.getElementById("app"), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toast = (t, bad) => { const el = document.getElementById("toast"); el.textContent = t; el.classList.toggle("k", !!bad); el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 3200); };
+async function api(u, o = {}) { const r = await fetch(u, { method: o.method || (o.body ? "POST" : "GET"), headers: o.body ? { "Content-Type": "application/json" } : {}, body: o.body ? JSON.stringify(o.body) : undefined, credentials: "same-origin" });
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || "Erreur"); e.status = r.status; throw e; } return j; }
+const IC = { tiktok: '<path d="M9 18a3 3 0 1 1 0-6M9 18a3 3 0 0 0 3-3V4c.5 2 2 3.5 4 3.8"/>', twizz: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  custom: '<rect x="3.5" y="6" width="12" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/>', cam: '<rect x="3.5" y="5" width="17" height="11" rx="2.5"/><path d="M9 20h6M12 16v4"/>' };
+const ico = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k] || IC.twizz}</svg>`;
+const CHK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>';
+let D = null, TAB = "today", DAY = null, ASK = null, OFF = 0, LIVE_HIDE = {}, UPL = null;
+const now = () => Date.now() + OFF;
+const dur = m => m >= 60 ? (m % 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : m / 60 + " h") : m + " min";
+const JN = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MN = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const dObj = d => new Date(d + "T12:00:00Z"), addD = (d, n) => { const x = dObj(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const longDay = d => { const x = dObj(d); return `${JN[x.getUTCDay()]} ${x.getUTCDate()} ${MN[x.getUTCMonth()]}`; };
+const stOf = e => e.status === "done" ? "done" : e.type === "custom" ? (e.start_at && now() > e.start_at ? "late" : "todo") : now() >= e.start_at && now() < e.start_at + e.dur_min * 60e3 ? "now" : now() >= e.start_at + (e.dur_min + 15) * 60e3 ? "late" : "todo";
+const left = ms => { const m = Math.round(ms / 60e3); return m < 60 ? [m, "min"] : m < 48 * 60 ? [Math.floor(m / 60), "h " + String(m % 60).padStart(2, "0")] : [Math.round(m / 1440), "jours"]; };
+const arc = (cx, r, a, b, w, op, delay, cap) => { const C = 2 * Math.PI * r, L = Math.max(.5, (b - a) * C); return `<circle class="ring" cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#fff" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="${cap || "round"}" stroke-dasharray="${L.toFixed(1)} ${(C - L).toFixed(1)}" stroke-dashoffset="${(-a * C).toFixed(1)}" transform="rotate(-90 ${cx} ${cx})" style="--c:${(C - a * C).toFixed(1)};animation-delay:${delay || 0}ms"></circle>`; };
+const ringSm = (size, r, w, pc, label) => `<div style="position:relative;flex:none;width:${size}px;height:${size}px"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${arc(size / 2, r, 0, 1, w, .1, 0, "butt")}${pc > 0 ? arc(size / 2, r, 0, Math.min(1, pc), w, 1, 200) : ""}</svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">${label}</div></div>`;
+
+/* ---------- connexion ---------- */
+function loginView(msg) {
+  A.innerHTML = `<div class="orb" style="width:260px;height:260px;right:-90px;top:40px;background:rgba(255,255,255,.1)"></div>
+  <form id="lf" class="up" style="position:relative;display:flex;flex-direction:column;gap:12px;padding-top:18vh">
+    <div class="cap">STELLADS</div><h1 style="font-size:34px">Mon <em>planning</em></h1>
+    <p style="margin:4px 0 14px;color:#9a9a9a;font-size:14px;line-height:1.5">Tes lives, tes vidéos custom et tes sexcams, au même endroit.</p>
+    <input class="fld" id="lu" placeholder="Identifiant" autocapitalize="off" autocomplete="username" spellcheck="false">
+    <input class="fld" id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password">
+    <div id="le" style="min-height:18px;font-size:13px;font-weight:600;color:#ff8a8a">${esc(msg || "")}</div>
+    <button class="wbtn" type="submit">Entrer</button>
+    <p style="margin:14px 0 0;color:#6f6f6f;font-size:12.5px;text-align:center">Identifiant oublié ? Demande-le à l'agence.</p></form>`;
+  document.getElementById("lf").onsubmit = async e => { e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
+    try { await api("/api/espace/login", { body: { username: document.getElementById("lu").value, password: document.getElementById("lp").value } }); await load(); }
+    catch (err) { document.getElementById("le").textContent = err.message; b.disabled = false; } };
+}
+
+/* ---------- données ---------- */
+async function load(quiet) {
+  try { D = await api("/api/espace"); OFF = D.now - Date.now(); if (!DAY) DAY = D.today; draw(); }
+  catch (e) { if (e.status === 401) { D = null; loginView(); } else if (!quiet) toast(e.message, 1); }
+}
+const dayEv = d => D.week.filter(e => e.date === d);
+const item = (e, i, rail) => { const s = stOf(e), nxt = e._next;
+  return `<button class="it g ${s}${nxt ? " next" : ""} up" style="animation-delay:${80 + i * 60}ms" data-ev="${esc(e.id)}">${rail ? '<i class="dot"></i>' : ""}<span class="ic">${ico(e.type)}</span>
+    <span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span class="cap" style="font-size:10px;letter-spacing:.1em">${esc(D.types[e.type] || "")}</span>${s === "late" ? '<span class="bad l">EN RETARD</span>' : s === "now" ? '<span class="bad n">MAINTENANT</span>' : ""}</span>
+    <span class="tt" style="display:block;margin-top:2px">${esc(e.title)}${e.type !== "custom" ? " · " + dur(e.dur_min) : ""}</span>${e.note ? `<span class="ss" style="display:block">${esc(e.note)}</span>` : ""}</span>
+    <span style="flex:none;text-align:right"><span class="mono" style="display:block;font-size:13px;margin-bottom:7px">${e.type === "custom" ? "avant " : ""}${esc(e.time)}</span><span class="ck" style="margin-left:auto">${s === "done" ? CHK : ""}</span></span></button>`; };
+
+/* ---------- aujourd'hui ---------- */
+function todayView() {
+  const L = dayEv(D.today), t = now(), nx = L.find(e => stOf(e) === "now") || L.find(e => stOf(e) !== "done" && (e.start_at > t || e.type === "custom") && stOf(e) !== "late") ; L.forEach(e => e._next = e === nx);
+  const done = L.filter(e => stOf(e) === "done").length, h = new Date(t).getHours(), hi = h < 5 ? "Bonne nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
+  // cadran : de 10 h à 2 h du matin
+  const d0 = D.dayStart;
+  const frac = ms => Math.max(0, Math.min(1, ((ms - d0) / 3600e3 - 10) / 16)), nf = frac(t), ang = 2 * Math.PI * nf - Math.PI / 2, nxp = 130 + 98 * Math.cos(ang), nyp = 130 + 98 * Math.sin(ang);
+  const lab = (hh, tx) => { const a = 2 * Math.PI * ((hh - 10) / 16) - Math.PI / 2; return `<text x="${(130 + 121 * Math.cos(a)).toFixed(1)}" y="${(133 + 121 * Math.sin(a)).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#6f6f6f" font-family="Inter">${tx}</text>`; };
+  const arcs = L.map((e, i) => { const a = frac(e.type === "custom" ? e.start_at - 20 * 60e3 : e.start_at), b = Math.max(a + .012, frac(e.start_at + (e.type === "custom" ? 0 : e.dur_min * 60e3))), s = stOf(e); return arc(130, 98, a, b, 13, s === "done" ? .28 : e === nx ? 1 : .6, 200 + i * 110); }).join("");
+  let mid; if (nx) { const s = stOf(nx); if (s === "now") { const [v, u] = left(nx.start_at + nx.dur_min * 60e3 - t); mid = `<div class="cap">EN COURS · RESTE</div><div class="big mono">${v}<small>${u}</small></div>`; } else { const [v, u] = left(Math.max(0, nx.start_at - t)); mid = `<div class="cap">${nx.type === "custom" ? "À LIVRER DANS" : "DANS"}</div><div class="big mono">${v}<small>${u}</small></div>`; }
+    mid += `<div style="font-size:13px;font-weight:800;margin-top:2px">${esc(nx.title)}</div><div style="font-size:11.5px;color:#9a9a9a">${esc(nx.time)}${nx.type !== "custom" ? " · " + dur(nx.dur_min) : ""}</div>`; }
+  else mid = L.length ? `<div class="cap">JOURNÉE</div><div class="big mono">${done}<small>/ ${L.length}</small></div><div style="font-size:13px;font-weight:800;margin-top:2px">${done === L.length ? "Tout est fait" : "Plus rien de prévu"}</div>` : `<div class="cap">AUJOURD'HUI</div><div style="font-size:19px;font-weight:800;margin-top:6px">Repos</div><div style="font-size:12px;color:#9a9a9a;margin-top:3px">Rien de prévu. Profite.</div>`;
+  return `<div class="orb" style="width:190px;height:190px;left:-70px;top:150px;background:rgba(255,255,255,.08)"></div>
+  <div class="row up"><div><div class="cap">${esc(longDay(D.today))}</div><h1>${hi} <em>${esc(cap1(D.name))}</em></h1></div>${D.streak > 1 ? `<span class="chip g">✦ ${D.streak} jours sans retard</span>` : ""}</div>
+  <div class="dial up" style="animation-delay:80ms"><svg width="260" height="260" viewBox="0 0 260 260"><defs><radialGradient id="dg"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="130" cy="130" r="80" fill="url(#dg)"/>
+    ${arc(130, 98, 0, 1, 13, .07, 0, "butt")}${nf > 0 ? arc(130, 98, 0, nf, 2, .3, 100) : ""}${arcs}${lab(10, "10 h")}${lab(14, "14 h")}${lab(18, "18 h")}${lab(22, "22 h")}
+    ${nf > 0 && nf < 1 ? `<circle cx="${nxp.toFixed(1)}" cy="${nyp.toFixed(1)}" r="5" fill="#fff" class="pulse" style="transform-origin:${nxp.toFixed(1)}px ${nyp.toFixed(1)}px"/><circle cx="${nxp.toFixed(1)}" cy="${nyp.toFixed(1)}" r="5" fill="#fff" stroke="#0a0a0a" stroke-width="2"/>` : ""}</svg><div class="mid">${mid}</div></div>
+  <div class="row" style="margin:14px 0 10px"><span class="cap">TA JOURNÉE</span><span style="font-size:11.5px;font-weight:700;color:#cfcfcf">${L.length ? done + " sur " + L.length : ""}</span></div>
+  ${L.length ? `<div class="rail">${L.map((e, i) => item(e, i, 1)).join("")}</div>` : '<div class="empty">Aucun rendez-vous aujourd\'hui.</div>'}
+  ${pushCard()}`;
+}
+const hm = t => { const [a, b] = String(t).split(":").map(Number); return (a * 60 + b) * 60e3; }, clock = ms => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hour12: false }).format(ms);
+const cap1 = s => { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
+function pushCard() { if (D.push.on || !D.push.key || !("serviceWorker" in navigator) || !("PushManager" in window)) return D.push.on ? "" : `<div class="empty" style="margin-top:14px">Pour recevoir un rappel 30 min avant : ajoute cette page à ton écran d'accueil, puis rouvre-la.</div>`;
+  return `<button class="it g up" id="pushOn" style="margin-top:14px"><span class="ic">✦</span><span style="flex:1"><span class="tt" style="display:block">Activer les rappels</span><span class="ss" style="display:block">Ton téléphone te prévient 30 min avant chaque rendez-vous</span></span></button>`; }
+
+/* ---------- semaine ---------- */
+function weekView() {
+  const days = Array.from({ length: 7 }, (_, i) => addD(D.monday, i)), tot = D.week.length, dn = D.week.filter(e => stOf(e) === "done").length, L = dayEv(DAY);
+  return `<div class="row up"><h1>Ma <em>semaine</em></h1><div style="display:flex;align-items:center;gap:8px">${ringSm(34, 13, 4, tot ? dn / tot : 0, "")}<div style="font-size:12px;font-weight:800;line-height:1.2">${dn} sur ${tot}<div style="font-size:10.5px;font-weight:600;color:#8a8a8a">${dObj(days[0]).getUTCDate()} → ${dObj(days[6]).getUTCDate()} ${MN[dObj(days[6]).getUTCMonth()].slice(0, 3)}.</div></div></div></div>
+  <div class="strip g up" style="margin-top:14px;animation-delay:80ms">${days.map((d, i) => { const E = dayEv(d); return `<button data-day="${d}" class="${d === DAY ? "on" : ""}${d === D.today ? " td" : ""}"><span class="st">${E.slice(0, 6).map((e, j) => `<i class="grow ${stOf(e) === "done" ? "d" : stOf(e) === "late" ? "l" : ""}" style="animation-delay:${i * 50 + j * 60}ms"></i>`).join("")}</span><span class="dn"><small>${"LMMJVSD"[i]}</small><b>${dObj(d).getUTCDate()}</b></span></button>`; }).join("")}</div>
+  <div class="row" style="margin:16px 0 10px"><span style="font-size:14px;font-weight:800">${esc(cap1(longDay(DAY)))}${DAY === D.today ? " · aujourd'hui" : ""}</span><span style="font-size:11.5px;color:#8a8a8a">${L.length ? L.length + " rendez-vous" : "Repos"}</span></div>
+  <div style="display:flex;flex-direction:column;gap:9px">${L.length ? L.map((e, i) => item(e, i)).join("") : '<div class="empty">Rien de prévu. Profite.</div>'}</div>`;
+}
+
+/* ---------- demandes (vidéos custom) ---------- */
+const ckKey = id => "espace_ck_" + id, ckGet = id => { try { return JSON.parse(localStorage.getItem(ckKey(id)) || "[]"); } catch (e) { return []; } };
+function asksView() {
+  if (ASK) { const c = D.asks.find(x => x.id === ASK); if (!c) ASK = null; else return askDetail(c); }
+  return `<div class="up"><div class="cap">VIDÉOS CUSTOM</div><h1>Mes <em>demandes</em></h1></div>
+  <div style="display:flex;flex-direction:column;gap:9px;margin-top:16px">${D.asks.length ? D.asks.map((c, i) => `<button class="it g ${c.state} up" style="animation-delay:${i * 60}ms" data-ask="${esc(c.id)}"><span class="ic">${ico("custom")}</span><span style="flex:1;min-width:0"><span style="display:flex;gap:7px;align-items:center">${c.state === "late" ? '<span class="bad l">EN RETARD</span>' : c.urgent ? '<span class="bad n">URGENT</span>' : ""}</span><span class="tt" style="display:block">${esc(c.title)}${c.note ? " · " + esc(c.note) : ""}</span><span class="ss" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.request)}</span></span><span class="mono" style="flex:none;font-size:12px;color:#cfcfcf;text-align:right">${c.date ? esc(dObj(c.date).getUTCDate() + "/" + (dObj(c.date).getUTCMonth() + 1)) + "<br>" + esc(c.time) : "sans date"}</span></button>`).join("") : '<div class="empty">Aucune demande en attente.</div>'}</div>`;
+}
+function askDetail(c) {
+  const lines = String(c.request || "").split(/\n|(?<=[.;!?])\s+/).map(s => s.trim()).filter(Boolean).slice(0, 12), ck = ckGet(c.id), n = lines.filter((_, i) => ck.includes(i)).length;
+  const rest = c.start_at ? c.start_at - now() : null, lf = rest != null && rest > 0 ? left(rest) : null, span = c.start_at ? Math.max(1, c.start_at - c.created_at) : 1, pc = c.start_at ? Math.max(0, Math.min(1, 1 - rest / span)) : 0;
+  return `<div class="row up" style="justify-content:flex-start"><button class="g" data-back style="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:18px">‹</button><span class="cap">DEMANDE · VIDÉO CUSTOM</span></div>
+  <div class="up" style="display:flex;align-items:center;gap:14px;margin-top:14px;animation-delay:60ms">${ringSm(92, 40, 7, pc, lf ? `<span class="mono" style="font-size:19px">${lf[0]}</span><span class="cap" style="font-size:9.5px;letter-spacing:.1em">${esc(lf[1])}</span>` : `<span class="cap" style="font-size:9.5px;color:${c.start_at ? "#ff6b6b" : "#8a8a8a"}">${c.start_at ? "EN RETARD" : "SANS DATE"}</span>`)}
+    <div><div style="font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.15">${esc(c.title)}${c.note ? `, <em style="font-weight:500">${esc(c.note)}</em>` : ""}</div><div style="font-size:12.5px;color:#9a9a9a;margin-top:4px">${c.date ? "À livrer " + esc(longDay(c.date)) + " avant " + esc(c.time) : "Pas de date limite"}</div></div></div>
+  <div class="card g up" style="margin-top:14px;animation-delay:120ms"><div class="row cap"><span>LA CONSIGNE</span><span>${lines.length ? n + " SUR " + lines.length : ""}</span></div><div style="margin-top:9px">${lines.length ? lines.map((l, i) => `<button class="cl ${ck.includes(i) ? "on" : ""}" data-ck="${i}"><i></i><span>${esc(l)}</span></button>`).join("") : '<div class="ss">Pas de consigne écrite.</div>'}</div></div>
+  <div class="card g up" id="upBox" style="margin-top:12px;animation-delay:180ms"><div style="display:flex;align-items:center;gap:12px"><span class="ic" style="width:44px;height:56px">${ico("custom")}</span><div style="flex:1;min-width:0"><div class="tt" id="upName">${UPL && UPL.id === c.id ? esc(UPL.name) : "Ta vidéo"}</div><div class="ss" id="upSt">${UPL && UPL.id === c.id ? "Envoi à l'agence · " + UPL.pc + " %" : "Elle part directement à l'agence"}</div><div style="height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden"><div id="upBar" style="width:${UPL && UPL.id === c.id ? UPL.pc : 0}%;height:100%;border-radius:3px;background:#f5f5f5;transition:width .3s"></div></div></div></div></div>
+  <input type="file" id="upFile" accept="video/*,image/*,audio/*" hidden>
+  <button class="wbtn up" id="upGo" style="margin-top:18px;animation-delay:240ms" ${UPL ? "disabled" : ""}>Déposer la vidéo<span class="sheen"></span></button>
+  <p style="margin:12px 0 0;font-size:12.5px;color:#8a8a8a;text-align:center;line-height:1.5">Une fois déposée, la demande est marquée livrée.<br>Un empêchement ? Préviens l'agence directement.</p>`;
+}
+
+/* ---------- mon mois ---------- */
+function monthView() {
+  const M = D.month, mx = Math.max(1, ...M.weeks.map(w => w.total));
+  return `<div class="row up"><h1>Mon <em>mois</em></h1><span class="chip g" style="font-size:12px;font-weight:700">${esc(cap1(M.label))}</span></div>
+  <div class="card g up" style="display:flex;align-items:center;gap:16px;margin-top:14px;animation-delay:60ms">${ringSm(104, 45, 9, (M.pct || 0) / 100, `<span class="mono" style="font-size:24px">${M.pct == null ? "–" : M.pct}<small style="font-size:12px">%</small></span>`)}
+    <div><div class="cap">PONCTUALITÉ</div><div style="font-size:15px;font-weight:800;margin-top:4px;line-height:1.25">${M.total ? `${M.done} rendez-vous tenus sur ${M.total}` : "Pas encore de rendez-vous passé"}</div>${M.prev != null && M.pct != null ? `<div class="ss" style="margin-top:4px">${M.pct >= M.prev ? "Mieux que" : "Moins bien que"} le mois dernier (${M.prev} %)</div>` : ""}</div></div>
+  <div class="card g up" style="margin-top:12px;animation-delay:120ms"><div class="row cap" style="margin-bottom:10px"><span>SEMAINE PAR SEMAINE</span><span>FAITS / PRÉVUS</span></div><div class="bars">${M.weeks.map((w, i) => `<div><span style="height:${Math.max(8, w.total / mx * 100)}%"><i class="grow" style="animation-delay:${i * 110}ms;height:${w.total ? w.done / w.total * 100 : 0}%"></i></span><small>${w.done}/${w.total}${w.current ? " ·" : ""}</small></div>`).join("")}</div></div>
+  <div class="up" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;animation-delay:180ms">${Object.keys(D.types).map(k => `<div class="g" style="flex:1 1 40%;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:15px">${ico(k)}<div><div class="mono" style="font-size:17px;line-height:1">${M.byType[k] || 0}</div><div style="font-size:10.5px;color:#9a9a9a;margin-top:3px">${{ tiktok: "lives TikTok", twizz: "lives Twizz", custom: "vidéos custom", cam: "sexcams" }[k]}</div></div></div>`).join("")}</div>
+  ${D.streak > 0 ? `<div class="up" style="position:relative;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:18px;background:#f5f5f5;color:#0a0a0a;overflow:hidden;margin-top:12px;animation-delay:240ms"><span style="font-size:22px">✦</span><div><div style="font-size:14px;font-weight:800">${D.streak} jour${D.streak > 1 ? "s" : ""} sans retard</div><div style="font-size:12px;color:#444">Continue comme ça.</div></div><span class="sheen"></span></div>` : ""}
+  <button id="out" style="display:block;margin:26px auto 0;font-size:12.5px;font-weight:600;color:#6f6f6f">Se déconnecter (${esc(D.username)})</button>`;
+}
+
+/* ---------- pendant un live ---------- */
+function liveOverlay() {
+  const e = D.week.find(x => x.type !== "custom" && stOf(x) === "now" && !LIVE_HIDE[x.id]); let el = document.getElementById("lv");
+  if (!e) { if (el) el.remove(); return; }
+  const t = now(), el0 = Math.max(0, t - e.start_at), tot = e.dur_min * 60e3, f = s => { s = Math.max(0, Math.floor(s / 1000)); return (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+  if (el && el.dataset.id === e.id) { el.querySelector("#lvT").textContent = f(el0); el.querySelector("#lvR").textContent = f(tot - el0); return; }
+  if (el) el.remove(); el = document.createElement("div"); el.id = "lv"; el.className = "lv"; el.dataset.id = e.id;
+  el.innerHTML = `<div class="row" style="align-self:stretch"><span class="chip" style="background:#f5f5f5;color:#0a0a0a;letter-spacing:.12em;font-size:11px"><i style="width:7px;height:7px;border-radius:50%;background:#ff3b3b;animation:blink 1.2s infinite"></i>EN COURS</span><button id="lvX" class="cap">Réduire</button></div>
+    <div style="position:relative;width:268px;height:268px;margin-top:8vh"><svg width="268" height="268" viewBox="0 0 268 268">${arc(134, 120, 0, 1, 3, .12, 0, "butt")}${arc(134, 120, 0, Math.min(1, el0 / tot), 6, 1, 200)}${arc(134, 104, 0, 1, 1, .1, 0, "butt")}</svg>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="cap">${esc(D.types[e.type])} · DEPUIS</div><div class="mono" id="lvT" style="font-size:48px;letter-spacing:-.04em">${f(el0)}</div><div class="ss">sur ${dur(e.dur_min)} · fin à ${clock(e.start_at + tot)}</div><div class="eq" style="margin-top:14px">${[18, 30, 22, 34, 14, 28, 20, 32, 16, 26, 34, 18].map((h, i) => `<i style="height:${h}px;animation-delay:-${i * 137 % 900}ms"></i>`).join("")}</div></div></div>
+    <div class="g" style="align-self:stretch;margin-top:5vh;padding:13px;border-radius:16px;text-align:center"><div class="mono" id="lvR" style="font-size:20px">${f(tot - el0)}</div><div class="cap" style="margin-top:3px">RESTE</div></div>
+    ${e.note ? `<p style="margin:14px 0 0;color:#bdbdbd;font-size:13px;text-align:center">${esc(e.note)}</p>` : ""}
+    <button class="obtn" id="lvD" style="margin-top:auto">J'ai terminé</button>`;
+  document.body.appendChild(el);
+  el.querySelector("#lvX").onclick = () => { LIVE_HIDE[e.id] = 1; el.remove(); };
+  el.querySelector("#lvD").onclick = async () => { try { await api(`/api/espace/ev/${e.id}/done`, { body: {} }); LIVE_HIDE[e.id] = 1; el.remove(); toast("Bien joué, c'est noté."); await load(1); } catch (err) { toast(err.message, 1); } };
+  api(`/api/espace/ev/${e.id}/start`, { body: {} }).catch(() => {});
+}
+
+/* ---------- affichage ---------- */
+function draw() {
+  if (!D) return; const late = D.asks.filter(c => c.state === "late").length, n = D.asks.length;
+  A.innerHTML = ({ today: todayView, week: weekView, asks: asksView, month: monthView }[TAB])() +
+    `<nav class="tabs g">${[["today", "Aujourd'hui"], ["week", "Semaine"], ["asks", "Demandes"], ["month", "Mois"]].map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${l}${k === "asks" && n && TAB !== k ? `<em style="${late ? "" : "background:#f5f5f5;color:#0a0a0a"}">${n}</em>` : ""}</button>`).join("")}</nav>`;
+  A.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; ASK = null; if (TAB === "week") DAY = DAY || D.today; draw(); scrollTo(0, 0); });
+  A.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { DAY = b.dataset.day; draw(); });
+  A.querySelectorAll("[data-ask]").forEach(b => b.onclick = () => { ASK = b.dataset.ask; draw(); scrollTo(0, 0); });
+  A.querySelectorAll("[data-ev]").forEach(b => b.onclick = () => tapEv(b.dataset.ev));
+  const bk = A.querySelector("[data-back]"); if (bk) bk.onclick = () => { ASK = null; draw(); };
+  A.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => { const i = +b.dataset.ck, L = ckGet(ASK), k = L.indexOf(i); k >= 0 ? L.splice(k, 1) : L.push(i); try { localStorage.setItem(ckKey(ASK), JSON.stringify(L)); } catch (e) {} draw(); });
+  const go = A.querySelector("#upGo"), fi = A.querySelector("#upFile"); if (go) { go.onclick = () => fi.click(); fi.onchange = () => fi.files[0] && upload(ASK, fi.files[0]); }
+  const po = A.querySelector("#pushOn"); if (po) po.onclick = pushOn;
+  const out = A.querySelector("#out"); if (out) out.onclick = async () => { if (!confirm("Te déconnecter ?")) return; await api("/api/espace/logout", { body: {} }).catch(() => {}); D = null; loginView(); };
+  liveOverlay();
+}
+async function tapEv(id) {
+  const e = D.week.find(x => x.id === id); if (!e) return;
+  if (e.type === "custom") { const c = D.asks.find(x => x.id === id); if (c) { TAB = "asks"; ASK = id; draw(); scrollTo(0, 0); } else toast(e.status === "done" ? "Déjà livrée." : "Ouvre l'onglet Demandes."); return; }
+  if (stOf(e) === "now" && LIVE_HIDE[id]) { delete LIVE_HIDE[id]; liveOverlay(); return; }
+  const on = e.status !== "done"; if (on && e.start_at > now() + 10 * 60e3) return toast("Tu pourras le cocher une fois qu'il aura commencé.");
+  e.status = on ? "done" : "todo"; draw();
+  try { await api(`/api/espace/ev/${id}/done`, { body: { done: on } }); toast(on ? "C'est noté." : "Remis à faire."); } catch (err) { e.status = on ? "todo" : "done"; draw(); toast(err.message, 1); }
+}
+function upload(id, file) {
+  if (file.size > 800 * 1024 * 1024) return toast("Fichier trop lourd : 800 Mo au plus", 1);
+  UPL = { id, name: file.name, pc: 0 }; draw();
+  const x = new XMLHttpRequest(); x.open("POST", `/api/espace/custom/${id}/upload`); x.setRequestHeader("Content-Type", file.type || "video/mp4"); x.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+  x.upload.onprogress = ev => { if (!ev.lengthComputable) return; UPL.pc = Math.round(ev.loaded / ev.total * 100); const b = document.getElementById("upBar"), s = document.getElementById("upSt"); if (b) b.style.width = UPL.pc + "%"; if (s) s.textContent = "Envoi à l'agence · " + UPL.pc + " %"; };
+  x.onload = async () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} UPL = null; if (x.status === 200) { ASK = null; toast("Vidéo livrée. Merci !"); await load(1); } else { toast(j.error || "Échec de l'envoi", 1); draw(); } };
+  x.onerror = () => { UPL = null; toast("Connexion coupée pendant l'envoi", 1); draw(); }; x.send(file);
+}
+async function pushOn() {
+  try { if (await Notification.requestPermission() !== "granted") return toast("Notifications refusées sur ce téléphone", 1);
+    const r = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+    const pad = "=".repeat((4 - D.push.key.length % 4) % 4), raw = atob((D.push.key + pad).replace(/-/g, "+").replace(/_/g, "/")), key = Uint8Array.from(raw, c => c.charCodeAt(0));
+    const s = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await api("/api/espace/push", { body: { sub: s.toJSON() } }); D.push.on = true; draw(); toast("Rappels activés.");
+  } catch (e) { toast("Impossible d'activer les rappels ici", 1); }
+}
+setInterval(() => { if (!D || document.hidden) return; if (TAB === "today" && !UPL) draw(); else liveOverlay(); }, 60000);
+setInterval(() => { if (D && !document.hidden) liveOverlay(); }, 1000);
+setInterval(() => { if (D && !document.hidden && !UPL) load(1); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && D && !UPL) load(1); });
+load(1).then(() => { if (!D) loginView(); });
+})();
+</script>
+</body>
+</html>

@@ -523,9 +523,9 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
         f.append("startType", "schedule"); f.append("streamType", "normal"); f.append("isFromMobile", "false"); f.append("scheduleData[dateTime]", new Date(o.due).toString()); f.append("scheduleData[message]", str(o.text).slice(0, 500));
         f.append("scheduleMedia", new Blob([Buffer.concat(chunks)], { type }), "live." + type.split("/")[1].replace("jpeg", "jpg"));
         const j = await call(c.id, "POST", "/streaming/live", f), d = dataOf(j) || {}; if (d.error) throw fail(d.error === "programmed-live-already-exist" ? "Un live est déjà programmé : Twizz n'en accepte qu'un à la fois" : d.error === "live-daily-quota-consumed" ? "Le temps de live du jour est épuisé" : "Twizz a refusé : " + str(d.error).slice(0, 120));
-        log(req.user.id, "a", `Live programmé pour **${c.label}**`, `${o.date} ${o.time} · ${o.price ? o.price + " €" : "gratuit"}`); res.json({ ok: true, id: str(d._id || ""), at: o.due }); } catch (e) { res.status(400).json({ error: e.message }); } });
+        log(req.user.id, "a", `Live programmé pour **${c.label}**`, `${o.date} ${o.time} · ${o.price ? o.price + " €" : "gratuit"}`); if (app.locals.mplanLive) app.locals.mplanLive(c.id, o.due, str(d._id || ""), req.user.id); res.json({ ok: true, id: str(d._id || ""), at: o.due }); } catch (e) { res.status(400).json({ error: e.message }); } });
     req.on("error", () => { if (!res.headersSent) res.status(400).json({ error: "Envoi interrompu" }); }); });
-  app.delete("/api/twizz/profile/:cid/lives/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/streaming/live/" + encodeURIComponent(req.params.id));
+  app.delete("/api/twizz/profile/:cid/lives/:id", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)); await call(c.id, "DELETE", "/streaming/live/" + encodeURIComponent(req.params.id)); if (app.locals.mplanLiveCancel) app.locals.mplanLiveCancel(req.params.id);
     log(req.user.id, "a", `Live programmé annulé pour **${c.label}**`, ""); return { ok: true }; }));
 
   /* ---------- coffre de la créatrice (catégories et médias), avec sa propre session ---------- */

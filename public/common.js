@@ -112,6 +112,8 @@ const MODULES = [
     desc: "Le feed et les vidéos de présentation des créatrices sur Twizz : file d'attente et publication automatique." },
   { id: "twizz-profil", label: "Profils Twizz", href: "/twizz-profil", icon: "spark", section: "Fondateur", roles: ["admin"], only: ["founder"], nodock: ["admin"],
     desc: "Les collections de chaque modèle sur Twizz, sans se connecter à Twizz." },
+  { id: "planning-modeles", label: "Planning modèles", href: "/planning-modeles", icon: "calendar", section: "Manager", roles: ["admin"], nodock: ["admin"], hide: ["assistant"],
+    desc: "Les rendez-vous de chaque modèle (lives TikTok, lives Twizz, vidéos custom, sexcams), heure par heure, et leur espace sur téléphone." },
   { id: "trafic", label: "Trafic", href: "/trafic", icon: "users", section: "Fondateur", roles: ["admin"], only: ["founder"], nodock: ["admin"],
     desc: "Le parrainage sur les canaux Telegram des modèles : les abonnés invitent leurs amis et débloquent un extrait qui mène à Twizz." },
   { id: "ia", label: "IA de secours", href: "/ia", icon: "bot", section: "Manager", roles: ["admin"], nodock: ["admin"], hide: ["assistant"],
@@ -146,7 +148,7 @@ const MGR_MENU = [[null, "home"], ["Au quotidien", "planning", "g-ventes", "g-ms
   ["Communication", "chat"], ["Réglages", "g-reg", "profil", "parametres"]];
 // fondateur : menu épuré depuis que le chatting est confié à une agence (les autres pages restent accessibles par leur adresse)
 const FOUNDER_GROUPS = { "g-mod": { label: "Modèles", icon: "spark", tabs: [["creatrices", "Fiches"], ["admin#crea", "Gestion des modèles"]] }, "g-reg": { label: "Réglages", short: "Réglages", icon: "crown", nodock: 1, tabs: [["fondateur", "Réglages"]] } };
-const FOUNDER_MENU = [[null, "home", "g-msg", "agence", "compta", "g-mod", "publications", "trafic", "twizz-profil"], ["Réglages", "g-reg", "profil", "parametres"]];
+const FOUNDER_MENU = [[null, "home", "g-msg", "agence", "compta", "g-mod", "planning-modeles", "publications", "trafic", "twizz-profil"], ["Réglages", "g-reg", "profil", "parametres"]];
 const MGR_HASH = ["crea", "reg", "stel"];   // onglets de Gestion rangés ailleurs dans le menu
 const mgrKey = active => active === "admin" && MGR_HASH.includes(location.hash.slice(1)) ? "admin#" + location.hash.slice(1) : active;
 function mgrMods(me, base) {
