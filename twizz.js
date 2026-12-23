@@ -30,6 +30,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     CREATE INDEX IF NOT EXISTS twizz_sent_conv ON twizz_sent(conv_id, at);`);
   if (!db.prepare("PRAGMA table_info(twizz_creators)").all().some(x => x.name === "note")) db.exec("ALTER TABLE twizz_creators ADD COLUMN note TEXT");
   if (!db.prepare("PRAGMA table_info(twizz_tx)").all().some(x => x.name === "ai")) db.exec("ALTER TABLE twizz_tx ADD COLUMN ai INTEGER NOT NULL DEFAULT 0");   // vendu par l'IA de secours
+  if (!db.prepare("PRAGMA table_info(twizz_creators)").all().some(x => x.name === "since_at")) db.exec("ALTER TABLE twizz_creators ADD COLUMN since_at INTEGER");   // ventes comptées à partir de ce moment (créatrice arrivée en cours de route)
   if (!db.prepare("PRAGMA table_info(twizz_creators)").all().some(x => x.name === "username")) db.exec("ALTER TABLE twizz_creators ADD COLUMN username TEXT");   // pseudo Twizz (connexion au compte de la créatrice)
   for (const [c, t] of [["source", "TEXT"], ["twizz_id", "TEXT"]])
     if (!db.prepare("PRAGMA table_info(sales)").all().some(x => x.name === c)) db.exec(`ALTER TABLE sales ADD COLUMN ${c} ${t}`);
@@ -173,7 +174,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
       const ex = db.prepare("SELECT * FROM twizz_creators WHERE twizz_id = ?").get(c.id);
       if (ex) return db.prepare("UPDATE twizz_creators SET label = ?, note = ?, username = COALESCE(NULLIF(?, ''), username), model_id = COALESCE(model_id, ?), seen_at = ? WHERE twizz_id = ?").run(c.label, c.note, c.username, guess(c), now(), c.id);
       const mid = guess(c); db.prepare("INSERT INTO twizz_creators (twizz_id, label, note, username, model_id, seen_at) VALUES (?,?,?,?,?,?)").run(c.id, c.label, c.note, c.username || null, mid, now());
-      if (mid && list.length > 1) catchUp(c.id);   // nouvelle créatrice reliée : on reprend ses ventes depuis le début du mois (sinon la compta ne commence qu'à la veille)
+      if (list.length > 1) db.prepare("UPDATE twizz_creators SET since_at = ? WHERE twizz_id = ?").run(now(), c.id);   // nouvelle créatrice : ses ventes comptent à partir de son arrivée dans l'agence
     });
     return list;
   }
@@ -211,6 +212,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     const id = String(it._id || it.transactionId || ""); if (!id) return 0;
     const at = Date.parse(it.createdAt) || now(), net = Number(it.netPrice) || 0, refund = it.isRefund ? 1 : 0, validated = it.isValidate ? 1 : 0;
     const ex = db.prepare("SELECT * FROM twizz_tx WHERE id = ?").get(id);
+    if (!ex) { const cr = db.prepare("SELECT since_at FROM twizz_creators WHERE twizz_id = ?").get(creatorId); if (cr && cr.since_at && at < cr.since_at) return 0; }   // vente d'avant son arrivée : pas comptée
     if (ex) {
       if (refund && !ex.refund) {   // remboursement après coup : la vente sort du CA et de la commission
         db.prepare("UPDATE twizz_tx SET refund = 1, validated = ? WHERE id = ?").run(validated, id);
@@ -413,8 +415,7 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
     const id = String(req.body?.twizz_id || ""), mid = req.body?.model_id ? +req.body.model_id : null;
     if (!db.prepare("SELECT 1 FROM twizz_creators WHERE twizz_id = ?").get(id)) return res.status(404).json({ error: "Créatrice Twizz inconnue" });
     if (mid && !db.prepare("SELECT 1 FROM models WHERE id = ?").get(mid)) return res.status(400).json({ error: "Créatrice du site inconnue" });
-    const was = db.prepare("SELECT model_id FROM twizz_creators WHERE twizz_id = ?").get(id).model_id;
-    db.prepare("UPDATE twizz_creators SET model_id = ? WHERE twizz_id = ?").run(mid, id); if (mid && !was) catchUp(id);
+    db.prepare("UPDATE twizz_creators SET model_id = ? WHERE twizz_id = ?").run(mid, id);
     db.prepare("UPDATE twizz_tx SET model_id = ? WHERE creator_id = ? AND sale_id IS NULL").run(mid, id);
     res.json(overview());
   });
@@ -439,6 +440,14 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
   });
   // reprise des ventes d'une créatrice depuis le début du mois (lecture seule côté Twizz) ; le résultat se lit ensuite avec GET
   app.post("/api/admin/twizz/catchup/:id", auth, admin, founder, (req, res) => { const id = String(req.params.id); if (!db.prepare("SELECT 1 FROM twizz_creators WHERE twizz_id = ? AND model_id IS NOT NULL").get(id)) return res.status(404).json({ error: "Créatrice inconnue ou pas reliée" }); catchUp(id); res.json({ ok: true }); });
+  // à partir de quand les ventes d'une créatrice comptent ; ce qui a déjà été importé avant ce moment est retiré du site (rien ne change sur Twizz)
+  app.post("/api/admin/twizz/since/:id", auth, admin, founder, (req, res) => { const id = String(req.params.id), at = +req.body?.at || 0, c = db.prepare("SELECT * FROM twizz_creators WHERE twizz_id = ?").get(id);
+    if (!c) return res.status(404).json({ error: "Créatrice inconnue" }); if (!(at > 1.6e12 && at <= now())) return res.status(400).json({ error: "Date invalide" });
+    const before = db.prepare("SELECT COUNT(*) n, ROUND(COALESCE(SUM(net), 0), 2) net, SUM(sale_id IS NOT NULL) linked FROM twizz_tx WHERE creator_id = ? AND at < ?").get(id, at);
+    if (req.body?.confirm !== "OK") return res.json({ dry: true, before });
+    if (before.linked) return res.status(400).json({ error: "Des ventes d'avant cette date ont déjà donné une commission : je ne les retire pas", before });
+    db.prepare("UPDATE twizz_creators SET since_at = ? WHERE twizz_id = ?").run(at, id); db.prepare("DELETE FROM twizz_tx WHERE creator_id = ? AND at < ?").run(id, at);
+    res.json({ ok: true, removed: before, left: db.prepare("SELECT COUNT(*) n, ROUND(COALESCE(SUM(net), 0), 2) net, MIN(at) first FROM twizz_tx WHERE creator_id = ?").get(id) }); });
   app.get("/api/admin/twizz/catchup", auth, admin, founder, (req, res) => res.json({ last: S.get("twizz_backfill", null), byModel: db.prepare("SELECT m.name, COUNT(*) n, ROUND(SUM(t.net), 2) net, MIN(t.at) first FROM twizz_tx t JOIN models m ON m.id = t.model_id WHERE t.at >= ? AND t.refund = 0 GROUP BY m.name").all(monthStart()) }));
   app.post("/api/admin/twizz/sync", auth, admin, founder, async (req, res) => {
     try { const r = await sync("manuel"); res.json({ ...r, ...overview() }); } catch (e) { res.status(502).json({ error: e.message }); }
