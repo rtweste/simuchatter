@@ -261,6 +261,12 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     else db.prepare("INSERT INTO model_accounts (model_id, username, pass_hash, created_at) VALUES (?,?,?,?)").run(mid, u, h, now());
     log(req.user.id, "s", `Accès à l'espace modèle ${ex ? "réinitialisé" : "créé"} : ${m.name}`, "Identifiant " + u); return { ok: true, username: u };
   }));
+  // remet un accès à neuf, comme si personne ne s'était jamais connecté (le mot de passe ne change pas)
+  app.post("/api/mplan/account/:mid/reset", auth, admin, founder, wrap(async req => { const mid = +req.params.mid, a = db.prepare("SELECT * FROM model_accounts WHERE model_id = ?").get(mid); if (!a) throw fail("Pas d'accès pour cette modèle", 404);
+    const before = { sessions: db.prepare("SELECT COUNT(*) n FROM model_tokens WHERE account_id = ?").get(a.id).n, rappels: db.prepare("SELECT COUNT(*) n FROM model_push WHERE account_id = ?").get(a.id).n, vus: db.prepare("SELECT COUNT(*) n FROM plan_events WHERE model_id = ? AND seen_at IS NOT NULL").get(mid).n, dispos: db.prepare("SELECT COUNT(*) n FROM model_avail WHERE model_id = ?").get(mid).n };
+    if (req.body && req.body.confirm === "OK") { db.prepare("DELETE FROM model_tokens WHERE account_id = ?").run(a.id); db.prepare("DELETE FROM model_push WHERE account_id = ?").run(a.id); db.prepare("UPDATE model_accounts SET last_at = NULL WHERE id = ?").run(a.id);
+      db.prepare("UPDATE plan_events SET seen_at = NULL WHERE model_id = ? AND status IN ('todo','ask')").run(mid); if (req.body.dispos) db.prepare("DELETE FROM model_avail WHERE model_id = ?").run(mid); }
+    return { ok: true, done: !!(req.body && req.body.confirm === "OK"), before }; }));
   app.post("/api/mplan/account/:mid/toggle", auth, admin, founder, wrap(async req => { const a = db.prepare("SELECT * FROM model_accounts WHERE model_id = ?").get(+req.params.mid); if (!a) throw fail("Pas d'accès pour cette modèle", 404);
     const on = a.active ? 0 : 1; db.prepare("UPDATE model_accounts SET active = ? WHERE id = ?").run(on, a.id); if (!on) db.prepare("DELETE FROM model_tokens WHERE account_id = ?").run(a.id); return { ok: true, active: !!on }; }));
 
