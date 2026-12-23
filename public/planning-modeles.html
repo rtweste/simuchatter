@@ -27,7 +27,7 @@ html,body{overflow-x:clip}
 @keyframes pmSheen{0%{transform:translateX(-120%)}60%,100%{transform:translateX(220%)}}
 .pm .sheen{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}.pm .sheen:after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:pmSheen 3.6s ease-in-out infinite}
 .pm .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px}
-.pm .nav{display:flex;align-items:center;gap:8px}.pm .nav button{height:38px;min-width:38px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700}
+.pm .pnav{display:flex;align-items:center;gap:8px}.pm .pnav button{height:38px;min-width:38px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700}
 .pm .stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.pm .stat{position:relative;flex:1 1 170px;padding:16px 18px;border-radius:20px;overflow:hidden}.pm .stat b{display:block;font-size:34px;margin:12px 0 4px}.pm .stat.red b{color:#ff6b6b}
 .pm .cols{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;align-items:flex-start}.pm .colL{flex:999 1 640px;min-width:0}.pm .colR{flex:1 1 300px;max-width:360px;display:flex;flex-direction:column;gap:16px}
 .pm .card{padding:20px 20px 12px;border-radius:26px}.pm .card h2{margin:0;font:800 17px Inter;letter-spacing:-.02em;color:#f5f5f5}
@@ -48,6 +48,22 @@ html,body{overflow-x:clip}
 .pm .wc .bx{display:flex;gap:4px;align-items:flex-end;height:100%;width:100%}.pm .wc .bx i{flex:1;max-width:22px;border-radius:6px;background:rgba(255,255,255,.18);transform-origin:bottom;animation:pmGrow .9s cubic-bezier(.16,1,.3,1) both}.pm .wc .bx i.d{background:#f5f5f5}.pm .wc .bx i.l{background:#ff6b6b}
 .pm .wc small{position:absolute;right:7px;top:5px;font-size:10px;color:#8a8a8a}
 .pm .leg{display:flex;flex-wrap:wrap;gap:8px 18px;padding:14px 4px 6px;border-top:1px solid rgba(255,255,255,.06);font-size:12px;color:#9a9a9a}.pm .leg span{display:flex;align-items:center;gap:6px}
+.pm .pnav .kap{margin-right:6px}
+.pm .wstrip{display:flex;gap:8px;margin-top:22px;align-items:stretch}.pm .wstrip .arr{flex:none;width:38px;border-radius:16px;font-size:16px;font-weight:700}
+.pm .wd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;border-radius:18px;text-align:left;transition:transform .25s,border-color .25s}.pm .wd:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.3)}
+.pm .wd b{font-size:24px;line-height:1}.pm .wd small{font-size:11px;color:#8f8f8f;white-space:nowrap}.pm .wd small em{font-style:normal;color:#ff8a8a}
+.pm .wd .mini{display:flex;gap:3px;height:6px;margin:6px 0 2px;width:100%}.pm .wd .mini i{flex:1;max-width:14px;border-radius:2px;background:rgba(255,255,255,.2)}.pm .wd .mini i.done{background:#f5f5f5}.pm .wd .mini i.late{background:#ff6b6b}.pm .wd .mini i.now{background:#f5f5f5;animation:pmSweep 1.4s infinite}
+.pm .wd.td{border-color:rgba(255,255,255,.3)}.pm .wd.on{background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b4b4b4 100%);border-color:#f5f5f5;color:#0a0a0a}.pm .wd.on .kap,.pm .wd.on small{color:#3a3a3a}.pm .wd.on .mini i{background:rgba(0,0,0,.18)}.pm .wd.on .mini i.done{background:#0a0a0a}.pm .wd.on .mini i.late{background:#d43c3c}.pm .wd.on small em{color:#b02a2a}
+.pm .flt{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 16px}.pm .flt button{display:flex;align-items:center;gap:7px;height:32px;padding:0 6px 0 11px;border-radius:999px;border:1px solid rgba(255,255,255,.16);font-size:12px;font-weight:700;transition:opacity .2s,border-color .2s}.pm .flt button b{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:11.5px;letter-spacing:0}.pm .flt button.off{opacity:.35;text-decoration:line-through}
+.pm .prime{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12)}.pm .prime span{position:absolute;left:8px;top:-2px;font-size:9px;letter-spacing:.16em;color:#9a9a9a;transform:translateY(-100%);white-space:nowrap;display:none}
+.pm .trk{cursor:copy}.pm .lane:hover .trk{background:rgba(255,255,255,.018)}.pm .ghost{display:none;position:absolute;top:6px;bottom:6px;width:0;border-left:1px dashed rgba(255,255,255,.5);pointer-events:none;z-index:1}.pm .ghost span{position:absolute;left:6px;top:0;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.14);font-size:11px;white-space:nowrap}
+.pm .blk.wide{flex-direction:row;justify-content:flex-start;gap:9px;padding:0 12px}.pm .blk.wide .mono{margin-left:auto}.pm .blk .bl{display:flex;flex-direction:column;font-size:12.5px;font-weight:800;line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis}.pm .blk .bl small{font-size:10.5px;font-weight:600;opacity:.65}
+.pm .blk.clash{border-color:#ff6b6b}.pm .blk.clash:after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#ff5a5a}
+.pm .wc{height:auto;min-height:74px;flex-direction:column;gap:4px;padding:7px}.pm .wi{display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.08);font-size:11px;white-space:nowrap;overflow:hidden}.pm .wi b{font-weight:800;letter-spacing:-.02em}.pm .wi.done{opacity:.45;text-decoration:line-through}.pm .wi.now{background:#f5f5f5;color:#0a0a0a}.pm .wi.late{background:rgba(255,90,90,.16);color:#ff9a9a}.pm .wi.more{justify-content:center;background:none;color:#8a8a8a}.pm .wc .rp{margin:auto;font-size:11px;color:#4a4a4a}
+.pm .lg{display:inline-block;width:14px;height:10px;border-radius:3px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1)}.pm .lg.d{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.09)}.pm .lg.n{background:#f5f5f5;border-color:#f5f5f5}.pm .lg.l{background:rgba(255,90,90,.2);border-color:rgba(255,107,107,.7)}.pm .lg.s{border-style:dashed;background:repeating-linear-gradient(135deg,rgba(255,255,255,.14) 0 3px,transparent 3px 6px)}.pm .lg.c{border-color:#ff6b6b}
+.pm .ins{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid rgba(255,255,255,.06)}.pm .stk{display:flex;gap:3px;height:12px;border-radius:6px}.pm .stk i{height:100%;border-radius:4px;transform-origin:left;animation:pmBlk .9s cubic-bezier(.16,1,.3,1) both}
+.pm .nx{display:flex;align-items:center;gap:11px;width:100%;padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}.pm .nx:first-child{border-top:0}.pm .nx b{display:block;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pm .nx small{display:block;font-size:11.5px;color:#8f8f8f;margin-top:1px}.pm .nx em{flex:none;font-style:normal;font-size:11.5px;font-weight:700;color:#cfcfcf;white-space:nowrap}.pm .nx em.live{padding:3px 9px;border-radius:999px;background:#f5f5f5;color:#0a0a0a}
+.pm .nxi{flex:none;width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .pm .dr{position:relative;padding:22px;border-radius:26px;overflow:hidden;animation:pmSlide .7s cubic-bezier(.16,1,.3,1) both}.pm .dr.hot{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2)}
 .pm .kv{display:flex;gap:8px;margin-top:16px}.pm .kv div{flex:1;padding:11px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1)}.pm .kv b{display:block;font-size:17px;margin-top:5px;white-space:nowrap}
 .pm .stp{position:relative;display:flex;gap:12px;padding-bottom:14px}.pm .stp:last-child{padding-bottom:0}.pm .stp i{flex:none;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid #4a4a4a;margin-top:2px}.pm .stp.on i{background:#f5f5f5;border-color:#f5f5f5}
@@ -66,8 +82,61 @@ html,body{overflow-x:clip}
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:90;padding:12px 18px;border-radius:14px;background:#f5f5f5;color:#0a0a0a;font:700 13.5px Inter;opacity:0;pointer-events:none;transition:all .3s;max-width:88vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.k{background:#2a1212;color:#ffb3b3;border:1px solid rgba(255,107,107,.4)}
-@media (max-width:760px){.pm{padding:20px 14px 120px}.pm .pwho{width:104px}.pm .who .av{display:none}.pm .wg{grid-template-columns:84px repeat(7,minmax(0,1fr));gap:4px}.pm .colR{max-width:none}}
+@media (max-width:760px){.pm .wstrip{overflow-x:auto}.pm .wd{min-width:86px}.pm{padding:20px 14px 120px}.pm .pwho{width:104px}.pm .who .av{display:none}.pm .wg{grid-template-columns:84px repeat(7,minmax(0,1fr));gap:4px}.pm .colR{max-width:none}}
 @media (prefers-reduced-motion:reduce){.pm *{animation:none!important}}
+
+/* ===== refonte sobre : une scène, de la lumière, presque pas de texte ===== */
+.pm{max-width:1500px;padding:40px 44px 120px}
+.pm .aura{position:fixed;left:38%;top:-260px;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.075),transparent 62%);pointer-events:none;animation:pmDrift 16s ease-in-out infinite;z-index:0}
+.pm .aura.b{left:auto;right:-340px;top:38%;width:760px;height:760px;background:radial-gradient(circle,rgba(255,255,255,.04),transparent 60%);animation-delay:-8s}
+@keyframes pmDrift{50%{transform:translate(-60px,40px) scale(1.08)}}
+.pm .phd,.pm .pbar,.pm .stage{position:relative;z-index:1}
+.pm .phd{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.pm .phd h1{font:900 clamp(40px,5vw,64px)/.98 Inter;letter-spacing:-.045em;margin-top:12px}.pm .phd h1 em{font-weight:300;color:#bdbdbd}
+.pm .sum{display:flex;gap:22px;flex-wrap:wrap;font:500 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#8f8f8f;padding-bottom:8px}
+.pm .sum span{display:flex;align-items:center;gap:8px}.pm .sum i{width:7px;height:7px;border-radius:50%;border:1px solid #8f8f8f}.pm .sum i.d{background:#f5f5f5;border-color:#f5f5f5}
+.pm .sum .lt{color:#ff8a8a}.pm .sum .lt i{background:#ff5a5a;border-color:#ff5a5a}.pm .sum .lv{color:#f5f5f5}.pm .sum .lv i{background:#fff;border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.16);animation:pmSweep 1.6s ease-in-out infinite}
+.pm .pbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:34px 0 18px}
+.pm .dys{display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.pm .dys .ar{width:34px;height:46px;border-radius:999px;color:#8f8f8f;font-size:16px;transition:color .2s}.pm .dys .ar:hover{color:#fff}
+.pm .dy{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:54px;height:46px;border-radius:999px;color:#9a9a9a;transition:background .3s,color .3s}
+.pm .dy small{font:500 9px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase}.pm .dy b{font:800 15px Inter;letter-spacing:-.03em}
+.pm .dy i{position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%}.pm .dy i.f{background:rgba(255,255,255,.4)}.pm .dy i.l{background:#ff5a5a}
+.pm .dy:hover{color:#fff}.pm .dy.td:not(.on){color:#f5f5f5;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.pm .dy.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;box-shadow:0 10px 30px rgba(255,255,255,.16)}.pm .dy.on i.f{background:rgba(0,0,0,.45)}
+.pm .ract{display:flex;align-items:center;gap:14px}
+.pm .ract .seg{display:flex;gap:2px;padding:5px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}.pm .ract .seg button{height:36px;padding:0 18px;border-radius:999px;font-size:13px;font-weight:700;color:#8f8f8f}.pm .ract .seg button.on{background:rgba(255,255,255,.1);color:#fff;font-weight:800}
+.pm .lnk{font:500 11px "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#8f8f8f;padding:8px 4px;transition:color .2s}.pm .lnk:hover{color:#fff}
+.pm .plus{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#fff,#cfcfcf);color:#0a0a0a;font:300 26px/1 Inter;box-shadow:0 12px 34px rgba(255,255,255,.2);transition:transform .35s cubic-bezier(.16,1,.3,1)}.pm .plus:hover{transform:rotate(90deg) scale(1.06)}
+.pm .stage{padding:30px 34px 26px;border-radius:34px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 50px 120px -50px #000;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);overflow:hidden}
+.pm .stage:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px);background-size:26px 26px;-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);pointer-events:none}
+.pm .lane{border-top:0;position:relative}.pm .lane:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1) 18%,rgba(255,255,255,.1) 82%,transparent)}
+.pm .lane:hover .trk{background:none}.pm .trk{height:104px}.pm .pwho b{font-size:15px;letter-spacing:-.02em}
+.pm .vl{position:absolute;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.07) 12%,rgba(255,255,255,.07) 88%,transparent)}
+.pm .hr{font-size:10px;letter-spacing:.12em}
+.pm .beam{position:absolute;top:-20px;bottom:-26px;width:220px;margin-left:-110px;background:radial-gradient(ellipse 50% 60% at 50% 40%,rgba(255,255,255,.1),transparent 70%);pointer-events:none;animation:pmSweep 4s ease-in-out infinite}
+.pm .nowl{background:linear-gradient(180deg,#fff,rgba(255,255,255,.5) 60%,transparent);box-shadow:0 0 18px rgba(255,255,255,.55)}.pm .nowl span{box-shadow:0 6px 20px rgba(255,255,255,.25);font-size:11px;padding:4px 10px;left:-24px;top:-34px}
+.pm .blk{top:20px;border-radius:18px;gap:7px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 30px -12px rgba(0,0,0,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s,border-color .35s}
+.pm .blk:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 22px 40px -14px rgba(0,0,0,.9)}
+.pm .blk.done{background:none;border:1px solid rgba(255,255,255,.1);box-shadow:none;color:#666;backdrop-filter:none}
+.pm .blk.now{background:linear-gradient(160deg,#fff,#d2d2d2);border-color:#fff;color:#0a0a0a;animation:pmBlk .8s cubic-bezier(.16,1,.3,1) both,pmHalo 2.6s ease-in-out infinite}
+@keyframes pmHalo{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.28),0 18px 50px -8px rgba(255,255,255,.35)}50%{box-shadow:0 0 0 9px rgba(255,255,255,0),0 18px 60px -4px rgba(255,255,255,.5)}}
+.pm .blk.late{background:linear-gradient(160deg,rgba(255,90,90,.2),rgba(255,90,90,.05));border-color:rgba(255,107,107,.6);color:#ffb0b0;box-shadow:0 14px 34px -12px rgba(255,60,60,.45)}
+.pm .blk.sel{outline:0;border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.14),0 22px 44px -14px #000}
+.pm .blk.slot{top:auto;height:22px;border-radius:999px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 6px,transparent 6px 12px);border:1px dashed rgba(255,255,255,.2);box-shadow:none;backdrop-filter:none;color:#bdbdbd;font-weight:700}.pm .blk.slot:hover{transform:none;border-color:rgba(255,255,255,.5)}
+.pm .blk.clash:after{display:none}.pm .blk.clash{border-color:rgba(255,107,107,.7)}
+.pm .ghost{border-left:1px solid rgba(255,255,255,.35);top:14px;bottom:14px}.pm .ghost span{background:#f5f5f5;color:#0a0a0a;font-size:11px;top:-4px}
+.pm .wg{grid-template-columns:168px repeat(7,minmax(0,1fr));gap:10px}.pm .wh{font:500 10px "JetBrains Mono",monospace;letter-spacing:.14em}.pm .wh b{font:800 15px Inter;letter-spacing:-.03em;margin-left:4px}
+.pm .wc{border-radius:18px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);min-height:86px;padding:9px}.pm .wc.td{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2)}
+/* la feuille qui glisse depuis la droite : détail, ajout ou accès */
+.pm .shw{position:fixed;top:0;right:0;bottom:0;width:420px;max-width:100vw;padding:22px;box-sizing:border-box;z-index:70;pointer-events:none;display:flex;align-items:flex-start}
+.pm .sheet{position:relative;width:100%;max-height:100%;overflow:auto;pointer-events:auto;border-radius:30px;background:linear-gradient(180deg,rgba(34,34,34,.86),rgba(16,16,16,.9));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 40px 120px -20px #000;backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);animation:pmSheet .6s cubic-bezier(.16,1,.3,1) both}
+.pm .sheet.still{animation:none}@keyframes pmSheet{from{opacity:0;transform:translateX(40px) scale(.98)}}
+.pm .sheet .dr{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none;padding:26px 26px 24px}
+.pm .shx{position:absolute;right:16px;top:16px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.08);color:#bdbdbd;font-size:13px;z-index:3;transition:background .2s,color .2s}.pm .shx:hover{background:#f5f5f5;color:#0a0a0a}
+.pm .sheet .dr > div:first-child span:last-child:not(.kap){margin-right:44px}
+@media (max-width:900px){.pm{padding:22px 14px 120px}.pm .dy{width:42px}.pm .stage{padding:18px 12px}.pm .shw{width:100vw;padding:10px}}
+@media (prefers-reduced-motion:reduce){.pm .aura,.pm .beam{animation:none!important}}
 </style>
 </head>
 <body>
@@ -86,7 +155,7 @@ const toast = (t, bad) => { const el = document.getElementById("toast"); el.text
 const IC = { tiktok: '<path d="M9 18a3 3 0 1 1 0-6M9 18a3 3 0 0 0 3-3V4c.5 2 2 3.5 4 3.8"/>', twizz: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
   custom: '<rect x="3.5" y="6" width="12" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/>', cam: '<rect x="3.5" y="5" width="17" height="11" rx="2.5"/><path d="M9 20h6M12 16v4"/>' };
 const ico = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${IC[k] || IC.twizz}</svg>`;
-let D = null, VIEW = "day", DAY = null, SEL = null, FORM = null, OFF = 0, DRAG = null;
+let D = null, VIEW = "day", DAY = null, SEL = null, FORM = null, OFF = 0, DRAG = null, ZOOM = "soir"; const HIDE = new Set();
 const now = () => Date.now() + OFF, H = 3600e3;
 const JN = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], JS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."], MN = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const dObj = d => new Date(d + "T12:00:00Z"), addD = (d, n) => { const x = dObj(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -105,28 +174,58 @@ const dayStartOf = d => D.dayStart + (dObj(d) - dObj(D.day));
 const hm = t => { const [a, b] = t.split(":").map(Number); return (a * 60 + b) * 60e3; };
 const evOfDay = d => { const s = dayStartOf(d); return D.events.filter(e => e.start_at >= s + 6 * H && e.start_at < s + 30 * H); };
 
+const SHORT = { tiktok: "TikTok", twizz: "Twizz", custom: "Custom", cam: "Sexcam" }, vis = e => !HIDE.has(e.type);
+// deux rendez-vous à heure fixe qui se marchent dessus pour la même modèle
+const clashOf = L => { const P = L.filter(e => !e.slot && e.type !== "custom" && e.status !== "done").sort((a, b) => a.start_at - b.start_at), S = new Set(); for (let k = 1; k < P.length; k++) if (P[k].start_at < P[k - 1].start_at + P[k - 1].dur_min * 60e3) { S.add(P[k].id); S.add(P[k - 1].id); } return S; };
 function dayCard() {
-  const s0 = dayStartOf(DAY), E = evOfDay(DAY), first = E.length ? Math.floor((Math.min(...E.map(e => e.start_at)) - s0) / H) : 14, T0 = Math.max(6, Math.min(14, first - first % 2)), T1 = 26, span = T1 - T0;
-  const X = ms => ((ms - s0) / H - T0) / span * 100, t = now(), nowIn = t >= s0 + T0 * H && t <= s0 + T1 * H;
-  const hours = Array.from({ length: span + 1 }, (_, i) => T0 + i);
-  const lanes = D.models.map((m, i) => { const L = E.filter(e => e.model_id === m.id), dn = L.filter(e => stOf(e) === "done").length, live = L.find(e => stOf(e) === "now"), late = L.find(e => stOf(e) === "late"), nx = L.find(e => stOf(e) === "todo" && (e.start_at > t || e.slot));
-    const nxl = nx ? (nx.slot ? "prochain : " + esc(nx.time) : "prochain à " + esc(nx.time)) : "";
-    const sub = live ? '<b style="font-size:11.5px;color:#f5f5f5">en cours maintenant</b>' : late ? `<b style="font-size:11.5px;color:#ff6b6b">${late.type === "custom" ? "custom en retard" : "en retard"}</b>` : nx ? nxl : L.length ? "tout est fait" : "repos";
-    return `<div class="lane up" style="animation-delay:${100 + i * 70}ms"><div class="pwho">${avatar(m, L.length ? dn / L.length : 0)}<div style="min-width:0"><b>${esc(m.name)}</b> <span class="mono" style="font-size:11px;color:#8a8a8a">${dn}/${L.length}</span><div class="mut" style="font-size:11.5px;margin-top:2px">${sub}</div></div></div>
-      <div class="trk" data-lane="${m.id}" style="height:${84 + L.filter(e => e.slot).length * 24}px">${L.map((e, j) => { const nS = L.filter(x => x.slot).length, kS = L.filter(x => x.slot).indexOf(e); const st = stOf(e), x = X(e.type === "custom" ? e.start_at - 30 * 60e3 : e.start_at), w = Math.max(e.type === "custom" ? 0 : e.dur_min / 60 / span * 100, 7.9);
-        if (e.slot) return `<div class="blk slot ${st} ${SEL === e.id ? "sel" : ""}" data-ev="${esc(e.id)}" style="left:${X(e.start_at).toFixed(2)}%;width:${(Math.min(100, X(e.start_at + e.dur_min * 60e3)) - X(e.start_at)).toFixed(2)}%;bottom:${4 + kS * 24}px;animation-delay:${220 + (i * 2 + j) * 70}ms" title="${esc(D.types[e.type] + " · " + e.time + ", heure libre")}">${ico(e.type)}<span>${esc(D.types[e.type])} · ${esc(e.time)}</span></div>`;
-        return `<div class="blk ${st} ${e.type === "custom" ? "custom" : ""} ${SEL === e.id ? "sel" : ""}" data-ev="${esc(e.id)}" style="left:${x.toFixed(2)}%;width:${w.toFixed(2)}%;bottom:${9 + nS * 24}px;animation-delay:${220 + (i * 2 + j) * 70}ms" title="${esc(D.types[e.type] + " · " + e.time)}">${ico(e.type)}<span class="mono" style="font-size:11px">${esc(e.time)}</span>${st === "now" ? '<span class="sheen"></span>' : ""}</div>`; }).join("")}</div></div>`; }).join("");
-  return `<div style="position:relative"><div style="display:flex"><div style="flex:none" class="pwho" ><span></span></div><div style="position:relative;flex:1;height:22px">${hours.filter(h => h % 2 === 0).map(h => `<span class="hr" style="position:absolute;left:${((h - T0) / span * 100).toFixed(2)}%;transform:translateX(-50%);color:#7a7a7a">${String(h % 24).padStart(2, "0")} h</span>`).join("")}</div></div>
-    <div id="grid" data-s0="${s0}" data-t0="${T0}" data-span="${span}" style="position:absolute;left:168px;right:0;top:34px;bottom:0;pointer-events:none">${hours.map(h => `<div style="position:absolute;left:${((h - T0) / span * 100).toFixed(2)}%;top:0;bottom:0;border-left:1px ${h % 2 === 0 ? "solid rgba(255,255,255,.07)" : "dashed rgba(255,255,255,.035)"}"></div>`).join("")}
-      ${nowIn ? `<div style="position:absolute;left:0;width:${X(t).toFixed(2)}%;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.045))"></div><div class="nowl" style="left:${X(t).toFixed(2)}%"><i></i><span class="mono">${clock(t)}</span></div>` : ""}</div>
+  const s0 = dayStartOf(DAY), E = evOfDay(DAY).filter(vis), PR = E.filter(e => !e.slot), first = PR.length ? Math.floor((Math.min(...PR.map(e => e.type === 'custom' ? e.start_at - 30 * 60e3 : e.start_at)) - s0) / H) : 14, T0 = ZOOM === "jour" ? 6 : Math.max(6, Math.min(14, first - first % 2)), T1 = 26, span = T1 - T0;
+  const X = ms => ((ms - s0) / H - T0) / span * 100, P = h => ((h - T0) / span * 100).toFixed(2), t = now(), nowIn = t >= s0 + T0 * H && t <= s0 + T1 * H;
+  const hours = Array.from({ length: span + 1 }, (_, i) => T0 + i), wideAt = span <= 12 ? 100 : 130;
+  const lanes = D.models.map((m, i) => { const L = E.filter(e => e.model_id === m.id), dn = L.filter(e => stOf(e) === "done").length, live = L.find(e => stOf(e) === "now"), late = L.find(e => stOf(e) === "late"), nx = L.find(e => stOf(e) === "todo" && (e.start_at > t || e.slot)), clash = clashOf(L);
+    const mins = L.filter(e => !e.slot && e.type !== "custom").reduce((s, e) => s + e.dur_min, 0), nxl = nx ? (nx.slot ? "prochain : " + esc(nx.time) : "prochain à " + esc(nx.time)) : "";
+    const sub = live ? '<b style="font-size:11.5px;color:#f5f5f5">en cours</b>' : late ? `<b style="font-size:11.5px;color:#ff6b6b">${late.type === "custom" ? "custom en retard" : "en retard"}</b>` : nx ? nxl : L.length ? "tout est fait" : "repos";
+    const nS = L.filter(x => x.slot).length;
+    return `<div class="lane up" style="animation-delay:${100 + i * 70}ms"><div class="pwho">${avatar(m, L.length ? dn / L.length : 0)}<div style="min-width:0"><b>${esc(m.name)}</b> <span class="mono" style="font-size:11.5px;color:#8a8a8a">${dn}/${L.length}</span>${live || late ? `<div class="mut" style="font-size:11.5px;margin-top:2px">${sub}</div>` : ""}</div></div>
+      <div class="trk" data-lane="${m.id}" style="height:${104 + nS * 26}px"><div class="ghost"><span class="mono"></span></div>${L.map((e, j) => { const st = stOf(e), kS = L.filter(x => x.slot).indexOf(e), delay = 220 + (i * 2 + j) * 70;
+        if (e.slot) return `<div class="blk slot ${st} ${SEL === e.id ? "sel" : ""}" data-ev="${esc(e.id)}" style="left:${Math.max(0, X(e.start_at)).toFixed(2)}%;width:${Math.max(4, Math.min(100, X(e.start_at + e.dur_min * 60e3)) - Math.max(0, X(e.start_at))).toFixed(2)}%;bottom:${10 + kS * 26}px;animation-delay:${delay}ms" title="${esc(D.types[e.type] + " · " + e.time + ", heure libre")}">${ico(e.type)}<span>${esc(D.types[e.type])} · ${esc(e.time)}</span></div>`;
+        const x = X(e.type === "custom" ? e.start_at - 30 * 60e3 : e.start_at), w = Math.max(e.type === "custom" ? 0 : e.dur_min / 60 / span * 100, 7.9), wide = e.type !== "custom" && e.dur_min >= wideAt;
+        return `<div class="blk ${st} ${e.type === "custom" ? "custom" : ""} ${wide ? "wide" : ""} ${clash.has(e.id) ? "clash" : ""} ${SEL === e.id ? "sel" : ""}" data-ev="${esc(e.id)}" style="left:${x.toFixed(2)}%;width:${w.toFixed(2)}%;bottom:${20 + nS * 26}px;animation-delay:${delay}ms" title="${esc(D.types[e.type] + " · " + e.time + (e.type === "custom" ? "" : " · " + dur(e.dur_min)) + (clash.has(e.id) ? " · chevauche un autre rendez-vous" : ""))}">${ico(e.type)}${wide ? `<span class="bl">${esc(SHORT[e.type])}<small>${dur(e.dur_min)}</small></span>` : ""}<span class="mono" style="font-size:11.5px">${esc(e.time)}</span>${st === "now" ? '<span class="sheen"></span>' : ""}</div>`; }).join("")}</div></div>`; }).join("");
+  const prime = "";
+  return `<div style="position:relative"><div style="display:flex"><div style="flex:none" class="pwho"><span></span></div><div style="position:relative;flex:1;height:26px">${hours.filter(h => h % 2 === 0).map(h => `<span class="hr" style="position:absolute;left:${P(h)}%;transform:translateX(-50%);color:${h >= 20 && h <= 24 ? "#cfcfcf" : "#7a7a7a"}">${String(h % 24).padStart(2, "0")} h</span>`).join("")}</div></div>
+    <div id="grid" data-s0="${s0}" data-t0="${T0}" data-span="${span}" style="position:absolute;left:168px;right:0;top:38px;bottom:0;pointer-events:none">${hours.filter(h => h % 2 === 0).map(h => `<div class="vl" style="left:${P(h)}%"></div>`).join("")}
+      ${nowIn ? `<div class="beam" style="left:${X(t).toFixed(2)}%"></div><div class="nowl" style="left:${X(t).toFixed(2)}%"><i></i><span class="mono">${clock(t)}</span></div>` : ""}</div>
     <div style="padding-top:12px">${lanes || '<div class="empty">Aucune modèle.</div>'}</div></div>`;
 }
 function weekCard() {
   const days = Array.from({ length: 7 }, (_, i) => addD(D.monday, i));
   return `<div class="wg" style="padding-bottom:8px"><div></div>${days.map(d => `<div class="wh ${d === DAY ? "on" : ""}" data-goday="${d}">${JS[dObj(d).getUTCDay()]} <b>${dObj(d).getUTCDate()}</b></div>`).join("")}</div>` +
-    D.models.map((m, i) => { const all = D.events.filter(e => e.model_id === m.id && days.includes(e.date)), dn = all.filter(e => stOf(e) === "done").length;
-      return `<div class="wg up" style="animation-delay:${i * 70}ms;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)"><div style="display:flex;align-items:center;gap:12px">${avatar(m, all.length ? dn / all.length : 0)}<div><b style="font-size:14px">${esc(m.name)}</b><div class="mut" style="font-size:11.5px;margin-top:2px">${dn} faits sur ${all.length}</div></div></div>${days.map((d, j) => { const L = all.filter(e => e.date === d), k = L.filter(e => stOf(e) === "done").length;
-        return `<div class="wc ${d === D.today ? "td" : ""}" data-goday="${d}">${L.length ? `<div class="bx">${L.slice(0, 5).map((e, n) => `<i class="${stOf(e) === "done" ? "d" : stOf(e) === "late" ? "l" : ""}" style="height:${46 + (n * 13) % 30}%;animation-delay:${i * 50 + j * 30 + n * 60}ms" title="${esc(D.types[e.type] + " · " + e.time)}"></i>`).join("")}</div><small class="mono">${k}/${L.length}</small>` : '<span style="margin:auto;font-size:11px;color:#4a4a4a">repos</span>'}</div>`; }).join("")}</div>`; }).join("");
+    D.models.map((m, i) => { const all = D.events.filter(e => e.model_id === m.id && days.includes(e.date) && vis(e)), dn = all.filter(e => stOf(e) === "done").length;
+      return `<div class="wg up" style="animation-delay:${i * 70}ms;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)"><div style="display:flex;align-items:center;gap:12px">${avatar(m, all.length ? dn / all.length : 0)}<div><b style="font-size:14px">${esc(m.name)}</b><div class="mut" style="font-size:11.5px;margin-top:2px">${dn} faits sur ${all.length}</div></div></div>${days.map(d => { const L = all.filter(e => e.date === d);
+        return `<div class="wc ${d === D.today ? "td" : ""}" data-goday="${d}">${L.length ? L.slice(0, 3).map(e => `<span class="wi ${stOf(e)}" title="${esc(D.types[e.type])}">${ico(e.type, 13)}<b>${esc(e.slot ? e.time.slice(0, 5) : e.time)}</b></span>`).join("") + (L.length > 3 ? `<span class="wi more">+${L.length - 3}</span>` : "") : '<span class="rp">repos</span>'}</div>`; }).join("")}</div>`; }).join("");
+}
+// bandeau de la semaine : un jour = une carte, avec ce qui est fait, à faire, en retard
+function weekStrip() {
+  const days = Array.from({ length: 7 }, (_, i) => addD(D.monday, i));
+  return `<div class="wstrip up" style="animation-delay:40ms"><button class="gl arr" data-nav="-7" title="Semaine précédente">‹</button>${days.map(d => { const L = evOfDay(d), dn = L.filter(e => stOf(e) === "done").length, lt = L.filter(e => stOf(e) === "late").length, x = dObj(d);
+    return `<button class="wd gl ${d === DAY ? "on" : ""} ${d === D.today ? "td" : ""}" data-goday="${d}"><span class="kap" style="font-size:10px">${JS[x.getUTCDay()]}</span><b class="mono">${x.getUTCDate()}</b><span class="mini">${L.slice(0, 12).map(e => `<i class="${stOf(e)}"></i>`).join("")}</span><small>${L.length ? `${dn}/${L.length}${lt ? ` · <em>${lt} en retard</em>` : ""}` : "repos"}</small></button>`; }).join("")}<button class="gl arr" data-nav="7" title="Semaine suivante">›</button></div>`;
+}
+// bas de page : la charge de chaque modèle sur la semaine, et les prochains rendez-vous
+function insights() {
+  const days = Array.from({ length: 7 }, (_, i) => addD(D.monday, i)), t = now(), W = D.events.filter(e => days.includes(e.date)), mx = Math.max(1, ...D.models.map(m => W.filter(e => e.model_id === m.id).length));
+  const SH = { tiktok: "#f5f5f5", twizz: "#b9b9b9", cam: "#7d7d7d", custom: "#4a4a4a" };
+  const rows = D.models.map((m, i) => { const L = W.filter(e => e.model_id === m.id), mins = L.filter(e => !e.slot && e.type !== "custom").reduce((s, e) => s + e.dur_min, 0);
+    return `<div class="ins up" style="animation-delay:${i * 70}ms"><div class="pwho" style="padding:0;width:176px">${avatar(m, (m.pct || 0) / 100)}<div><b>${esc(m.name)}</b><div class="mut" style="font-size:11.5px">${m.pct == null ? "pas encore noté" : m.pct + " % ponctuelle"}</div></div></div>
+      <div style="flex:1;min-width:0"><div class="stk">${Object.keys(D.types).map(k => { const n = L.filter(e => e.type === k).length; return n ? `<i style="width:${(n / mx * 100).toFixed(1)}%;background:${SH[k]};animation-delay:${i * 60}ms" title="${esc(D.types[k])} : ${n}"></i>` : ""; }).join("")}</div>
+        <div class="mut" style="font-size:11.5px;margin-top:6px">${L.length ? `${L.length} rendez-vous${mins ? " · " + dur(mins) + " à l'antenne" : ""}` : "rien de prévu cette semaine"}</div></div>
+      <div style="flex:none;text-align:right;width:74px"><b class="mono" style="font-size:20px">${m.streak || 0}</b><div class="kap" style="font-size:9px;letter-spacing:.12em">JOURS SANS RETARD</div></div></div>`; }).join("");
+  return `<div class="cols" style="margin-top:18px"><div class="colL"><div class="card gl up" style="padding-bottom:20px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px"><div><h2>La charge de la semaine</h2><div class="mut" style="margin-top:3px">Combien de rendez-vous chacune a, de quel type, et sa régularité sur 30 jours.</div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#bdbdbd">${Object.keys(D.types).map(k => `<span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:${SH[k]}"></i>${esc(D.types[k])}</span>`).join("")}</div></div>${rows}</div></div>
+    <div class="colR">${watchCard()}${accCard()}</div></div>`;
+}
+function nextCard() { const t = now();
+  const next = D.events.filter(e => stOf(e) === "todo" || stOf(e) === "now").filter(e => e.slot ? e.start_at + e.dur_min * 60e3 > t : e.start_at + e.dur_min * 60e3 > t).sort((a, b) => a.start_at - b.start_at).slice(0, 6);
+  const cd = e => { if (stOf(e) === "now") return "en cours"; const m = Math.round((e.start_at - t) / 60e3); return m <= 0 ? "maintenant" : m < 60 ? "dans " + m + " min" : m < 1440 ? "dans " + Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : JS[dObj(e.date).getUTCDay()].toLowerCase() + " " + dObj(e.date).getUTCDate(); };
+  return `<div class="dr gl" style="padding:20px"><span class="kap">LES PROCHAINS</span><div style="margin-top:8px">${next.length ? next.map(e => `<button class="nx" data-pick="${esc(e.id)}"><span class="nxi">${ico(e.type, 16)}</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(mName(e.model_id))} · ${esc(D.types[e.type])}</b><small>${esc(e.slot ? cap1(longDay(e.date).split(" ")[0]) + " · " + e.time : cap1(longDay(e.date).split(" ")[0]) + " à " + e.time)}</small></span><em class="${stOf(e) === "now" ? "live" : ""}">${cd(e)}</em></button>`).join("") : '<span class="mut">Plus rien de prévu cette semaine.</span>'}</div></div>`;
 }
 function drawer() {
   const e = SEL && D.events.find(x => x.id === SEL); if (!e) return "";
@@ -157,6 +256,7 @@ function watchCard() {
   const t = now(), L = [];
   D.events.filter(e => stOf(e) === "late").slice(0, 4).forEach(e => L.push(["#ff5a5a", `${mName(e.model_id)} · ${D.types[e.type].toLowerCase()} en retard`, e.slot ? `Prévu ${e.date === D.today ? "aujourd'hui" : "le " + dObj(e.date).getUTCDate()} · ${e.time}` : `${e.type === "custom" ? "À livrer" : "Prévu"} ${when(e.start_at)}`, e.id]));
   D.events.filter(e => stOf(e) === "now").forEach(e => L.push(["#f5f5f5", `${mName(e.model_id)} · en cours depuis ${Math.max(1, Math.round((t - e.start_at) / 60e3))} min`, `${D.types[e.type]} · fin prévue ${clock(e.start_at + e.dur_min * 60e3)}`, e.id]));
+  D.models.forEach(m => { const S = clashOf(D.events.filter(e => e.model_id === m.id)); const e = D.events.find(x => S.has(x.id) && x.start_at > t - 2 * H); if (e) L.push(["#ff5a5a", `${m.name} · deux rendez-vous se chevauchent`, `${cap1(longDay(e.date).split(" ")[0])} vers ${e.time}`, e.id]); });
   D.models.filter(m => !m.account).forEach(m => L.push(["#5a5a5a", `${m.name} · pas encore d'accès`, "Crée son identifiant plus bas pour qu'elle voie son planning", null]));
   D.events.filter(e => e.type !== "custom" && !e.seen_at && e.start_at > t && e.start_at < t + 24 * H && D.models.find(m => m.id === e.model_id && m.account)).slice(0, 3).forEach(e => L.push(["#8a8a8a", `${mName(e.model_id)} n'a pas encore vu`, e.slot ? `${D.types[e.type]} · ${e.time}` : `${D.types[e.type]} ${when(e.start_at)}`, e.id]));
   return `<div class="dr gl" style="padding:20px"><span class="kap">À SURVEILLER</span><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${L.length ? L.slice(0, 6).map(([c, a, b, id]) => `<button class="li" ${id ? `data-pick="${esc(id)}"` : ""}><i style="background:${c}"></i><span><b>${esc(a)}</b><small>${esc(b)}</small></span></button>`).join("") : '<span class="mut">Rien à signaler.</span>'}</div></div>`;
@@ -165,35 +265,48 @@ function accCard() {
   return `<div class="dr gl" style="padding:20px"><span class="kap">ACCÈS DES MODÈLES</span><p class="mut" style="margin:8px 0 6px">Elles se connectent sur <b style="color:#f5f5f5">${esc(location.host)}/espace</b> avec leur identifiant.</p>
     ${D.models.map(m => `<div class="acc"><div style="min-width:0"><b>${esc(m.name)}</b><div class="mut" style="font-size:11.5px">${m.account ? esc(m.account.username) + (m.account.active ? (m.account.last_at ? " · vue " + when(m.account.last_at) : " · jamais connectée") : " · accès coupé") : "pas d'accès"}</div></div>${D.founder ? `<button data-acc="${m.id}">${m.account ? "Changer" : "Créer"}</button>${m.account ? `<button data-acct="${m.id}" style="margin-left:0">${m.account.active ? "Couper" : "Rouvrir"}</button>` : ""}` : ""}</div>`).join("")}</div>`;
 }
+let ACC = false, LASTSHEET = "";
+function sheet() {
+  const key = FORM ? "f" + (FORM.id || "") : SEL ? "e" + SEL : ACC ? "a" : ""; if (!key) { LASTSHEET = ""; return ""; }
+  const body = FORM ? formCard() : SEL ? drawer() : accCard(), same = key === LASTSHEET; LASTSHEET = key; if (!body) { LASTSHEET = ""; return ""; }
+  return `<div class="shw"><div class="sheet ${same ? "still" : ""}"><button class="shx" data-close aria-label="Fermer">✕</button>${body}</div></div>`;
+}
 function draw() {
-  if (!D) return; const t = now(), E = evOfDay(DAY), dn = E.filter(e => stOf(e) === "done").length, late = D.events.filter(e => stOf(e) === "late"), live = D.events.filter(e => stOf(e) === "now"), left = E.filter(e => !["done", "late"].includes(stOf(e))).length;
-  const nx = D.events.filter(e => stOf(e) === "todo" && e.start_at > t).sort((a, b) => a.start_at - b.start_at)[0];
-  R.innerHTML = `<div class="top up"><div><h1>Planning <em>des modèles</em></h1><div class="mut" style="margin-top:8px;font-size:14px">Qui fait quoi, heure par heure. Elles voient la même chose sur leur téléphone et cochent ce qui est fait.</div></div>
-    <div class="nav"><button class="gl" data-nav="-1">‹</button><button class="gl" data-nav="0">${esc(cap1(longDay(DAY)))}${DAY === D.today ? " · aujourd'hui" : ""}</button><button class="gl" data-nav="1">›</button></div></div>
-  <div class="stats up" style="animation-delay:60ms"><div class="stat gl"><span class="kap">${DAY === D.today ? "AUJOURD'HUI" : esc(JS[dObj(DAY).getUTCDay()] + " " + dObj(DAY).getUTCDate())}</span><b class="mono">${dn} / ${E.length}</b><span class="mut">rendez-vous faits${left ? " · encore " + left : ""}</span></div>
-    <div class="stat gl"><span class="kap">EN CE MOMENT</span><b class="mono">${live.length ? live.length + " en cours" : "–"}</b><span class="mut">${live.length ? esc(live.map(e => mName(e.model_id) + " · " + D.types[e.type]).join(", ")) : nx ? "prochain : " + esc(mName(nx.model_id)) + " " + when(nx.start_at) : "rien de prévu"}</span></div>
-    <div class="stat gl ${late.length ? "red" : ""}"><span class="kap">EN RETARD</span><b class="mono">${late.length}</b><span class="mut">${late.length ? esc(late.slice(0, 2).map(e => D.types[e.type].toLowerCase() + " · " + mName(e.model_id)).join(", ")) : "cette semaine"}</span></div>
-    <div class="stat gl"><span class="kap">PONCTUALITÉ · 30 J</span><b class="mono">${D.all30.pct == null ? "–" : D.all30.pct + " %"}</b><span class="mut">${D.all30.total ? D.all30.done + " tenus sur " + D.all30.total : "pas encore de rendez-vous passé"}</span></div></div>
-  <div class="cols"><div class="colL"><div class="card gl up" style="animation-delay:120ms"><div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap"><div><h2>${VIEW === "day" ? "La journée, heure par heure" : "La semaine, modèle par modèle"}</h2><div class="mut" style="margin-top:3px">${VIEW === "day" ? "Clique un bloc pour le détail, glisse-le pour changer l'heure." : "Une brique par rendez-vous : pleine quand il est fait. Clique un jour pour l'ouvrir."}</div></div>
-      <div class="seg gl"><button data-view="day" class="${VIEW === "day" ? "on" : ""}">Journée</button><button data-view="week" class="${VIEW === "week" ? "on" : ""}">Semaine</button></div></div>
-      ${VIEW === "day" ? dayCard() : weekCard()}
-      <div class="leg">${Object.keys(D.types).map(k => `<span style="color:#cfcfcf">${ico(k)}${esc(D.types[k])}</span>`).join("")}<span style="margin-left:auto">Clair : à faire · gris : fait · blanc : en cours · rouge : en retard</span></div></div></div>
-    <div class="colR">${drawer()}${formCard()}${watchCard()}${accCard()}</div></div>`;
+  if (!D) return; const t = now(), E = evOfDay(DAY), dn = E.filter(e => stOf(e) === "done").length, late = E.filter(e => stOf(e) === "late").length, live = E.filter(e => stOf(e) === "now").length, todo = E.length - dn - late - live;
+  const days = Array.from({ length: 7 }, (_, i) => addD(D.monday, i)), x = dObj(DAY);
+  R.innerHTML = `<div class="aura"></div><div class="aura b"></div>
+  <header class="phd up"><div><div class="kap">PLANNING DES MODÈLES${DAY === D.today ? " · AUJOURD'HUI" : ""}</div><h1>${cap1(JN[x.getUTCDay()])} <em>${x.getUTCDate()} ${MN[x.getUTCMonth()]}</em></h1></div>
+    <div class="sum">${E.length ? `${live ? `<span class="lv"><i></i>${live} en cours</span>` : ""}<span><i class="d"></i>${dn} fait${dn > 1 ? "s" : ""}</span><span><i></i>${todo} à venir</span>${late ? `<span class="lt"><i></i>${late} en retard</span>` : ""}` : "<span>Rien de prévu</span>"}</div></header>
+  <div class="pbar up" style="animation-delay:70ms"><div class="dys"><button class="ar" data-nav="-7" aria-label="Semaine précédente">‹</button>${days.map(d => { const L = evOfDay(d), dd = dObj(d), lt = L.some(e => stOf(e) === "late"); return `<button class="dy ${d === DAY ? "on" : ""} ${d === D.today ? "td" : ""}" data-goday="${d}"><small>${JS[dd.getUTCDay()].slice(0, 3)}</small><b>${dd.getUTCDate()}</b><i class="${L.length ? (lt ? "l" : "f") : ""}"></i></button>`; }).join("")}<button class="ar" data-nav="7" aria-label="Semaine suivante">›</button></div>
+    <div class="ract"><div class="seg"><button data-view="day" class="${VIEW === "day" ? "on" : ""}">Journée</button><button data-view="week" class="${VIEW === "week" ? "on" : ""}">Semaine</button></div><button class="lnk" id="accBtn">Accès</button><button class="plus" id="addTop" aria-label="Ajouter un rendez-vous">+</button></div></div>
+  <section class="stage up" style="animation-delay:140ms">${VIEW === "day" ? dayCard() : weekCard()}</section>
+  ${sheet()}`;
   bind();
 }
+function openForm(o) { const t = now() + H, m = SEL && D.events.find(x => x.id === SEL); ACC = false; FORM = Object.assign({ type: "tiktok", model_id: m ? m.model_id : (D.models[0] || {}).id, date: DAY, time: clock(Math.ceil(t / (30 * 60e3)) * 30 * 60e3), dur: 60, note: "", slot: "" }, o || {}); SEL = null; draw(); const f = q("#fGo"); if (f) f.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 function bind() {
   qa("[data-view]").forEach(b => b.onclick = () => { VIEW = b.dataset.view; draw(); });
   qa("[data-nav]").forEach(b => b.onclick = () => { const n = +b.dataset.nav; DAY = n ? addD(DAY, n) : D.today; SEL = null; load(); });
+  qa("[data-zoom]").forEach(b => b.onclick = () => { ZOOM = b.dataset.zoom; draw(); });
+  qa("[data-flt]").forEach(b => b.onclick = () => { const k = b.dataset.flt; HIDE.has(k) ? HIDE.delete(k) : HIDE.add(k); draw(); });
+  const at = q("#addTop"); if (at) at.onclick = () => openForm();
+  const ab = q("#accBtn"); if (ab) ab.onclick = () => { ACC = !ACC || !!(SEL || FORM); SEL = null; FORM = null; draw(); };
+  qa("[data-close]").forEach(b => b.onclick = () => { SEL = null; FORM = null; ACC = false; draw(); });
+  // clic dans le vide d'une ligne : nouveau rendez-vous pour cette modèle, à cette heure (au quart d'heure)
+  qa(".trk").forEach(tr => { const g = q("#grid"), gh = tr.querySelector(".ghost"), at = ev => { const r = tr.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)); return Math.round((+g.dataset.s0 + (+g.dataset.t0 + f * +g.dataset.span) * H) / (15 * 60e3)) * 15 * 60e3; };
+    tr.onmousemove = ev => { if (ev.target !== tr || DRAG) { gh.style.display = "none"; return; } const ms = at(ev), r = tr.getBoundingClientRect(); gh.style.display = "block"; gh.style.left = (ev.clientX - r.left) + "px"; gh.firstChild.textContent = "+ " + clock(ms); };
+    tr.onmouseleave = () => { gh.style.display = "none"; };
+    tr.onclick = ev => { if (ev.target !== tr) return; const ms = at(ev); openForm({ model_id: +tr.dataset.lane, date: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(ms), time: clock(ms) }); }; });
   qa("[data-goday]").forEach(b => b.onclick = () => { DAY = b.dataset.goday; VIEW = "day"; draw(); });
   qa("[data-pick]").forEach(b => b.onclick = () => { const e = D.events.find(x => x.id === b.dataset.pick); if (!e) return; SEL = e.id; FORM = null; DAY = e.date; VIEW = "day"; draw(); });
-  qa(".blk").forEach(b => { const e = D.events.find(x => x.id === b.dataset.ev); if (!e) return; if (e.type === "custom" || e.slot) b.onclick = () => { SEL = e.id; FORM = null; draw(); }; else b.onpointerdown = ev => dragStart(ev, b, e); });
-  const add = q("#addBtn"); if (add) add.onclick = () => { const t = now() + H, m = SEL && D.events.find(x => x.id === SEL); FORM = { type: "tiktok", model_id: m ? m.model_id : (D.models[0] || {}).id, date: DAY, time: clock(Math.ceil(t / (30 * 60e3)) * 30 * 60e3), dur: 60, note: "" }; draw(); };
-  const fx = q("[data-fx]"); if (fx) fx.onclick = () => { FORM = null; draw(); };
+  qa(".blk").forEach(b => { const e = D.events.find(x => x.id === b.dataset.ev); if (!e) return; if (e.type === "custom" || e.slot) b.onclick = () => { SEL = e.id; FORM = null; ACC = false; draw(); }; else b.onpointerdown = ev => dragStart(ev, b, e); });
+  const add = q("#addBtn"); if (add) add.onclick = () => openForm();
+  const fx = q("[data-fx]"); if (fx) fx.style.display = "none";
   const keep = () => { if (!FORM) return; const g = id => q("#" + id); FORM.model_id = +g("fM").value; FORM.date = g("fD").value; FORM.slot = g("fS").value; if (g("fT")) { FORM.time = g("fT").value; FORM.dur = g("fU").value; } FORM.note = g("fN").value; if (g("fP")) FORM.price = g("fP").value; if (g("fR")) FORM.repeat = +g("fR").value; };
   qa("[data-ty]").forEach(b => b.onclick = () => { keep(); FORM.type = b.dataset.ty; draw(); });
   const fs = q("#fS"); if (fs) fs.onchange = () => { keep(); if (!FORM.time || !/^\d{2}:\d{2}$/.test(FORM.time)) FORM.time = "21:00"; if (!+FORM.dur || +FORM.dur > 600) FORM.dur = 60; draw(); };
   const go = q("#fGo"); if (go) go.onclick = async () => { keep(); go.disabled = true; const F = FORM, body = { type: F.type, model_id: F.model_id, date: F.date, slot: F.slot || "", time: F.time, dur: +F.dur, note: F.note, price: F.type === "cam" ? (F.price === "" || F.price == null ? "" : +String(F.price).replace(",", ".")) : "", repeat: F.repeat || 1 };
-    try { if (F.id) await api("/api/mplan/" + F.id, { method: "PUT", body }); else await api("/api/mplan", { body }); toast(F.id ? "Rendez-vous modifié" : "Ajouté au planning"); DAY = F.date; FORM = null; await load(); } catch (e) { toast(e.message, 1); go.disabled = false; } };
+    try { if (F.id) await api("/api/mplan/" + F.id, { method: "PUT", body }); else await api("/api/mplan", { body }); toast(F.id ? "Rendez-vous modifié" : "Ajouté au planning"); if (!(!F.slot && F.time < "06:00" && addD(F.date, -1) === DAY)) DAY = F.date; FORM = null; await load(); } catch (e) { toast(e.message, 1); go.disabled = false; } };
   qa("[data-act]").forEach(b => b.onclick = async () => { const e = D.events.find(x => x.id === SEL); if (!e) return; const a = b.dataset.act;
     if (a === "move") { FORM = { id: e.id, type: e.type, model_id: e.model_id, date: e.date, slot: e.slot || "", time: e.slot ? "21:00" : e.time, dur: e.slot ? 60 : e.dur_min, note: e.note || "", price: e.price }; return draw(); }
     try { if (a === "done") await api("/api/mplan/" + e.id, { method: "PUT", body: { status: e.status === "done" ? "todo" : "done" } });
@@ -212,7 +325,7 @@ function dragStart(ev, el, e) {
   el.onpointermove = m => { const dx = m.clientX - x0; if (Math.abs(dx) < 5 && !moved) return; moved = 1; el.classList.add("drag"); if (e.status === "done") return;
     const dMs = Math.round(dx / W * span * H / (5 * 60e3)) * 5 * 60e3; ms = e.start_at + dMs; el.style.left = (left0 + dMs / H / span * 100) + "%"; el.querySelector(".mono").textContent = clock(ms); };
   el.onpointerup = async () => { el.onpointermove = el.onpointerup = null; DRAG = null; el.classList.remove("drag");
-    if (!moved || ms === e.start_at) { SEL = e.id; FORM = null; return draw(); }
+    if (!moved || ms === e.start_at) { SEL = e.id; FORM = null; ACC = false; return draw(); }
     const d = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(ms);
     try { await api("/api/mplan/" + e.id, { method: "PUT", body: { date: d, time: clock(ms) } }); toast(`Déplacé à ${clock(ms)}`); SEL = e.id; } catch (err) { toast(err.message, 1); } await load(); };
 }
@@ -221,6 +334,7 @@ function dragStart(ev, el, e) {
   if (!["founder", "manager"].includes(window.RK)) { R.innerHTML = '<div class="empty">Réservé aux managers.</div>'; return; }
   await load();
   setInterval(() => { if (!document.hidden && !DRAG && !FORM) load(true); }, 45000);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && (SEL || FORM || ACC)) { SEL = null; FORM = null; ACC = false; draw(); } });
 })();
 })();
 </script>
