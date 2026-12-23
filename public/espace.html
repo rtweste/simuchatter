@@ -80,7 +80,7 @@ const dur = m => m >= 60 ? (m % 60 ? Math.floor(m / 60) + " h " + String(m % 60)
 const JN = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MN = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const dObj = d => new Date(d + "T12:00:00Z"), addD = (d, n) => { const x = dObj(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const longDay = d => { const x = dObj(d); return `${JN[x.getUTCDay()]} ${x.getUTCDate()} ${MN[x.getUTCMonth()]}`; };
-const stOf = e => e.status === "done" ? "done" : e.type === "custom" ? (e.start_at && now() > e.start_at ? "late" : "todo") : now() >= e.start_at && now() < e.start_at + e.dur_min * 60e3 ? "now" : now() >= e.start_at + (e.dur_min + 15) * 60e3 ? "late" : "todo";
+const stOf = e => e.status === "done" ? "done" : e.slot ? (now() >= e.start_at + e.dur_min * 60e3 ? "late" : "todo") : e.type === "custom" ? (e.start_at && now() > e.start_at ? "late" : "todo") : now() >= e.start_at && now() < e.start_at + e.dur_min * 60e3 ? "now" : now() >= e.start_at + (e.dur_min + 15) * 60e3 ? "late" : "todo";
 const left = ms => { const m = Math.round(ms / 60e3); return m < 60 ? [m, "min"] : m < 48 * 60 ? [Math.floor(m / 60), "h " + String(m % 60).padStart(2, "0")] : [Math.round(m / 1440), "jours"]; };
 const arc = (cx, r, a, b, w, op, delay, cap) => { const C = 2 * Math.PI * r, L = Math.max(.5, (b - a) * C); return `<circle class="ring" cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#fff" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="${cap || "round"}" stroke-dasharray="${L.toFixed(1)} ${(C - L).toFixed(1)}" stroke-dashoffset="${(-a * C).toFixed(1)}" transform="rotate(-90 ${cx} ${cx})" style="--c:${(C - a * C).toFixed(1)};animation-delay:${delay || 0}ms"></circle>`; };
 const ringSm = (size, r, w, pc, label) => `<div style="position:relative;flex:none;width:${size}px;height:${size}px"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${arc(size / 2, r, 0, 1, w, .1, 0, "butt")}${pc > 0 ? arc(size / 2, r, 0, Math.min(1, pc), w, 1, 200) : ""}</svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">${label}</div></div>`;
@@ -110,20 +110,23 @@ const dayEv = d => D.week.filter(e => e.date === d);
 const item = (e, i, rail) => { const s = stOf(e), nxt = e._next;
   return `<button class="it g ${s}${nxt ? " next" : ""} up" style="animation-delay:${80 + i * 60}ms" data-ev="${esc(e.id)}">${rail ? '<i class="dot"></i>' : ""}<span class="ic">${ico(e.type)}</span>
     <span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span class="cap" style="font-size:10px;letter-spacing:.1em">${esc(D.types[e.type] || "")}</span>${s === "late" ? '<span class="bad l">EN RETARD</span>' : s === "now" ? '<span class="bad n">MAINTENANT</span>' : ""}</span>
-    <span class="tt" style="display:block;margin-top:2px">${esc(e.title)}${e.type !== "custom" ? " · " + dur(e.dur_min) : ""}</span>${e.note ? `<span class="ss" style="display:block">${esc(e.note)}</span>` : ""}</span>
-    <span style="flex:none;text-align:right"><span class="mono" style="display:block;font-size:13px;margin-bottom:7px">${e.type === "custom" ? "avant " : ""}${esc(e.time)}</span><span class="ck" style="margin-left:auto">${s === "done" ? CHK : ""}</span></span></button>`; };
+    <span class="tt" style="display:block;margin-top:2px">${esc(e.title)}${e.type !== "custom" && !e.slot ? " · " + dur(e.dur_min) : ""}</span>${e.note ? `<span class="ss" style="display:block">${esc(e.note)}</span>` : ""}</span>
+    <span style="flex:none;text-align:right"><span class="mono" style="display:block;font-size:13px;margin-bottom:7px">${e.type === "custom" ? "avant " : ""}${esc(e.slot ? (e.slot === "jour" ? "journée" : e.time) : e.time)}</span><span class="ck" style="margin-left:auto">${s === "done" ? CHK : ""}</span></span></button>`; };
 
 /* ---------- aujourd'hui ---------- */
 function todayView() {
-  const L = dayEv(D.today), t = now(), nx = L.find(e => stOf(e) === "now") || L.find(e => stOf(e) !== "done" && (e.start_at > t || e.type === "custom") && stOf(e) !== "late") ; L.forEach(e => e._next = e === nx);
+  const L = dayEv(D.today), t = now(), nx = L.find(e => stOf(e) === "now") || L.find(e => stOf(e) !== "done" && (e.start_at > t || e.type === "custom" || e.slot) && stOf(e) !== "late") ; L.forEach(e => e._next = e === nx);
   const done = L.filter(e => stOf(e) === "done").length, h = new Date(t).getHours(), hi = h < 5 ? "Bonne nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
   // cadran : de 10 h à 2 h du matin
   const d0 = D.dayStart;
   const frac = ms => Math.max(0, Math.min(1, ((ms - d0) / 3600e3 - 10) / 16)), nf = frac(t), ang = 2 * Math.PI * nf - Math.PI / 2, nxp = 130 + 98 * Math.cos(ang), nyp = 130 + 98 * Math.sin(ang);
   const lab = (hh, tx) => { const a = 2 * Math.PI * ((hh - 10) / 16) - Math.PI / 2; return `<text x="${(130 + 121 * Math.cos(a)).toFixed(1)}" y="${(133 + 121 * Math.sin(a)).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#6f6f6f" font-family="Inter">${tx}</text>`; };
-  const arcs = L.map((e, i) => { const a = frac(e.type === "custom" ? e.start_at - 20 * 60e3 : e.start_at), b = Math.max(a + .012, frac(e.start_at + (e.type === "custom" ? 0 : e.dur_min * 60e3))), s = stOf(e); return arc(130, 98, a, b, 13, s === "done" ? .28 : e === nx ? 1 : .6, 200 + i * 110); }).join("");
-  let mid; if (nx) { const s = stOf(nx); if (s === "now") { const [v, u] = left(nx.start_at + nx.dur_min * 60e3 - t); mid = `<div class="cap">EN COURS · RESTE</div><div class="big mono">${v}<small>${u}</small></div>`; } else { const [v, u] = left(Math.max(0, nx.start_at - t)); mid = `<div class="cap">${nx.type === "custom" ? "À LIVRER DANS" : "DANS"}</div><div class="big mono">${v}<small>${u}</small></div>`; }
-    mid += `<div style="font-size:13px;font-weight:800;margin-top:2px">${esc(nx.title)}</div><div style="font-size:11.5px;color:#9a9a9a">${esc(nx.time)}${nx.type !== "custom" ? " · " + dur(nx.dur_min) : ""}</div>`; }
+  const arcs = L.map((e, i) => { const a = frac(e.type === "custom" ? e.start_at - 20 * 60e3 : e.start_at), b = Math.max(a + .012, frac(e.start_at + (e.type === "custom" ? 0 : e.dur_min * 60e3))), s = stOf(e); if (e.slot) return arc(130, 98, frac(e.start_at), frac(e.start_at + e.dur_min * 60e3), 5, s === "done" ? .2 : e === nx ? .75 : .4, 200 + i * 110);
+    return arc(130, 98, a, b, 13, s === "done" ? .28 : e === nx ? 1 : .6, 200 + i * 110); }).join("");
+  const SL = { matin: "CE MATIN", aprem: "CET APRÈS-MIDI", soir: "CE SOIR", jour: "AUJOURD'HUI" };
+  let mid; if (nx && nx.slot) mid = `<div class="cap">${SL[nx.slot]}</div><div style="font-size:21px;font-weight:800;letter-spacing:-.02em;margin-top:6px;line-height:1.15">${esc(nx.title)}</div><div style="font-size:11.5px;color:#9a9a9a;margin-top:5px">à l'heure que tu veux</div>`;
+  else if (nx) { const s = stOf(nx); if (s === "now") { const [v, u] = left(nx.start_at + nx.dur_min * 60e3 - t); mid = `<div class="cap">EN COURS · RESTE</div><div class="big mono">${v}<small>${u}</small></div>`; } else { const [v, u] = left(Math.max(0, nx.start_at - t)); mid = `<div class="cap">${nx.type === "custom" ? "À LIVRER DANS" : "DANS"}</div><div class="big mono">${v}<small>${u}</small></div>`; }
+    if (nx && !nx.slot) mid += `<div style="font-size:13px;font-weight:800;margin-top:2px">${esc(nx.title)}</div><div style="font-size:11.5px;color:#9a9a9a">${esc(nx.time)}${nx.type !== "custom" ? " · " + dur(nx.dur_min) : ""}</div>`; }
   else mid = L.length ? `<div class="cap">JOURNÉE</div><div class="big mono">${done}<small>/ ${L.length}</small></div><div style="font-size:13px;font-weight:800;margin-top:2px">${done === L.length ? "Tout est fait" : "Plus rien de prévu"}</div>` : `<div class="cap">AUJOURD'HUI</div><div style="font-size:19px;font-weight:800;margin-top:6px">Repos</div><div style="font-size:12px;color:#9a9a9a;margin-top:3px">Rien de prévu. Profite.</div>`;
   return `<div class="orb" style="width:190px;height:190px;left:-70px;top:150px;background:rgba(255,255,255,.08)"></div>
   <div class="row up"><div><div class="cap">${esc(longDay(D.today))}</div><h1>${hi} <em>${esc(cap1(D.name))}</em></h1></div>${D.streak > 1 ? `<span class="chip g">✦ ${D.streak} jours sans retard</span>` : ""}</div>
@@ -219,7 +222,7 @@ async function tapEv(id) {
   const e = D.week.find(x => x.id === id); if (!e) return;
   if (e.type === "custom") { const c = D.asks.find(x => x.id === id); if (c) { TAB = "asks"; ASK = id; draw(); scrollTo(0, 0); } else toast(e.status === "done" ? "Déjà livrée." : "Ouvre l'onglet Demandes."); return; }
   if (stOf(e) === "now" && LIVE_HIDE[id]) { delete LIVE_HIDE[id]; liveOverlay(); return; }
-  const on = e.status !== "done"; if (on && e.start_at > now() + 10 * 60e3) return toast("Tu pourras le cocher une fois qu'il aura commencé.");
+  const on = e.status !== "done"; if (on && e.start_at > now() + 10 * 60e3) return toast(e.slot ? "Tu pourras le cocher le moment venu." : "Tu pourras le cocher une fois qu'il aura commencé.");
   e.status = on ? "done" : "todo"; draw();
   try { await api(`/api/espace/ev/${id}/done`, { body: { done: on } }); toast(on ? "C'est noté." : "Remis à faire."); } catch (err) { e.status = on ? "todo" : "done"; draw(); toast(err.message, 1); }
 }

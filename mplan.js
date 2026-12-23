@@ -17,6 +17,9 @@ module.exports = function mount(app, db, auth, admin, ctx) {
       created_by INTEGER, created_at INTEGER NOT NULL, source TEXT, source_id TEXT);
     CREATE INDEX IF NOT EXISTS plan_events_m ON plan_events (model_id, start_at);
   `);
+  if (!db.prepare("PRAGMA table_info(plan_events)").all().some(x => x.name === "slot")) db.exec("ALTER TABLE plan_events ADD COLUMN slot TEXT");   // moment de la journée quand l'heure précise n'est pas connue
+  // moment sans heure précise : [début, fin, mot affiché, heure du rappel, phrase du rappel]
+  const SLOTS = { matin: [6, 12, "matin", 9, "Ce matin"], aprem: [12, 18, "après-midi", 13.5, "Cet après-midi"], soir: [18, 26, "soir", 17.5, "Ce soir"], jour: [6, 26, "journée", 10, "Aujourd'hui"] };
   const fail = (m, c = 400) => Object.assign(new Error(m), { code: c });
   const wrap = fn => async (req, res) => { try { res.json(await fn(req, res)); } catch (e) { if (!res.headersSent) res.status(e.code || 400).json({ error: e.message || "Erreur" }); } };
   const founder = (req, res, next) => ((req.realUser || req.user).rk === "founder" && !req.viewAs ? next() : res.status(403).json({ error: "Réservé au fondateur" }));
@@ -32,15 +35,15 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   /* ---------- lecture des rendez-vous (les vidéos custom viennent du Studio, sans copie) ---------- */
   const hasCustoms = () => { try { db.prepare("SELECT 1 FROM customs LIMIT 1").get(); return true; } catch (e) { return false; } };
   const LATE = 15 * 60e3;
-  const stateOf = (e, t) => e.status === "done" ? "done" : e.type === "custom" ? (t > e.start_at ? "late" : "todo")
+  const stateOf = (e, t) => e.status === "done" ? "done" : e.slot ? (t >= e.start_at + e.dur_min * 60e3 ? "late" : "todo") : e.type === "custom" ? (t > e.start_at ? "late" : "todo")
     : t >= e.start_at && t < e.start_at + e.dur_min * 60e3 ? "now" : t >= e.start_at + e.dur_min * 60e3 + LATE ? "late" : "todo";
   function eventsOf(modelId, from, to) {
     const t = now(), q = modelId ? "model_id = ? AND " : "", a = modelId ? [modelId] : [];
     const L = db.prepare(`SELECT * FROM plan_events WHERE ${q}start_at >= ? AND start_at < ? AND status != 'cancelled' ORDER BY start_at`).all(...a, from, to)
       .map(e => ({ id: "e" + e.id, model_id: e.model_id, type: e.type, start_at: e.start_at, dur_min: e.dur_min, title: e.title || TYPES[e.type] || "Rendez-vous", note: e.note || "", price: e.price,
-        status: e.status, started_at: e.started_at, done_at: e.done_at, seen_at: e.seen_at, reminded_at: e.reminded_at, source: e.source || "manuel", created_at: e.created_at, created_by: e.created_by }));
+        slot: SLOTS[e.slot] ? e.slot : null, status: e.status, started_at: e.started_at, done_at: e.done_at, seen_at: e.seen_at, reminded_at: e.reminded_at, source: e.source || "manuel", created_at: e.created_at, created_by: e.created_by }));
     if (hasCustoms()) db.prepare(`SELECT * FROM customs WHERE ${q}due_at >= ? AND due_at < ? AND status != 'cancelled' ORDER BY due_at`).all(...a, from, to).forEach(c => L.push(customEv(c)));
-    L.forEach(e => { e.state = stateOf(e, t); e.date = pDate(e.start_at); e.time = pTime(e.start_at); });
+    L.forEach(e => { e.state = stateOf(e, t); e.date = pDate(e.start_at); e.time = e.slot ? SLOTS[e.slot][2] : pTime(e.start_at); });
     return L.sort((x, y) => x.start_at - y.start_at);
   }
   const customEv = c => ({ id: "c" + c.id, model_id: c.model_id, type: "custom", start_at: c.due_at, dur_min: 30, title: c.kind === "video" || !c.kind ? "Vidéo pour un fan" : "Contenu pour un fan",
@@ -68,7 +71,12 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   const accOfModel = mid => db.prepare("SELECT * FROM model_accounts WHERE model_id = ? AND active = 1").get(mid);
   function remind() {
     const t = now();
-    db.prepare("SELECT * FROM plan_events WHERE status = 'todo' AND reminded_at IS NULL AND start_at > ? AND start_at <= ?").all(t, t + 30 * 60e3).forEach(e => {
+    db.prepare("SELECT * FROM plan_events WHERE status = 'todo' AND slot IS NOT NULL AND reminded_at IS NULL AND start_at > ? AND start_at <= ?").all(t - 26 * 3600e3, t).forEach(e => {
+      const S = SLOTS[e.slot]; if (!S) return; const at = e.start_at + (S[3] - S[0]) * 3600e3; if (t < at || t > e.start_at + e.dur_min * 60e3) return;   // le matin même (ou en début d'après-midi, de soirée)
+      db.prepare("UPDATE plan_events SET reminded_at = ? WHERE id = ?").run(t, e.id); const a = accOfModel(e.model_id); if (!a) return;
+      pushTo(a.id, { tag: "ev" + e.id, title: `${S[4]} : ${e.title || TYPES[e.type]}`, body: e.note || "Coche-le dans ton planning une fois fait." }).catch(() => {});
+    });
+    db.prepare("SELECT * FROM plan_events WHERE status = 'todo' AND slot IS NULL AND reminded_at IS NULL AND start_at > ? AND start_at <= ?").all(t, t + 30 * 60e3).forEach(e => {
       db.prepare("UPDATE plan_events SET reminded_at = ? WHERE id = ?").run(t, e.id); const a = accOfModel(e.model_id); if (!a) return;
       const m = Math.max(1, Math.round((e.start_at - t) / 60e3));
       pushTo(a.id, { tag: "ev" + e.id, title: `${e.title || TYPES[e.type]} dans ${m} min`, body: `${pTime(e.start_at)} · ${e.dur_min} minutes${e.note ? " · " + e.note : ""}` }).catch(() => {});
@@ -144,31 +152,36 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     const from = parisMs(mon, "00:00"), to = parisMs(addD(mon, 7), "00:00"), models = modelsList(), ev = eventsOf(null, from, to + 4 * 3600e3), ids = new Set(models.map(m => m.id));
     const acc = {}; db.prepare("SELECT id, model_id, username, active, last_at FROM model_accounts").all().forEach(a => acc[a.model_id] = a);
     const users = {}; db.prepare("SELECT id, username FROM users").all().forEach(u => users[u.id] = u.username);
-    return { now: t, today, day, dayStart: parisMs(day, "00:00"), monday: mon, types: TYPES, founder: (req.realUser || req.user).rk === "founder",
+    return { now: t, today, day, dayStart: parisMs(day, "00:00"), monday: mon, types: TYPES, slots: Object.fromEntries(Object.entries(SLOTS).map(([k, v]) => [k, v[2]])), founder: (req.realUser || req.user).rk === "founder",
       models: models.map(m => ({ ...m, account: acc[m.id] ? { username: acc[m.id].username, active: !!acc[m.id].active, last_at: acc[m.id].last_at } : null, ...statsOf(m.id, t - 30 * 864e5, t), streak: streakOf(m.id) })),
       events: ev.filter(e => ids.has(e.model_id)).map(e => ({ ...e, by: users[e.created_by] || null })), all30: statsOf(null, t - 30 * 864e5, t) };
   }));
   function readEv(b, old) {
     const type = b.type !== undefined ? str(b.type, 12) : old.type; if (!TYPES[type] || type === "custom") throw fail("Type de rendez-vous inconnu");
     const mid = b.model_id !== undefined ? +b.model_id : old.model_id; if (!db.prepare("SELECT 1 FROM models WHERE id = ?").get(mid)) throw fail("Modèle inconnue");
-    let start = old ? old.start_at : 0; if (b.date !== undefined || b.time !== undefined) { if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || "") || !/^\d{2}:\d{2}$/.test(b.time || "")) throw fail("Choisis le jour et l'heure"); start = parisMs(b.date, b.time); }
+    const slot = b.slot !== undefined ? (SLOTS[b.slot] ? b.slot : null) : (old ? old.slot : null);
+    let start = old ? old.start_at : 0;
+    if (slot) { const d = b.date !== undefined ? b.date : pDate(old.start_at - SLOTS[old.slot || slot][0] * 3600e3 + 3600e3); if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) throw fail("Choisis le jour");
+      start = parisMs(d, "00:00") + SLOTS[slot][0] * 3600e3; }
+    else if (b.date !== undefined || b.time !== undefined || (old && old.slot)) { if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || "") || !/^\d{2}:\d{2}$/.test(b.time || "")) throw fail("Choisis le jour et l'heure"); start = parisMs(b.date, b.time); }
     if (!start) throw fail("Choisis le jour et l'heure");
-    const dur = b.dur !== undefined ? Math.round(+b.dur) : old.dur_min; if (!(dur >= 5 && dur <= 600)) throw fail("Durée entre 5 minutes et 10 heures");
+    const dur = slot ? (SLOTS[slot][1] - SLOTS[slot][0]) * 60 : b.dur !== undefined ? Math.round(+b.dur) : old.dur_min; if (!slot && !(dur >= 5 && dur <= 600)) throw fail("Durée entre 5 minutes et 10 heures");
     const price = b.price === undefined ? (old ? old.price : null) : (b.price === "" || b.price == null ? null : Math.max(0, +b.price || 0));
-    return { type, mid, start, dur, title: b.title !== undefined ? str(b.title, 80) : (old ? old.title : ""), note: b.note !== undefined ? str(b.note, 400) : (old ? old.note : ""), price };
+    return { type, mid, start, dur, slot, title: b.title !== undefined ? str(b.title, 80) : (old ? old.title : ""), note: b.note !== undefined ? str(b.note, 400) : (old ? old.note : ""), price };
   }
-  const INS = "INSERT INTO plan_events (model_id, type, start_at, dur_min, title, note, price, created_by, created_at, source, source_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+  const INS = "INSERT INTO plan_events (model_id, type, start_at, dur_min, title, note, price, created_by, created_at, source, source_id, slot) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)";
   app.post("/api/mplan", auth, admin, wrap(async req => {
-    const b = req.body || {}, e = readEv(b, null), weeks = Math.min(12, Math.max(1, Math.round(+b.repeat) || 1)); if (e.start < now() - 12 * 3600e3) throw fail("Ce moment est déjà passé");
-    const ids = []; for (let i = 0; i < weeks; i++) ids.push(db.prepare(INS).run(e.mid, e.type, parisMs(addD(b.date, i * 7), b.time), e.dur, e.title || null, e.note || null, e.price, req.user.id, now(), "manuel", null).lastInsertRowid);
+    const b = req.body || {}, e = readEv(b, null), weeks = Math.min(12, Math.max(1, Math.round(+b.repeat) || 1)); if (e.start + (e.slot ? e.dur * 60e3 : 0) < now() - 12 * 3600e3) throw fail("Ce moment est déjà passé");
+    const ids = []; for (let i = 0; i < weeks; i++) ids.push(db.prepare(INS).run(e.mid, e.type, e.slot ? parisMs(addD(b.date, i * 7), "00:00") + SLOTS[e.slot][0] * 3600e3 : parisMs(addD(b.date, i * 7), b.time), e.dur, e.title || null, e.note || null, e.price, req.user.id, now(), "manuel", null, e.slot).lastInsertRowid);
     return { ok: true, ids };
   }));
   const getEv = id => { const e = db.prepare("SELECT * FROM plan_events WHERE id = ?").get(+String(id).replace(/^e/, "")); if (!e) throw fail("Rendez-vous introuvable", 404); return e; };
   app.put("/api/mplan/:id", auth, admin, wrap(async req => { const old = getEv(req.params.id), b = req.body || {};
     if (b.status === "done" || b.status === "todo") { db.prepare("UPDATE plan_events SET status = ?, done_at = ? WHERE id = ?").run(b.status, b.status === "done" ? now() : null, old.id); return { ok: true }; }
     const e = readEv(b, old), moved = e.start !== old.start_at;
+    db.prepare("UPDATE plan_events SET slot = ? WHERE id = ?").run(e.slot, old.id);
     db.prepare("UPDATE plan_events SET model_id = ?, type = ?, start_at = ?, dur_min = ?, title = ?, note = ?, price = ?, reminded_at = CASE WHEN ? THEN NULL ELSE reminded_at END, seen_at = CASE WHEN ? THEN NULL ELSE seen_at END WHERE id = ?").run(e.mid, e.type, e.start, e.dur, e.title || null, e.note || null, e.price, moved ? 1 : 0, moved ? 1 : 0, old.id);
-    if (moved) { const a = accOfModel(e.mid); if (a) pushTo(a.id, { tag: "mv" + old.id, title: "Rendez-vous déplacé", body: `${e.title || TYPES[e.type]} : ${pDate(e.start).split("-").reverse().slice(0, 2).join("/")} à ${pTime(e.start)}` }).catch(() => {}); }
+    if (moved) { const a = accOfModel(e.mid); if (a) pushTo(a.id, { tag: "mv" + old.id, title: "Rendez-vous déplacé", body: `${e.title || TYPES[e.type]} : ${pDate(e.start).split("-").reverse().slice(0, 2).join("/")} ${e.slot ? "· " + SLOTS[e.slot][2] : "à " + pTime(e.start)}` }).catch(() => {}); }
     return { ok: true }; }));
   app.delete("/api/mplan/:id", auth, admin, wrap(async req => { const e = getEv(req.params.id); db.prepare("UPDATE plan_events SET status = 'cancelled' WHERE id = ?").run(e.id);
     const a = accOfModel(e.model_id); if (a && e.start_at > now()) pushTo(a.id, { tag: "cx" + e.id, title: "Rendez-vous annulé", body: `${e.title || TYPES[e.type]} · ${pTime(e.start_at)}` }).catch(() => {}); return { ok: true }; }));
@@ -190,7 +203,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
   app.locals.mplanLive = (creatorId, startMs, liveId, userId) => { try {
     const c = db.prepare("SELECT model_id FROM twizz_creators WHERE twizz_id = ?").get(String(creatorId)); if (!c || !c.model_id || !startMs) return;
     if (liveId && db.prepare("SELECT 1 FROM plan_events WHERE source = 'twizz' AND source_id = ?").get(String(liveId))) return;
-    db.prepare(INS).run(c.model_id, "twizz", startMs, 60, null, null, null, userId || null, now(), "twizz", liveId ? String(liveId) : null); } catch (e) {} };
+    db.prepare(INS).run(c.model_id, "twizz", startMs, 60, null, null, null, userId || null, now(), "twizz", liveId ? String(liveId) : null, null); } catch (e) {} };
   app.locals.mplanLiveCancel = liveId => { try { db.prepare("UPDATE plan_events SET status = 'cancelled' WHERE source = 'twizz' AND source_id = ?").run(String(liveId)); } catch (e) {} };
   return { eventsOf, remind };
 };
