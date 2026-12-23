@@ -12,11 +12,11 @@
 html,body{margin:0;height:100%;background:#0a0a0a;color:#f5f5f5;font:15px Inter,system-ui,sans-serif;overscroll-behavior-y:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input{font:inherit;color:inherit}
-.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:500}
+.mono{font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 #app{position:relative;max-width:460px;min-height:100dvh;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(104px + env(safe-area-inset-bottom));background:radial-gradient(120% 50% at 50% 0%,#1b1b1b 0%,#0a0a0a 62%);overflow:hidden}
-.g{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.cap{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#8a8a8a}
-h1{margin:3px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}h1 em{font-weight:500}
+.g{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.085);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 60px -30px #000;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.cap{font:500 10.5px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:#8f8f8f}
+h1{margin:3px 0 0;font:900 28px/1.05 Inter,sans-serif;letter-spacing:-.04em}h1 em{font-weight:400}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .orb{position:absolute;border-radius:50%;filter:blur(44px);pointer-events:none;animation:drift 9s ease-in-out infinite}
 @keyframes drift{50%{transform:translate(18px,-14px)}}
@@ -30,7 +30,7 @@ h1{margin:3px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}h1 em{fon
 .sheen{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}.sheen:after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:sheen 3.6s ease-in-out infinite}
 .chip{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;font-size:11.5px;font-weight:800}
 .dial{position:relative;width:260px;height:260px;margin:6px auto 0}.dial .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 46px}
-.big{font-size:44px;letter-spacing:-.04em;line-height:1.05}.big small{font-size:17px;margin-left:3px}
+.big{font-size:46px;line-height:1.05}.big small{font-size:17px;margin-left:4px;letter-spacing:-.02em}
 .rail{position:relative;padding-left:26px;display:flex;flex-direction:column;gap:9px}.rail:before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:2px;border-radius:1px;background:rgba(255,255,255,.1)}
 .it{position:relative;display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;border-radius:17px;text-align:left;transition:transform .2s,opacity .3s}.it:active{transform:scale(.98)}
 .it i.dot{position:absolute;left:-23px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#0a0a0a;border:2px solid #4a4a4a}
@@ -38,18 +38,18 @@ h1{margin:3px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}h1 em{fon
 .it.next,.it.now{border-color:rgba(255,255,255,.42);background:rgba(255,255,255,.09)}.it.next i.dot,.it.now i.dot{border-color:#f5f5f5;box-shadow:0 0 0 5px rgba(255,255,255,.12)}
 .it.late{border-color:rgba(255,107,107,.55)}.it.late i.dot{border-color:#ff6b6b}
 .ic{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);display:grid;place-items:center}
-.tt{font-size:14px;font-weight:700}.ss{font-size:12px;color:#9a9a9a;margin-top:2px}
+.tt{font-size:14px;font-weight:800;letter-spacing:-.01em}.ss{font-size:12px;color:#9a9a9a;margin-top:2px}
 .ck{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);display:grid;place-items:center}.done .ck{background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a}
 .bad{font-size:10px;font-weight:800;letter-spacing:.08em;border-radius:999px;padding:3px 8px}.bad.l{color:#ff6b6b;border:1px solid rgba(255,107,107,.5)}.bad.n{color:#0a0a0a;background:#f5f5f5}
 .strip{display:flex;gap:5px;align-items:flex-end;height:112px;padding:12px 12px 10px;border-radius:20px}
 .strip button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
 .strip .st{width:100%;display:flex;flex-direction:column-reverse;gap:3px}.strip .st i{display:block;height:11px;border-radius:4px;background:rgba(255,255,255,.16)}.strip .st i.d{background:#f5f5f5}.strip .st i.l{background:#ff6b6b}
 .strip .dn{width:100%;padding:6px 0;border-radius:12px;text-align:center}.strip .dn small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#8a8a8a}.strip .dn b{font-size:14px}
-.strip button.on .dn{background:#f5f5f5;color:#0a0a0a}.strip button.on .dn small{color:#555}.strip button.td:not(.on) .dn{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
-.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(424px,calc(100% - 28px));display:flex;gap:4px;padding:5px;border-radius:999px;z-index:20;background:rgba(20,20,20,.72)}
-.tabs button{flex:1;padding:11px 0;border-radius:999px;font-size:12.5px;font-weight:700;color:#9a9a9a;transition:background .25s,color .25s}.tabs button.on{background:#f5f5f5;color:#0a0a0a}
-.tabs em{font-style:normal;margin-left:5px;font-size:10.5px;font-weight:800;background:#ff5a5a;color:#fff;border-radius:999px;padding:1px 6px}
-.wbtn{position:relative;display:block;width:100%;padding:15px;border-radius:999px;background:#f5f5f5;color:#0a0a0a;text-align:center;font-size:14.5px;font-weight:800;box-shadow:0 10px 30px rgba(255,255,255,.14)}
+.strip button.on .dn{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a}.strip button.on .dn small{color:#555}.strip button.td:not(.on) .dn{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(440px,calc(100% - 16px));display:flex;gap:2px;padding:5px;border-radius:999px;z-index:20;background:rgba(20,20,20,.72)}
+.tabs button{flex:1 1 auto;padding:11px 4px;border-radius:999px;font-size:11.5px;white-space:nowrap;font-weight:700;color:#9a9a9a;transition:background .25s,color .25s}.tabs button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;font-weight:800}
+.tabs em{font-style:normal;margin-left:4px;font-size:10px;font-weight:800;background:#ff5a5a;color:#fff;border-radius:999px;padding:1px 6px}
+.wbtn{position:relative;display:block;width:100%;padding:15px;border-radius:999px;background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;text-align:center;font-size:14.5px;font-weight:800;box-shadow:0 10px 30px rgba(255,255,255,.14)}
 .wbtn:disabled{opacity:.45;box-shadow:none}.obtn{display:block;width:100%;padding:14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.5);font-size:14.5px;font-weight:800;text-align:center}
 .card{padding:14px;border-radius:20px}.empty{padding:16px;border-radius:18px;border:1px dashed rgba(255,255,255,.16);font-size:13px;color:#8a8a8a;text-align:center}
 .fld{width:100%;height:52px;padding:0 16px;border-radius:16px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.14);font-size:16px;font-weight:600;outline:none}.fld:focus{border-color:rgba(255,255,255,.5)}
@@ -58,6 +58,9 @@ h1{margin:3px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}h1 em{fon
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);padding:11px 16px;border-radius:14px;background:#f5f5f5;color:#0a0a0a;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:all .3s;z-index:60;max-width:88%;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.k{background:#ff5a5a;color:#fff}
 .bars{display:flex;gap:10px;align-items:flex-end;height:96px}.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
 .bars span{position:relative;width:100%;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.bars span i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#fff,#bdbdbd)}.bars small{font-size:10.5px;font-weight:700;color:#8a8a8a}
+.gb{display:flex;align-items:flex-end;gap:3px;height:120px}.gb i{flex:1;min-height:3px;border-radius:4px 4px 2px 2px;background:rgba(255,255,255,.22);transform-origin:bottom;animation:grow .9s cubic-bezier(.16,1,.3,1) both}.gb i.t{background:#f5f5f5}.gb i.z{background:rgba(255,255,255,.08)}
+.sr{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 0}.sr b{flex:none;width:118px;font-weight:700}.sr span{position:relative;flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.sr span i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#bdbdbd,#fff);transform-origin:left;animation:growx 1.1s cubic-bezier(.16,1,.3,1) both}.sr em{flex:none;width:74px;text-align:right;font-style:normal}
+@keyframes growx{from{transform:scaleX(0)}}
 .cl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:13.5px;font-weight:600;padding:4px 0}.cl i{flex:none;width:19px;height:19px;border-radius:6px;border:1.5px solid rgba(255,255,255,.3)}.cl.on{color:#8a8a8a;text-decoration:line-through}.cl.on i{background:#f5f5f5;border-color:#f5f5f5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -171,6 +174,28 @@ function askDetail(c) {
   <p style="margin:12px 0 0;font-size:12.5px;color:#8a8a8a;text-align:center;line-height:1.5">Une fois déposée, la demande est marquée livrée.<br>Un empêchement ? Préviens l'agence directement.</p>`;
 }
 
+/* ---------- mes gains : le net du compte ---------- */
+const eur = (v, dec) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }).format(v) + " €";
+function gainsView() {
+  const G = D.gains; if (!G) return `<div class="up"><h1>Mes <em>gains</em></h1></div><div class="empty" style="margin-top:16px">Les chiffres ne sont pas encore disponibles.</div>`;
+  const mx = Math.max(1, ...G.series.map(s => s.v)), tot = G.sources.reduce((s, x) => s + x.v, 0) || 1, diff = G.prevSame > 0 ? Math.round((G.month - G.prevSame) / G.prevSame * 100) : null, sd = d => dObj(d).getUTCDate() + " " + MN[dObj(d).getUTCMonth()].slice(0, 3) + ".";
+  return `<div class="orb" style="width:240px;height:240px;right:-90px;top:60px;background:rgba(255,255,255,.09)"></div>
+  <div class="row up"><h1>Mes <em>gains</em></h1><span class="chip g" style="font-size:12px;font-weight:700">${esc(cap1(D.month.label))}</span></div>
+  <div class="up" style="position:relative;margin-top:16px;padding:20px;border-radius:24px;background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b4b4b4 100%);color:#0a0a0a;overflow:hidden;animation-delay:60ms"><div class="cap" style="color:#3a3a3a">CE MOIS-CI · NET DU COMPTE</div>
+    <div class="mono" id="gBig" data-v="${G.month}" style="font-size:50px;line-height:1;margin-top:10px">${eur(G.month)}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#444">${diff == null ? `${G.count} vente${G.count > 1 ? "s" : ""}` : `<b style="flex:none;white-space:nowrap;padding:3px 9px;border-radius:999px;background:#0a0a0a;color:#f5f5f5;font-size:11.5px">${diff >= 0 ? "+" : ""}${diff} %</b>par rapport au mois dernier à la même date`}</div><span class="sheen"></span></div>
+  <div class="up" style="display:flex;gap:8px;margin-top:10px;animation-delay:120ms"><div class="card g" style="flex:1"><div class="cap">AUJOURD'HUI</div><div class="mono" style="font-size:22px;margin-top:5px">${eur(G.today)}</div></div><div class="card g" style="flex:1"><div class="cap">CETTE SEMAINE</div><div class="mono" style="font-size:22px;margin-top:5px">${eur(G.week)}</div></div></div>
+  <div class="card g up" style="margin-top:10px;animation-delay:180ms"><div class="row cap" style="margin-bottom:12px"><span>LES 30 DERNIERS JOURS</span><span>${G.best ? "RECORD " + eur(G.best.v) : ""}</span></div>
+    <div class="gb">${G.series.map((s, i) => `<i class="${s.d === D.today ? "t" : s.v ? "" : "z"}" style="height:${Math.max(2.5, s.v / mx * 100)}%;animation-delay:${i * 18}ms" title="${esc(sd(s.d))} : ${esc(eur(s.v))}"></i>`).join("")}</div>
+    <div class="row" style="margin-top:8px;font-size:10.5px;font-weight:700;color:#8a8a8a"><span>${esc(sd(G.series[0].d))}</span><span>aujourd'hui</span></div></div>
+  ${G.sources.length ? `<div class="card g up" style="margin-top:10px;animation-delay:240ms"><div class="cap" style="margin-bottom:6px">D'OÙ ÇA VIENT CE MOIS-CI</div>${G.sources.map((s, i) => `<div class="sr"><b>${esc(s.label)}</b><span><i style="width:${Math.max(3, s.v / tot * 100)}%;animation-delay:${i * 90}ms"></i></span><em class="mono">${eur(s.v)}</em></div>`).join("")}</div>` : ""}
+  ${(G.lives = G.lives.filter(l => l.v > 0)).length ? `<div class="card g up" style="margin-top:10px;animation-delay:300ms"><div class="cap" style="margin-bottom:6px">CE QUE TES LIVES TWIZZ ONT RAPPORTÉ</div>${G.lives.map(l => `<div class="row" style="padding:8px 0;font-size:13px"><span style="display:flex;align-items:center;gap:9px">${ico("twizz", 16)}<b style="font-weight:700">${esc(sd(l.date))}</b><span style="color:#8a8a8a">${esc(l.time)}</span></span><span class="mono">${eur(l.v)}</span></div>`).join("")}</div>` : ""}
+  ${G.best ? `<div class="up g" style="display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:18px;margin-top:10px;animation-delay:360ms"><span style="font-size:22px">✦</span><div><div style="font-size:14px;font-weight:800">Ta meilleure journée : ${eur(G.best.v)}</div><div class="ss">le ${esc(longDay(G.best.d))}</div></div></div>` : ""}
+  <p style="margin:16px 0 0;font-size:11.5px;color:#6f6f6f;text-align:center;line-height:1.5">Net du compte, après la part de Twizz. Le mois dernier s'élevait à ${eur(G.prevTotal)} au total.</p>`;
+}
+function countUp() { const el = document.getElementById("gBig"); if (!el || matchMedia("(prefers-reduced-motion:reduce)").matches) return; const v = +el.dataset.v, t0 = performance.now(), D2 = 1100;
+  const f = t => { const k = Math.min(1, (t - t0) / D2), e = 1 - Math.pow(1 - k, 3); el.textContent = eur(v * e); if (k < 1 && el.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
 /* ---------- mon mois ---------- */
 function monthView() {
   const M = D.month, mx = Math.max(1, ...M.weeks.map(w => w.total));
@@ -179,7 +204,7 @@ function monthView() {
     <div><div class="cap">PONCTUALITÉ</div><div style="font-size:15px;font-weight:800;margin-top:4px;line-height:1.25">${M.total ? `${M.done} rendez-vous tenus sur ${M.total}` : "Pas encore de rendez-vous passé"}</div>${M.prev != null && M.pct != null ? `<div class="ss" style="margin-top:4px">${M.pct >= M.prev ? "Mieux que" : "Moins bien que"} le mois dernier (${M.prev} %)</div>` : ""}</div></div>
   <div class="card g up" style="margin-top:12px;animation-delay:120ms"><div class="row cap" style="margin-bottom:10px"><span>SEMAINE PAR SEMAINE</span><span>FAITS / PRÉVUS</span></div><div class="bars">${M.weeks.map((w, i) => `<div><span style="height:${Math.max(8, w.total / mx * 100)}%"><i class="grow" style="animation-delay:${i * 110}ms;height:${w.total ? w.done / w.total * 100 : 0}%"></i></span><small>${w.done}/${w.total}${w.current ? " ·" : ""}</small></div>`).join("")}</div></div>
   <div class="up" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;animation-delay:180ms">${Object.keys(D.types).map(k => `<div class="g" style="flex:1 1 40%;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:15px">${ico(k)}<div><div class="mono" style="font-size:17px;line-height:1">${M.byType[k] || 0}</div><div style="font-size:10.5px;color:#9a9a9a;margin-top:3px">${{ tiktok: "lives TikTok", twizz: "lives Twizz", custom: "vidéos custom", cam: "sexcams" }[k]}</div></div></div>`).join("")}</div>
-  ${D.streak > 0 ? `<div class="up" style="position:relative;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:18px;background:#f5f5f5;color:#0a0a0a;overflow:hidden;margin-top:12px;animation-delay:240ms"><span style="font-size:22px">✦</span><div><div style="font-size:14px;font-weight:800">${D.streak} jour${D.streak > 1 ? "s" : ""} sans retard</div><div style="font-size:12px;color:#444">Continue comme ça.</div></div><span class="sheen"></span></div>` : ""}
+  ${D.streak > 0 ? `<div class="up" style="position:relative;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:18px;background:linear-gradient(135deg,#fff 0%,#e6e6e6 55%,#b4b4b4 100%);color:#0a0a0a;overflow:hidden;margin-top:12px;animation-delay:240ms"><span style="font-size:22px">✦</span><div><div style="font-size:14px;font-weight:800">${D.streak} jour${D.streak > 1 ? "s" : ""} sans retard</div><div style="font-size:12px;color:#444">Continue comme ça.</div></div><span class="sheen"></span></div>` : ""}
   <button id="out" style="display:block;margin:26px auto 0;font-size:12.5px;font-weight:600;color:#6f6f6f">Se déconnecter (${esc(D.username)})</button>`;
 }
 
@@ -205,9 +230,9 @@ function liveOverlay() {
 /* ---------- affichage ---------- */
 function draw() {
   if (!D) return; const late = D.asks.filter(c => c.state === "late").length, n = D.asks.length;
-  A.innerHTML = ({ today: todayView, week: weekView, asks: asksView, month: monthView }[TAB])() +
-    `<nav class="tabs g">${[["today", "Aujourd'hui"], ["week", "Semaine"], ["asks", "Demandes"], ["month", "Mois"]].map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${l}${k === "asks" && n && TAB !== k ? `<em style="${late ? "" : "background:#f5f5f5;color:#0a0a0a"}">${n}</em>` : ""}</button>`).join("")}</nav>`;
-  A.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; ASK = null; if (TAB === "week") DAY = DAY || D.today; draw(); scrollTo(0, 0); });
+  A.innerHTML = ({ today: todayView, week: weekView, asks: asksView, gains: gainsView, month: monthView }[TAB])() +
+    `<nav class="tabs g">${[["today", "Aujourd'hui"], ["week", "Semaine"], ["asks", "Demandes"], ["gains", "Gains"], ["month", "Mois"]].map(([k, l]) => `<button data-tab="${k}" class="${TAB === k ? "on" : ""}">${l}${k === "asks" && n && TAB !== k ? `<em style="${late ? "" : "background:#f5f5f5;color:#0a0a0a"}">${n}</em>` : ""}</button>`).join("")}</nav>`;
+  A.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; ASK = null; if (TAB === "week") DAY = DAY || D.today; draw(); scrollTo(0, 0); if (TAB === "gains") countUp(); });
   A.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { DAY = b.dataset.day; draw(); });
   A.querySelectorAll("[data-ask]").forEach(b => b.onclick = () => { ASK = b.dataset.ask; draw(); scrollTo(0, 0); });
   A.querySelectorAll("[data-ev]").forEach(b => b.onclick = () => tapEv(b.dataset.ev));

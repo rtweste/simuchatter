@@ -60,6 +60,27 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     let n = 0; for (const d of Object.keys(byDay).sort().reverse()) { if (byDay[d].includes("late")) break; n++; } return n;
   }
 
+  /* ---------- chiffres du compte (net, après la part de Twizz) : aucun nom de fan, aucune part d'agence ni de chatter ---------- */
+  const SRC = { chat: "Messages privés", abo: "Abonnements", live: "Lives", coll: "Collections", push: "Médias push", autre: "Autres" };
+  const catOf = t => { t = String(t || "").toLowerCase(); return t.includes("private") ? "chat" : t.includes("collection") ? "coll" : t.includes("subscri") ? "abo" : t.includes("push") ? "push" : t.includes("stream") || t.includes("live") || t.includes("tip") ? "live" : "autre"; };
+  const r2 = x => Math.round(x * 100) / 100;
+  function gainsOf(modelId) {
+    const t = now(), today = pDate(t), mon = monday(today), m0 = today.slice(0, 8) + "01", p0 = addD(m0, -1).slice(0, 8) + "01", from = parisMs(addD(today, -62), "00:00");
+    let rows = []; try { rows = db.prepare("SELECT type, net, at FROM twizz_tx WHERE model_id = ? AND refund = 0 AND net > 0 AND at >= ?").all(modelId, Math.min(from, parisMs(p0, "00:00"))); } catch (e) { return null; }
+    const day = {}, src = {}, o = { today: 0, week: 0, month: 0, prevSame: 0, prevTotal: 0, n: 0 }, dom = +today.slice(8), tDay = t - parisMs(today, "00:00");
+    rows.forEach(r => { const d = pDate(r.at); day[d] = (day[d] || 0) + r.net;
+      if (d === today) o.today += r.net; if (d >= mon) o.week += r.net;
+      if (d >= m0) { o.month += r.net; o.n++; const c = catOf(r.type); src[c] = (src[c] || 0) + r.net; }
+      else if (d >= p0) { o.prevTotal += r.net; if (+d.slice(8) < dom || (+d.slice(8) === dom && r.at - parisMs(d, "00:00") <= tDay)) o.prevSame += r.net; } });
+    const series = []; for (let i = 29; i >= 0; i--) { const d = addD(today, -i); series.push({ d, v: r2(day[d] || 0) }); }
+    const best = Object.entries(day).sort((a, b) => b[1] - a[1])[0];
+    // ce que ses lives Twizz du planning ont rapporté : ventes « live » pendant le live et la demi-heure qui suit
+    const lives = db.prepare("SELECT * FROM plan_events WHERE model_id = ? AND type = 'twizz' AND slot IS NULL AND status != 'cancelled' AND start_at >= ? AND start_at < ? ORDER BY start_at DESC LIMIT 6").all(modelId, from, t)
+      .map(e => ({ date: pDate(e.start_at), time: pTime(e.start_at), v: r2(rows.filter(r => catOf(r.type) === "live" && r.at >= e.start_at && r.at <= e.start_at + (e.dur_min + 30) * 60e3).reduce((s, r) => s + r.net, 0)) }));
+    return { today: r2(o.today), week: r2(o.week), month: r2(o.month), count: o.n, prevSame: r2(o.prevSame), prevTotal: r2(o.prevTotal), series, lives,
+      best: best ? { d: best[0], v: r2(best[1]) } : null, sources: Object.keys(SRC).map(k => ({ k, label: SRC[k], v: r2(src[k] || 0) })).filter(s => s.v > 0).sort((a, b) => b.v - a.v) };
+  }
+
   /* ---------- rappels sur le téléphone de la modèle, 30 min avant ---------- */
   async function pushTo(accountId, payload) {
     if (!webpush) return 0; let n = 0;
@@ -114,7 +135,7 @@ module.exports = function mount(app, db, auth, admin, ctx) {
     let asks = []; if (hasCustoms()) asks = db.prepare("SELECT * FROM customs WHERE model_id = ? AND status IN ('todo','prod') ORDER BY COALESCE(due_at, 9e15), created_at").all(a.model_id).map(c => ({ ...customEv(c), start_at: c.due_at || null, date: c.due_at ? pDate(c.due_at) : null, time: c.due_at ? pTime(c.due_at) : null, state: c.due_at && c.due_at < t ? "late" : "todo" }));
     return { now: t, today, dayStart: parisMs(today, "00:00"), monday: mon, name: a.model, username: a.username, types: TYPES, week, asks,
       month: { label: new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", month: "long" }).format(t), ...statsOf(a.model_id, mFrom, t), prev: statsOf(a.model_id, prevFrom, mFrom).pct, weeks, byType },
-      streak: streakOf(a.model_id), push: { key: vapidKey(), on: !!db.prepare("SELECT 1 FROM model_push WHERE account_id = ?").get(a.id) } };
+      streak: streakOf(a.model_id), gains: gainsOf(a.model_id), push: { key: vapidKey(), on: !!db.prepare("SELECT 1 FROM model_push WHERE account_id = ?").get(a.id) } };
   }));
   const myEv = (req) => { const id = +String(req.params.id).replace(/^e/, ""), e = db.prepare("SELECT * FROM plan_events WHERE id = ? AND model_id = ?").get(id, req.acc.model_id); if (!e || e.status === "cancelled") throw fail("Rendez-vous introuvable", 404); return e; };
   app.post("/api/espace/ev/:id/done", mauth, wrap(async req => { const e = myEv(req), on = !(req.body && req.body.done === false);
