@@ -748,28 +748,6 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
     if (b.retry && v.status === "failed") db.prepare("UPDATE twizz_pres SET status = 'queued', error = NULL WHERE id = ?").run(id);
     return { ok: true }; }));
   // retirer une vidéo de présentation du profil Twizz (depuis Profils Twizz) ; son fichier reste dans la banque du site
-  // téléchargement d'une vidéo de présentation en ligne sur Twizz (celles des créatrices de l'agence uniquement) ; ?check=1 : dit seulement si c'est possible
-  app.get("/api/twizz/profile/:cid/pres/:did/download", auth, founder, async (req, res) => {
-    try {
-      const c = needPw(okC(req.params.cid)), v = (await presStats(c.id)).find(x => x.id === str(req.params.did)); if (!v) return res.status(404).json({ error: "Vidéo introuvable sur le profil Twizz" });
-      const url = v.url; if (!/^https:\/\//i.test(url)) return res.status(400).json({ error: "Twizz ne donne pas d'adresse pour cette vidéo" });
-      const host = new URL(url).hostname; if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[)/i.test(host) || !host.includes(".")) return res.status(400).json({ error: "Adresse refusée" });
-      const day = v.from ? new Date(v.from).toISOString().slice(0, 10) : "sans-date", base = `presentation-${String(c.label || c.username || "modele").replace(/[^\w.-]+/g, "_")}-${day}`;
-      const hd = { Referer: "https://www.twizz.com/", Origin: "https://www.twizz.com", "User-Agent": "Mozilla/5.0" };
-      if (/\.m3u8(\?|$)/i.test(url)) {   // vidéo en flux : ffmpeg la recolle en un seul MP4
-        if (req.query.check) return res.json({ ok: true });
-        const { spawn } = require("child_process"), ff = spawn("ffmpeg", ["-loglevel", "error", "-headers", `Referer: ${hd.Referer}\r\nOrigin: ${hd.Origin}\r\n`, "-i", url, "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "frag_keyframe+empty_moov", "-f", "mp4", "pipe:1"]);
-        let sent = false; ff.on("error", () => { if (!sent && !res.headersSent) res.status(500).json({ error: "Conversion indisponible sur le serveur" }); });
-        ff.stdout.once("data", () => { sent = true; }); res.setHeader("Content-Type", "video/mp4"); res.setHeader("Content-Disposition", `attachment; filename="${base}.mp4"`);
-        ff.stdout.pipe(res); req.on("close", () => ff.kill("SIGKILL")); return; }
-      const ac = new AbortController(), r = await fetch(url, { headers: hd, signal: ac.signal }); if (!r.ok || !r.body) { ac.abort(); return res.status(502).json({ error: `Twizz a refusé le fichier (code ${r.status})` }); }
-      if (req.query.check) { ac.abort(); return res.json({ ok: true }); }
-      const ct = str(r.headers.get("content-type")) || "video/mp4", ext = (url.split("?")[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || (ct.includes("quicktime") ? "mov" : ct.includes("webm") ? "webm" : "mp4");
-      res.setHeader("Content-Type", ct); const len = r.headers.get("content-length"); if (len) res.setHeader("Content-Length", len);
-      res.setHeader("Content-Disposition", `attachment; filename="${base}.${ext.toLowerCase()}"`); req.on("close", () => { if (!res.writableEnded) ac.abort(); });
-      require("stream").Readable.fromWeb(r.body).on("error", () => res.destroy()).pipe(res);
-    } catch (e) { if (!res.headersSent) res.status(400).json({ error: e.message || "Erreur" }); }
-  });
   app.delete("/api/twizz/profile/:cid/pres/:did", auth, founder, wrap(async req => { const c = needPw(okC(req.params.cid)), did = str(req.params.did);
     await call(c.id, "DELETE", `/discover/${encodeURIComponent(did)}`); db.prepare("UPDATE twizz_pres SET discover_id = NULL WHERE creator_id = ? AND discover_id = ?").run(c.id, did); PSTATS.delete(c.id);
     log(req.user.id, "a", `Vidéo de présentation retirée du profil de **${c.label}**`, ""); return { ok: true }; }));
