@@ -285,15 +285,26 @@ module.exports = function mount(app, db, auth, admin, { gest }) {
       if (!db.prepare("SELECT 1 FROM twizz_creators").get()) await loadCreators();
       const mapped = db.prepare("SELECT * FROM twizz_creators WHERE model_id IS NOT NULL AND COALESCE(no_sales, 0) = 0").all();
       const from = ymd(Math.min(now() - 864e5, status.lastSync ? status.lastSync - 864e5 : now())), to = ymd(now() + 864e5);
+      let okCount = 0, lastErr = null;
       for (const c of mapped) {
-        for (let page = 0; page < 6; page++) {
-          const q = new URLSearchParams({ creatorId: c.twizz_id, includeStats: "true", fromDate: from, toDate: to, type: "month", offset: String(page * 15), limit: "15" });
-          const j = await get("/earning/twizz/stats?" + q);
-          const L = (j.data && j.data.detailPaymentReport) || [];
-          let fresh = 0; L.forEach(it => fresh += ingest(it, c.twizz_id, c.model_id)); added += fresh;
-          if (L.length < 15 || !fresh) break;   // plus rien de nouveau : on s'arrête là
+        try {
+          for (let page = 0; page < 6; page++) {
+            const q = new URLSearchParams({ creatorId: c.twizz_id, includeStats: "true", fromDate: from, toDate: to, type: "month", offset: String(page * 15), limit: "15" });
+            const j = await get("/earning/twizz/stats?" + q);
+            const L = (j.data && j.data.detailPaymentReport) || [];
+            let fresh = 0; L.forEach(it => fresh += ingest(it, c.twizz_id, c.model_id)); added += fresh;
+            if (L.length < 15 || !fresh) break;   // plus rien de nouveau : on s'arrête là
+          }
+          okCount++;
+        } catch (e) {
+          lastErr = e;
+          // créatrice qui a quitté l'agence côté Twizz : on la retire de la synchro pour qu'elle ne bloque plus tout le reste
+          if (/not managed by this manager/i.test(e.message)) { db.prepare("UPDATE twizz_creators SET no_sales = 1 WHERE twizz_id = ?").run(c.twizz_id); console.error(`Twizz : ${c.label || c.twizz_id} n'est plus dans l'agence, retirée de la synchro`); }
+          else console.error(`Twizz : échec sur ${c.label || c.twizz_id} : ${e.message}`);
         }
       }
+      // on ne fait échouer la synchro que si TOUTES les créatrices ont planté (vrai souci de connexion)
+      if (okCount === 0 && lastErr) throw lastErr;
       Object.assign(status, { ok: true, error: null, at: now(), lastSync: now(), fails: 0, pausedUntil: null }); saveStatus();
       matchCustoms();
       if (added) console.log(`Twizz : ${added} transaction(s) importée(s)${reason ? " (" + reason + ")" : ""}`);
