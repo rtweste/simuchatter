@@ -55,6 +55,7 @@ const ICONS = {
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   euro: '<path d="M18 7.5A7 7 0 1 0 18 16.5"/><path d="M4 10.5h9M4 13.5h9"/>',
   gauge: '<path d="M3.5 17a9 9 0 1 1 17 0"/><path d="M12 13l4.5-4.5"/><circle cx="12" cy="13" r="1.4"/>',
+  ile: '<path d="M3 19c2.500-3 5.500-4 9-4s6.500 1 9 4"/><path d="M12.500 15c.8-3 .6-5.500-.5-8"/><path d="M12 7c-2-2.600-5-2.600-7-.6 2.600-.4 4.800-.1 7 .6zM12 7c2-2.600 5-2.600 7-.6-2.600-.4-4.800-.1-7 .6zM12 7c-2.600.4-4 2.200-4 4.600 1-2 2.200-3.400 4-4.600zM12 7c2.600.4 4 2.200 4 4.600-1-2-2.200-3.400-4-4.600z"/>',
   spark: '<path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/><path d="M19 3v3M17.5 4.5h3"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4.5V8"/><circle cx="12" cy="3.5" r="1"/><path d="M9 14h.01M15 14h.01"/>',
   film: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/><path d="M3 9h2M3 15h2M19 9h2M19 15h2"/>',
@@ -112,6 +113,8 @@ const MODULES = [
     desc: "Le feed et les vidéos de présentation des créatrices sur Twizz : file d'attente et publication automatique." },
   { id: "twizz-profil", label: "Profils Twizz", href: "/twizz-profil", icon: "spark", section: "Fondateur", roles: ["admin"], only: ["founder"], nodock: ["admin"],
     desc: "Les collections de chaque modèle sur Twizz, sans se connecter à Twizz." },
+  { id: "ile", label: "Île", href: "/ile/", icon: "ile", section: "Fondateur", roles: ["admin"], only: ["founder"], when: me => !!me.ile, nodock: ["admin"],
+    desc: "Ton île : chaque vente y fait tomber de l'argent." },
   { id: "planning-modeles", label: "Planning modèles", href: "/planning-modeles", icon: "calendar", section: "Manager", roles: ["admin"], nodock: ["admin"], hide: ["assistant"],
     desc: "Les rendez-vous de chaque modèle (lives TikTok, lives Twizz, vidéos custom, sexcams), heure par heure, et leur espace sur téléphone." },
   { id: "trafic", label: "Trafic", href: "/trafic", icon: "users", section: "Fondateur", roles: ["admin"], only: ["founder"], nodock: ["admin"],
@@ -148,7 +151,7 @@ const MGR_MENU = [[null, "home"], ["Au quotidien", "planning", "g-ventes", "g-ms
   ["Communication", "chat"], ["Réglages", "g-reg", "profil", "parametres"]];
 // fondateur : menu épuré depuis que le chatting est confié à une agence (les autres pages restent accessibles par leur adresse)
 const FOUNDER_GROUPS = { "g-mod": { label: "Modèles", icon: "spark", tabs: [["creatrices", "Fiches"], ["admin#crea", "Gestion des modèles"]] }, "g-reg": { label: "Réglages", short: "Réglages", icon: "crown", nodock: 1, tabs: [["fondateur", "Réglages"]] } };
-const FOUNDER_MENU = [[null, "home", "g-msg", "agence", "compta", "g-mod", "planning-modeles", "publications", "trafic", "twizz-profil"], ["Réglages", "g-reg", "profil", "parametres"]];
+const FOUNDER_MENU = [[null, "home", "g-msg", "agence", "compta", "g-mod", "planning-modeles", "publications", "trafic", "twizz-profil", "ile"], ["Réglages", "g-reg", "profil", "parametres"]];
 const MGR_HASH = ["crea", "reg", "stel"];   // onglets de Gestion rangés ailleurs dans le menu
 const mgrKey = active => active === "admin" && MGR_HASH.includes(location.hash.slice(1)) ? "admin#" + location.hash.slice(1) : active;
 function mgrMods(me, base) {

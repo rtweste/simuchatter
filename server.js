@@ -329,6 +329,7 @@ app.get("/api/me", auth, (req, res) => {
     viewAs: req.viewAs ? { username: req.user.username, real: req.realUser.username } : null,
     celebrate: !req.viewAs && COMM ? COMM.celebrate(req.user.id) : null,
     voiceNeeded: !req.viewAs && req.user.role === "chatter" && VOICE ? VOICE.needed(req.user.id) : false,
+    ile: !!(app.locals.ileOf && app.locals.ileOf(req)),
     inbox: req.user.rk !== "founder" && app.locals.inboxOf ? app.locals.inboxOf(req) : false });
 });
 // nouvelle version de la vidéo : les élèves déjà inscrits la regardent une fois (une seule réinitialisation)
@@ -625,6 +626,7 @@ require("./parcours")(app, db, auth, admin, { gest: GEST, notify: NOTIFY, inbox:
 require("./twizz-ai")(app, db, auth, admin, { twizz: TWIZZ, inbox: INBOX, notify: NOTIFY, gest: GEST, dataDir: path.dirname(DB_PATH) });   // IA de secours (Grok) quand un chatter manque
 require("./mplan")(app, db, auth, admin, { gest: GEST, notify: NOTIFY, dataDir: path.dirname(DB_PATH) });   // planning des modèles et leur espace sur téléphone
 require("./twizz-creator")(app, db, auth, admin, { gest: GEST, notify: NOTIFY, dataDir: path.dirname(DB_PATH) });   // publications et vidéos de présentation (compte de chaque créatrice)
+require("./ile")(app, db, auth);   // l'Île Stellads : le jeu du fondateur, nourri par les vraies ventes
 require("./controle")(app, db, auth, admin);   // « À vérifier » : ventes automatiques et médias offerts qui sortent des clous
 require("./profile")(app, db, auth, { bcrypt, PERM });   // Mon profil, Paramètres, carte de profil dans le chat   // notifications sur le téléphone, invitations, premier lancement
 require("./announce")(app, db, auth, admin, { gest: GEST });   // annonces importantes / urgentes : bandeau, écran bloquant, suivi de lecture   // comptes désactivés depuis 24 h : supprimés (historique gardé)   // alertes du shift en cours (cloche manager, salle de contrôle)
