@@ -10,8 +10,10 @@ module.exports = function mount(app, db, auth) {
     CREATE TABLE IF NOT EXISTS ile_jours (user_id INTEGER NOT NULL, jour TEXT NOT NULL, etat TEXT NOT NULL, PRIMARY KEY (user_id, jour));`);
   const get = k => { const r = db.prepare("SELECT value FROM settings WHERE key = ?").get(k); return r ? r.value : null; };
   const set = (k, v) => db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(k, String(v));
-  // seules les ventes faites après l'installation de l'île comptent
-  if (!get("ile_t0")) set("ile_t0", Date.now());
+  // seules les ventes faites après ce moment comptent
+  // remise à zéro demandée le 28/12 : l'île repart de rien et compte la journée en cours (de 1 h à 1 h, heure de Paris)
+  if (get("ile_raz") !== "1") { const j = new Date(Date.now() - 36e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    set("ile_t0", Math.min(Date.now(), Date.parse(j + "T01:00:00+01:00"))); db.exec("UPDATE ile SET etat = NULL, sid = NULL"); set("ile_raz", "1"); }
   const T0 = +get("ile_t0"), DIR = path.join(__dirname, "ile"), vrai = req => req.realUser || req.user;
   // l'île est à un seul joueur : le premier fondateur qui l'ouvre. Les autres ne la voient pas.
   const joueur = u => { if (!u || u.rk !== "founder") return false; const j = get("ile_joueur"); return !j || +j === u.id; };
