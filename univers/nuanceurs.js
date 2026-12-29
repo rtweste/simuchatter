@@ -71,10 +71,16 @@ precision highp float;in vec2 v;out vec4 o;uniform sampler2D tC,tB;uniform vec2 
 export const OEIL = `#version 300 es
 precision highp float;out vec4 o;uniform sampler2D tC,tE;uniform float uV,uCle,uMin,uMax;void main(){float s=0.,w=0.;for(int i=0;i<8;i++)for(int j=0;j<6;j++){vec2 u=(vec2(i,j)+.5)/vec2(8.,6.);float k=1.-.6*length(u-.5);vec3 c=texture(tC,u).rgb;s+=log(dot(c,vec3(.25,.6,.15))+1e-6)*k;w+=k;}float e=clamp(uCle/exp(s/w),uMin,uMax),a=texelFetch(tE,ivec2(0),0).r;if(!(a>0.))a=e;o=vec4(exp(mix(log(a),log(e),uV)),0.,0.,1.);}`;
 export const FINAL = `#version 300 es
-precision highp float;precision highp sampler3D;in vec2 v;out vec4 o;uniform sampler2D tV,tG,tB,tE;uniform float uT,uBlanc,uLu,uNoir;uniform vec2 R;
+precision highp float;precision highp sampler3D;in vec2 v;out vec4 o;uniform sampler2D tV,tG,tB,tE;uniform float uT,uBlanc,uLu,uNoir,uMasq;uniform vec2 R;
 uniform vec4 uE;uniform vec3 uEt;uniform mat3 uM;uniform vec2 uF;uniform sampler3D tN;uniform float uH;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 x){x*=mat3(.59719,.35458,.04823,.07600,.90834,.01566,.02840,.13383,.83777);x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(x*mat3(1.60475,-.53108,-.07367,-.10208,1.10813,-.00605,-.00327,-.07276,1.07602),0.,1.);}
-void main(){vec4 k=texture(tV,v);vec3 c=k.rgb+texture(tG,v).rgb*mix(.25,1.,k.a);
+void main(){vec4 k=texture(tV,v);vec3 c=k.rgb+texture(tG,v).rgb*mix(.25*(1.-uMasq),1.,k.a);
  if(uE.w>0.){vec3 rd=normalize(uM*vec3((v*2.-1.)*uF,-1.));float b=dot(uE.xyz,rd),q=b*b-dot(uE.xyz,uE.xyz)+uE.w*uE.w;float im=sqrt(max(0.,dot(uE.xyz,uE.xyz)-b*b))/uE.w;if(b>0.){if(q>0.){vec3 n=normalize(rd*(b-sqrt(q))-uE.xyz);float mu=dot(n,-rd);float a=uH*.02;vec3 m=vec3(n.x*cos(a)+n.z*sin(a),n.y,n.z*cos(a)-n.x*sin(a));float g=textureLod(tN,m*1.3+uH*.004,0.).g*.45+textureLod(tN,m*3.7-uH*.006,0.).g*.35+textureLod(tN,m*9.+uH*.01,0.).r*.2;c=uEt*(.35+.65*pow(mu,.55))*(.45+1.1*pow(g,1.6))*42.;}else{float t=atan(dot(rd,uM[1]),dot(rd,uM[0]));float f=textureLod(tN,vec3(cos(t),sin(t),uH*.012+im*.07)*.9,0.).g;c+=uEt*(exp(-(im-1.)*7.)*(.5+1.6*f*f)*9.+.8/(im*im*im));}}}
  c=mix(c,texture(tB,v).rgb,uLu);float e=texelFetch(tE,ivec2(0),0).r;c*=e;vec2 q=v-.5;c*=1.-dot(q,q)*.55;{float g=dot(c,vec3(.3,.6,.1));c=max(vec3(0.),mix(vec3(g),c,1.14));}c=aces(c*1.15);c=pow(c,vec3(1./2.2));c=mix(c,vec3(1.),uBlanc*uBlanc*(3.-2.*uBlanc));float l=dot(c,vec3(.3,.6,.1));c+=(h(gl_FragCoord.xy+fract(uT*7.3)*311.)-.5)*(.012+.022*(1.-l)*smoothstep(.0,.08,l));o=vec4(c*(1.-uNoir),1.);}`;
+
+// le ciel vu d'un monde : des milliers d'étoiles fixes, serrées le long du disque de la galaxie
+export const VOUTE_V = `#version 300 es
+precision highp float;layout(location=0) in vec4 a;layout(location=1) in vec4 b;uniform mat3 uM;uniform vec2 uF;uniform float uPx,uE;out vec3 c;out float s;void main(){vec3 q=transpose(uM)*a.xyz;float z=-q.z;gl_Position=vec4(q.xy/uF,0.,z);if(z<=0.)gl_Position=vec4(9.,9.,0.,1.);s=a.w>20.?1.:clamp(a.w*uPx/900.,.8,3.2);gl_PointSize=a.w>20.?min(a.w*uPx/900.,500.):s*2.4;c=b.rgb*b.a*uE;}`;
+export const VOUTE_F = `#version 300 es
+precision highp float;in vec3 c;in float s;out vec4 o;void main(){vec2 p=(gl_PointCoord*2.-1.)*s*1.2;o=vec4(c*exp(-dot(p,p)*1.5)*smoothstep(1.44*s*s,.5*s*s,dot(p,p)),0.);}`;

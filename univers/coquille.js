@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), D = document; let actuel = null, vena
 const lit = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw Error(r.status); return r.json(); };
 // une panne du serveur n'est pas « pas d'univers » : on attend qu'il réponde. Et la copie d'ici sert si elle est plus avancée.
 const etatServeur = (async () => { let q; for (;;) try { q = await lit('/api/univers'); break; } catch (e) { await new Promise(o => setTimeout(o, 1500)); } try { const l = JSON.parse(localStorage.getItem('univers')); if (l && q.etat && l.graine === q.etat.graine && (l.ph > q.etat.ph || l.ph === q.etat.ph && (l.ph === 2 ? l.t > q.etat.t : l.x > q.etat.x))) q.etat = l; } catch (e) {} return q; })();
-addEventListener('pagehide', () => { try { const e = actuel?.contentWindow.univers?.etat?.(); if (e) localStorage.setItem('univers', JSON.stringify(e)); } catch (x) {} });
+const copie = () => { try { const e = actuel?.contentWindow.univers?.etat?.(); if (e) localStorage.setItem('univers', JSON.stringify(e)); } catch (x) {} }; addEventListener('pagehide', copie); setInterval(() => { if (parti && !D.hidden) copie(); }, 5000);
 // carte graphique qui décroche : on recharge le monde, pas la page
 let tPerdu = 0; window.perdu = () => { if (performance.now() - tPerdu < 5000) return; tPerdu = performance.now(); charge(ver); };
 // l'état : du monde en cours s'il y en a un, sinon de la dernière sauvegarde
