@@ -1,6 +1,0 @@
-// Les disques sont calculés à part : l'image n'attend jamais. Un seul message à la fois par galaxie.
-import { disqueDe } from './disque.js';
-const D = new Map();
-export function traite(m) { if (m.k === 'oublie') { D.delete(m.cle); return null; } let d = D.get(m.cle); if (m.k === 'garde') return d ? { k: 'garde', cle: m.cle, garde: d.garde() } : null; if (!d) { d = disqueDe(m.g, m.T, m.f, { garde: m.garde, ...(m.options || {}) }); const s = m.source && D.get(m.source); if (s && !m.garde && m.T - d.t0 < 60 && s.n === d.n) { d.X.set(s.X); d.V.set(s.V); d.age.set(s.age); } /* la rencontre part du disque qu'on regardait déjà */ D.set(m.cle, d); }
-  if (m.garde === undefined || d.t < m.T) { const fin = performance.now() + (m.budget || 1e9); while (d.t + d.dtMy <= m.T && performance.now() < fin) d.pas(); if (d.t + d.dtMy <= m.T) return { k: 'encore', cle: m.cle, reste: (m.T - d.t) / d.dtMy }; } if (m.suivant) d.pas(); const c = d.cartes(m.N || 192), P = d.points(m.np || 9000); return { k: 'carte', cle: m.cle, ...c, P, tu: d.tu, rd: d.rd, rc: d.rc, comp: d.comp || null }; }
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) onmessage = ({ data }) => { const r = traite(data); if (r) postMessage(r, r.k === 'carte' ? [r.A.buffer, r.Z.buffer, r.P.buffer] : r.k === 'garde' ? [r.garde.d] : []); };
