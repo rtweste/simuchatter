@@ -11,7 +11,10 @@ module.exports = function mount(app, db, auth) {
   app.get("/univers", (req, res, next) => (req.path.endsWith("/") ? next() : res.redirect(302, "/univers/")));
   app.get(["/univers/", "/univers/index.html"], porte, (req, res) => res.set("Cache-Control", "no-cache").sendFile(path.join(DIR, "index.html")));
   app.use("/univers", auth, moi, express.static(DIR, { index: false, setHeaders: r => r.set("Cache-Control", "private, no-cache") }));
-  app.get("/api/univers/version", auth, moi, (req, res) => res.set("Cache-Control", "no-store").json(V));
+  app.get("/api/univers/version", auth, moi, (req, res) => res.set("Cache-Control", "no-store").json({ ...V, d: V.t ? Math.round((Date.now() - V.t) / 1000) : null }));
+  // la progression affichée en bas : Claude l'écrit avec une clé qui ne sert qu'à ça (seule son empreinte est ici)
+  app.get("/api/univers/mot", (req, res) => { const k = crypto.createHash("sha256").update(String(req.query.k || "")).digest("hex"); if (k !== "16d78bbedf87778fee8634b18e06c7bb38b5242280b48a8b9375855b39b1f0f4") return res.status(404).end();
+    V.mot = String(req.query.m || "").replace(/[^\p{L}\p{N} .,:;!?'’-]/gu, "").slice(0, 90); V.p = Math.max(0, Math.min(100, +req.query.p || 0)); V.t = Date.now(); res.set("Cache-Control", "no-store").type("text").send("ok " + V.p + " " + V.mot); });
   app.get("/api/univers", auth, moi, (req, res) => { const r = db.prepare("SELECT etat FROM univers WHERE user_id = ?").get(req.user.id); let etat = null; try { etat = r && r.etat ? JSON.parse(r.etat) : null; } catch (e) {} res.json({ etat }); });
   app.post("/api/univers", auth, moi, express.text({ type: "text/plain", limit: "1mb" }), (req, res) => { let e; try { e = JSON.parse(req.body); } catch (x) {} if (!e || !Number.isFinite(e.graine) || !Number.isFinite(e.ph)) return res.status(400).json({ error: "État illisible" });
     // un seul univers, et il ne revient jamais en arrière
