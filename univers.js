@@ -4,7 +4,7 @@ module.exports = function mount(app, db, auth) {
   db.exec("CREATE TABLE IF NOT EXISTS univers (user_id INTEGER PRIMARY KEY, etat TEXT, maj INTEGER)");
   const DIR = path.join(__dirname, "univers"), ouvert = req => !!(app.locals.ileOf && app.locals.ileOf(req));
   // l'empreinte des fichiers : quand elle change, la page ouverte va chercher la nouvelle partie toute seule
-  const emp = f => crypto.createHash("sha1").update(f.map(n => fs.readFileSync(path.join(DIR, n))).join("\n")).digest("hex").slice(0, 10), l = fs.readdirSync(DIR).filter(n => /\.(js|html)$/.test(n)).sort();
+  const emp = f => crypto.createHash("sha1").update(f.map(n => fs.readFileSync(path.join(DIR, n))).join("\n")).digest("hex").slice(0, 10), l = fs.readdirSync(DIR, { recursive: true }).filter(n => /\.(js|html)$/.test(n)).sort();
   const V = { v: emp(l.filter(n => !["son.js", "coquille.js", "index.html"].includes(n))), s: emp(["son.js"]), mot: "" }; try { V.mot = JSON.parse(fs.readFileSync(path.join(DIR, "chantier.json"), "utf8")).mot || ""; } catch (e) {}
   const moi = (req, res, next) => (ouvert(req) ? next() : res.status(403).json({ error: "L'univers n'est pas ouvert à ce compte" }));
   const porte = (req, res, next) => { if (!req.cookies.tok) return res.redirect(302, "/"); auth(req, res, () => (ouvert(req) ? next() : res.redirect(302, "/home"))); };

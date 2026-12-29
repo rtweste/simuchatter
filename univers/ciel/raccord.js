@@ -1,0 +1,19 @@
+// Le lien avec la page : la matière de lois.js entre, une image sort. Le temps est celui de la page (E.t, en My), il ne recule jamais.
+import { Ciel, sm } from './ciel.js'; import { Rendu } from './rendu.js';
+const pres = (a, b) => { const d = b - a; return d - Math.round(d); };
+// un univers déjà commencé, sans ciel gardé : on refait son passé à partir de la matière d'aujourd'hui, plus diffuse hier
+export function rattrape(graine, pics, T) { const t0 = Math.min(40, Math.floor(T)), c = new Ciel({ graine, t: t0 }); c.src = 1; while (c.temps < T - 1e-9) { if ((c.t - t0) % 6 === 0) { const k = Math.pow(c.t / T, 1.8); c.matiere(pics.map(p => [p[0], p[1], p[2], p[3] * k])); } c.avance(Math.min(1, T - c.temps)); } c.matiere(pics); c.evenements(); return c; }
+export class Raccord {
+  constructor(gl, { graine, etat = null, gardes = null, qualite = 1, ouvrier = true, grossit = 6, bruit = null } = {}) { this.graine = graine; this.ciel = etat ? new Ciel({ graine, etat }) : null; this.rendu = gl ? new Rendu(gl, { qualite, ouvrier, bruit }) : null; if (gardes && this.rendu) this.rendu.gardes = gardes; this.grossit = grossit; this.app = etat ? 1 : 0; this.id = null; this.dn = -1; }
+  // à chaque photo de lois.js ; T = âge de l'univers
+  photo(pics, T) { if (!pics?.length) return; if (!this.ciel) this.ciel = rattrape(this.graine, pics, T); else { this.vers(T); this.ciel.matiere(pics); } this.dn = -1; }
+  vers(T) { const c = this.ciel; if (c && T > c.temps) c.avance(T - c.temps); }
+  // la galaxie assez grande dans le champ ; on ne la lâche pas pour un rien
+  choisit({ pos, M }, g) { let b = null, m = .06; for (const x of g) { if (x.etoiles < 3e6) continue; const r = x.p.map((v, i) => pres(pos[i], v)), d = Math.max(1e-6, Math.hypot(...r)), R = x.rayon * this.grossit, devant = -(r[0] * M[6] + r[1] * M[7] + r[2] * M[8]); if (devant < d * .78 && d > R * 2) continue; const a = R / d * (x.id === this.id ? 1.5 : 1); if (a > m) { m = a; b = x; } } this.id = b ? b.id : null; return b; }
+  // à appeler dans la cible HDR, après le volume de la page
+  image({ cible, w, h, cam, dt, T, systeme = null, expo = 1, profondeur = false }) { this.vers(T); const c = this.ciel; if (!c) return null; this.app = Math.min(1, this.app + dt / 20); const galaxies = c.galaxies(), fusions = c.fusions(), g = this.choisit(cam, galaxies), r = this.rendu.dessine({ cible, w, h, cam, dt, T: c.temps, galaxies, fusions, pres: g ? g.id : null, systeme, grossit: this.grossit, expo: expo * sm(0, 1, this.app), profondeur }); return { ...r, galaxie: g, evenements: c.evenements() }; }
+  // le volume va dans l'image réduite (lissée dans le temps), les points dans l'image pleine
+  deuxTemps({ reduite, pleine, cam, dt, T, expo, vu = 1, suivante = null }) { this.vers(T); const c = this.ciel; if (!c) return null; this.app = Math.min(1, this.app + dt / 20); const galaxies = this.gx = c.galaxies(), e = expo * sm(0, 1, this.app) * vu; if (e < 1e-4) return null; const g = this.choisit(cam, galaxies), o = { cam, dt, T: c.temps, galaxies, fusions: c.fusions(), pres: g ? g.id : null, grossit: this.grossit, expo: e }, r = this.rendu.dessine({ ...o, cible: reduite, w: reduite.w, h: reduite.h, lointaines: false, sansPoints: true }), gl = this.rendu.g; gl.bindFramebuffer(gl.FRAMEBUFFER, pleine.f); gl.viewport(0, 0, pleine.w, pleine.h); this.rendu.loin({ L: r.L, pr: r.pr, galaxies, M: cam.M, F: cam.F, pos: cam.pos, h: pleine.h, grossit: this.grossit, expo: e }); if (r.pr) this.rendu.points({ L: r.L, M: cam.M, F: cam.F, h: pleine.h, expo: e }); gl.disable(gl.BLEND); gl.bindVertexArray(null); c.evenements(); if (suivante != null) { const x = galaxies.find(q => q.id === suivante); if (x && !x.fusion) this.rendu.prepare(x, c.temps); } return g; }
+  etat() { return this.ciel?.etat() || null; }
+  garde() { return this.rendu.garde(); }
+}
