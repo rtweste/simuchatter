@@ -52,7 +52,7 @@
 @media(max-width:1250px){.pl-r2{grid-template-columns:repeat(3,minmax(0,1fr))}.pl-big{font-size:38px}}
 @media(max-width:980px){.plt{padding:20px 16px 90px}.pl-r1,.pl-r3{grid-template-columns:1fr}.pl-r2{grid-template-columns:repeat(2,minmax(0,1fr))}.pl-hd h1{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.pl-rise,.pl-sub i{animation:none}.pl-cd,.pl-md .bar i{transition:none}}`;
-  let D = null, DAYS = "quinzaine", root = null;
+  let D = null, DAYS = "jour", root = null;
   const ago = t => { if (!t) return "aucune vente Twizz lue pour l'instant"; const m = Math.round((Date.now() - t) / 60e3); return "Dernière vente lue sur Twizz " + (m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : m < 1440 ? "il y a " + Math.round(m / 60) + " h" : "il y a " + Math.round(m / 1440) + " j"); };
   function count(el, to) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, from = +el.dataset.v || 0; el.dataset.v = to;

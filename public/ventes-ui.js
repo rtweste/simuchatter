@@ -121,7 +121,7 @@ window.VENTES = (() => {
 @media(max-width:760px){.vh{width:70px;right:14px;bottom:104px}.vh .bb,.vh .ti,.vh .cf{display:none!important}.vh .r1{inset:-5px}.vh .r2{inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px)}.vh .cr{top:-34px;width:40px;margin-left:-20px}}
 @media(prefers-reduced-motion:reduce){.vh,.vh .hb,.vh .sh,.vh .r2,.vh .cr,.vh .bb,.vh-band,.vh.rec .md,.vh.rec .gl{animation:none!important}.vh .cf{display:none}}
 @media(prefers-reduced-motion:reduce){.vt-dot,.vt-c,.vt-r,.vt-line,.vt-r.fresh::after{animation:none!important}.vt-line{stroke-dashoffset:0}}`;
-  let host = null, V = null, PER = "quinzaine", CAT0 = "", MOD = null, Q = "", LIMIT = 60, SEEN = null, FRESH = new Set(), HI = null, models = [], qT = 0;
+  let host = null, V = null, PER = "jour", CAT0 = "", MOD = null, Q = "", LIMIT = 60, SEEN = null, FRESH = new Set(), HI = null, models = [], qT = 0;
   const q = s => host.querySelector(s);
   async function load(per) {
     if (per) PER = per; if (!host) return;
