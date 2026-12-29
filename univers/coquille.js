@@ -11,7 +11,7 @@ let tPerdu = 0; window.perdu = () => { if (performance.now() - tPerdu < 5000) re
 window.etatDe = async () => actuel?.contentWindow.univers?.etat?.() || (await etatServeur).etat || null;
 window.matiereDe = async () => actuel?.contentWindow.univers?.matiere?.() || null;
 window.garde = e => fetch('/api/univers', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(e), keepalive: true }).catch(() => {});
-window.entend = e => { try { son?.suit(e); } catch (x) {} }; window.evene = (k, o) => { try { son?.evene(k, o); } catch (x) {} }; window.enMarche = () => parti;
+window.entend = e => { try { son?.suit(e); const m = Math.max(e.lieu?.monde || 0, .6 * (e.lieu?.galaxie || 0)); fond.volume += (.7 - .42 * m - fond.volume) * .01; } catch (x) {} }; window.evene = (k, o) => { try { son?.evene(k, o); } catch (x) {} }; window.enMarche = () => parti;
 window.pret = w => { if (!venant || venant.contentWindow !== w) return; const a = actuel, n = venant; venant = null; actuel = n; n.classList.add('on'); w.focus(); if (a) setTimeout(() => { a.contentWindow.univers?.fin?.(); a.remove(); }, 4300); };
 function charge(v) { if (venant) venant.remove(); venant = D.createElement('iframe'); venant.src = 'monde.html?v=' + v; venant.allow = 'autoplay; fullscreen'; venant.title = 'Univers'; D.body.insertBefore(venant, $('seuil')); }
 // un fond sonore en vrai fichier, joué comme n'importe quelle vidéo : il ne dépend pas du son fabriqué en direct
