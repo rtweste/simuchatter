@@ -21,6 +21,8 @@ module.exports = function mount(app, db, auth) {
   // la progression affichée en bas : Claude l'écrit avec une clé qui ne sert qu'à ça (seule son empreinte est ici)
   app.get("/api/univers/mot", (req, res) => { const k = crypto.createHash("sha256").update(String(req.query.k || "")).digest("hex"); if (k !== "16d78bbedf87778fee8634b18e06c7bb38b5242280b48a8b9375855b39b1f0f4") return res.status(404).end();
     V.mot = String(req.query.m || "").replace(/[^\p{L}\p{N} .,:;!?'’-]/gu, "").slice(0, 90); V.p = Math.max(0, Math.min(100, +req.query.p || 0)); V.t = Date.now(); res.set("Cache-Control", "no-store").type("text").send("ok " + V.p + " " + V.mot); });
+  let diag = null; app.post("/api/univers/diag", auth, moi, express.json({ limit: "8kb" }), (req, res) => { diag = { recu: new Date().toISOString(), ...req.body }; res.json({ ok: true }); });
+  app.get("/api/univers/diag", (req, res) => { const k = crypto.createHash("sha256").update(String(req.query.k || "")).digest("hex"); if (k !== "16d78bbedf87778fee8634b18e06c7bb38b5242280b48a8b9375855b39b1f0f4") return res.status(404).end(); res.set("Cache-Control", "no-store").type("text").send(JSON.stringify(diag, null, 1)); });
   app.get("/api/univers", auth, moi, (req, res) => { const r = db.prepare("SELECT etat FROM univers WHERE user_id = ?").get(req.user.id); let etat = null; try { etat = r && r.etat ? JSON.parse(r.etat) : null; } catch (e) {} res.json({ etat }); });
   app.post("/api/univers", auth, moi, express.text({ type: "text/plain", limit: "1mb" }), (req, res) => { let e; try { e = JSON.parse(req.body); } catch (x) {} if (!e || !Number.isFinite(e.graine) || !Number.isFinite(e.ph)) return res.status(400).json({ error: "État illisible" });
     // un seul univers, et il ne revient jamais en arrière
