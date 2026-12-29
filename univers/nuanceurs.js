@@ -32,7 +32,7 @@ void nuage(vec3 ro,vec3 rd,float ji,out vec4 res,out float tm){res=vec4(0.,0.,0.
      e+=me*vec3(.10,.78,.70)*d*io*li*.050*exp(-r*2.6)*(1.-.4*bord);
      float mu=dot(rd,-q/max(r,.001));float ph=.30+.9*pow(max(0.,-mu*-1.)*.5+.5,6.);e+=uEt*mix(vec3(1.),vec3(1.05,.80,.58),me)*d*exp(-ta*vec3(.85,1.1,1.45))*li*.032*ph;}
    if(uP.w>0.){float li=uP.w/(r2+.0016);e+=vec3(1.,.36,.10)*d*exp(-ta*vec3(.6,1.2,2.2))*li*.010;}
-   e+=uCol*0.+vec3(.030,.022,.040)*d*uToile*.55*(.6+cr);
+   e+=vec3(.016,.022,.040)*d*uToile*.55*(.6+cr);
    vec3 st=exp(-ab*d*dt);L+=T*e*(1.-st)/max(ab*d,vec3(1e-4))*d*4.;T*=st;float w=dot(T,vec3(.33));wm+=t*(1.-st.g)*w;sm+=(1.-st.g)*w;if(w<.012)break;}}
  res=vec4(L,dot(T,vec3(.3,.5,.2)));tm=sm>.001?wm/sm:(t0+t1)*.5;}
 void main(){vec2 u=(v*2.-1.+uJ)*uF;vec3 rd=normalize(uM*vec3(u,-1.));float ji=fract(ign(gl_FragCoord.xy)+uIm*.61803);vec3 C=vec3(0.);float T=1.,D=1.,sd=0.,sw=0.;
@@ -40,7 +40,7 @@ void main(){vec2 u=(v*2.-1.+uJ)*uF;vec3 rd=normalize(uM*vec3(u,-1.));float ji=fr
  if(uToile>0.){const int N=46;float a=uNear,z=.95;float t=a;float k=pow(z/a,1./float(N));t*=pow(k,ji);
   for(int i=0;i<N;i++){float dt=t*(k-1.);vec3 p=uCam+rd*t;if(!fait&&tn>0.&&t>tn){C+=T*nb.rgb;T*=nb.a;fait=true;}
    float l=toile(p);if(l>.35){vec2 n=B(p*5.3+uG*.0),m=B(p*17.);l+=((n.r-.5)*1.5+(n.g-.6)*1.1+(m.g-.6)*.7)*smoothstep(.5,2.2,l);}float rh=max(0.,exp2(l)-1.);float fd=exp(-t*2.6);
-   float x=min(rh,220.);vec3 e=(vec3(.055,.040,.110)*pow(x,.62)*.25+vec3(.42,.15,.055)*pow(x*.045,1.15))*uToile;
+   float x=min(rh,220.);x*=smoothstep(.9,4.5,rh);vec3 e=(vec3(.022,.045,.115)*pow(x,.75)*.16+vec3(.46,.17,.05)*pow(x*.045,1.25))*uToile;
    for(int j=0;j<uNL;j++){vec3 q=p-uL[j].xyz;float r2=dot(q,q),R=uL[j].w;if(R>0.){float r=sqrt(r2);float bu=smoothstep(R*1.05,R*.82,r+(textureLod(tN,p*9.,0.).r-.5)*R*.7);e+=vec3(1.,.27,.36)*bu*pow(x,.85)*uLc[j].w*.020+vec3(1.,.40,.40)*exp(-pow((r-R*.93)/(R*.07),2.))*uLc[j].w*pow(x,.6)*.03;}e+=uLc[j].rgb*x/(r2*4200.+.22)*.0045;}
    float op=1.-exp(-x*dt*.55);C+=T*e*dt*fd*14.;sd+=t*op*T;sw+=op*T;T*=1.-op*.55;t*=k;if(T<.02)break;}}
  if(!fait&&tn>0.){C+=T*nb.rgb;T*=nb.a;}
@@ -53,8 +53,8 @@ export const TEMPS = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;uniform sampler2D tC,tP,tH;uniform mat3 uM,uM0;uniform vec2 uF,px;uniform vec3 uDep;uniform float uMel;
 void main(){float d=texture(tP,v).r;vec3 rd=normalize(uM*vec3((v*2.-1.)*uF,-1.));vec3 p=rd*d+uDep;vec3 q=transpose(uM0)*p;vec2 u=q.xy/-q.z/uF*.5+.5;vec4 c=texture(tC,v),m=c,s=c*c;vec4 a=c,b=c;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){if(i==0&&j==0)continue;vec4 k=texture(tC,v+vec2(i,j)*px);m+=k;s+=k*k;a=min(a,k);b=max(b,k);}m/=9.;s=sqrt(max(vec4(0.),s/9.-m*m));vec4 h=texture(tH,u);h=clamp(h,m-s*1.6,m+s*1.6);float w=(u.x<0.||u.x>1.||u.y<0.||u.y>1.||q.z>0.)?1.:uMel;o=mix(h,c,w);if(any(isnan(o))||any(isinf(o)))o=vec4(0.,0.,0.,1.);}`;
 export const GRAINS_V = `#version 300 es
-precision highp float;layout(location=0) in vec4 a;layout(location=1) in vec4 b;uniform float uK,uPx;uniform vec3 uCam;uniform mat3 uM;uniform vec2 uF;out float i;
-void main(){vec3 d=fract(b.xyz-a.xyz+.5)-.5;vec3 r=fract(a.xyz+d*uK-uCam+.5)-.5;vec3 q=transpose(uM)*r;float l=length(r);float z=-q.z;gl_Position=vec4(q.xy/uF,0.,z);if(z<.0015){gl_Position=vec4(9.,9.,0.,1.);}float s=uPx*.0011/max(z,.01);gl_PointSize=clamp(s,1.,5.);i=min(1.,s*s)*exp(-l*4.2)*smoothstep(.0,.02,l);gl_Position.z=0.;}`;
+precision highp float;precision highp sampler3D;layout(location=0) in vec4 a;layout(location=1) in vec4 b;uniform float uK,uPx;uniform vec3 uCam;uniform mat3 uM;uniform vec2 uF;uniform sampler3D tA,tB;out float i;
+void main(){vec3 d=fract(b.xyz-a.xyz+.5)-.5;vec3 r=fract(a.xyz+d*uK-uCam+.5)-.5;vec3 q=transpose(uM)*r;float l=length(r);float z=-q.z;gl_Position=vec4(q.xy/uF,0.,z);if(z<.0015){gl_Position=vec4(9.,9.,0.,1.);}float s=uPx*.0007/max(z,.01);gl_PointSize=clamp(s,1.,5.);i=min(1.,s*s)*exp(-l*4.2)*smoothstep(.0,.02,l);{vec3 w=a.xyz+d*uK;float h=exp2(mix(textureLod(tA,w,0.).r,textureLod(tB,w,0.).r,uK))-1.;i*=smoothstep(1.5,14.,h);}gl_Position.z=0.;}`;
 export const GRAINS_F = `#version 300 es
 precision highp float;in float i;uniform vec3 uCol;out vec4 o;void main(){vec2 p=gl_PointCoord*2.-1.;o=vec4(uCol*i*exp(-dot(p,p)*2.),0.);}`;
 export const ASTRES_V = `#version 300 es
