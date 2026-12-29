@@ -11,6 +11,12 @@ module.exports = function mount(app, db, auth) {
   app.get("/univers", (req, res, next) => (req.path.endsWith("/") ? next() : res.redirect(302, "/univers/")));
   app.get(["/univers/", "/univers/index.html"], porte, (req, res) => res.set("Cache-Control", "no-cache").sendFile(path.join(DIR, "index.html")));
   app.use("/univers", auth, moi, express.static(DIR, { index: false, setHeaders: r => r.set("Cache-Control", "private, no-cache") }));
+  // le direct : tant que la page est ouverte, on lit ce que Claude écrit sur la branche « direct » du dépôt
+  const DEPOT = "rtweste/simuchatter"; let vu = 0, tourne = false, sha = "", freine = 0;
+  const releve = async () => { const o = () => ({ signal: AbortSignal.timeout(6000), headers: { "User-Agent": "git/2.40 univers" } }), r = await fetch(`https://github.com/${DEPOT}.git/info/refs?service=git-upload-pack`, o()); if (!r.ok) throw Error(r.status); const m = /([0-9a-f]{40}) refs\/heads\/direct\n/.exec(await r.text()); if (!m || m[1] === sha) return;
+    const q = await fetch(`https://raw.githubusercontent.com/${DEPOT}/${m[1]}/direct.json`, o()); if (!q.ok) throw Error(q.status); const j = await q.json(); sha = m[1]; V.mot = String(j.m || "").slice(0, 90); V.p = Math.max(0, Math.min(100, +j.p || 0)); V.t = Math.min(Date.now(), +j.t || Date.now()); };
+  const suis = async () => { if (tourne) return; tourne = true; while (Date.now() - vu < 8000) { try { await releve(); freine = 0; } catch (e) { freine = Math.min(60000, (freine || 2000) * 2); } await new Promise(f => setTimeout(f, 1000 + freine)); } tourne = false; };
+  app.get("/api/univers/version", auth, moi, (req, res, next) => { vu = Date.now(); suis(); next(); });
   app.get("/api/univers/version", auth, moi, (req, res) => res.set("Cache-Control", "no-store").json({ ...V, d: V.t ? Math.round((Date.now() - V.t) / 1000) : null }));
   // la progression affichée en bas : Claude l'écrit avec une clé qui ne sert qu'à ça (seule son empreinte est ici)
   app.get("/api/univers/mot", (req, res) => { const k = crypto.createHash("sha256").update(String(req.query.k || "")).digest("hex"); if (k !== "16d78bbedf87778fee8634b18e06c7bb38b5242280b48a8b9375855b39b1f0f4") return res.status(404).end();
