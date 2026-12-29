@@ -1,0 +1,20 @@
+// L'Univers : un monde que le fondateur regarde naître. Un seul univers, gardé ici ; il n'avance que lorsqu'il est ouvert.
+const path = require("path"), fs = require("fs"), express = require("express"), crypto = require("crypto");
+module.exports = function mount(app, db, auth) {
+  db.exec("CREATE TABLE IF NOT EXISTS univers (user_id INTEGER PRIMARY KEY, etat TEXT, maj INTEGER)");
+  const DIR = path.join(__dirname, "univers"), ouvert = req => !!(app.locals.ileOf && app.locals.ileOf(req));
+  // l'empreinte des fichiers : quand elle change, la page ouverte va chercher la nouvelle partie toute seule
+  const emp = f => crypto.createHash("sha1").update(f.map(n => fs.readFileSync(path.join(DIR, n))).join("\n")).digest("hex").slice(0, 10), l = fs.readdirSync(DIR).filter(n => /\.(js|html)$/.test(n)).sort();
+  const V = { v: emp(l.filter(n => !["son.js", "coquille.js", "index.html"].includes(n))), s: emp(["son.js"]), mot: "" }; try { V.mot = JSON.parse(fs.readFileSync(path.join(DIR, "chantier.json"), "utf8")).mot || ""; } catch (e) {}
+  const moi = (req, res, next) => (ouvert(req) ? next() : res.status(403).json({ error: "L'univers n'est pas ouvert à ce compte" }));
+  const porte = (req, res, next) => { if (!req.cookies.tok) return res.redirect(302, "/"); auth(req, res, () => (ouvert(req) ? next() : res.redirect(302, "/home"))); };
+  app.get("/univers", (req, res, next) => (req.path.endsWith("/") ? next() : res.redirect(302, "/univers/")));
+  app.get(["/univers/", "/univers/index.html"], porte, (req, res) => res.set("Cache-Control", "no-cache").sendFile(path.join(DIR, "index.html")));
+  app.use("/univers", auth, moi, express.static(DIR, { index: false, setHeaders: r => r.set("Cache-Control", "private, no-cache") }));
+  app.get("/api/univers/version", auth, moi, (req, res) => res.set("Cache-Control", "no-store").json(V));
+  app.get("/api/univers", auth, moi, (req, res) => { const r = db.prepare("SELECT etat FROM univers WHERE user_id = ?").get(req.user.id); let etat = null; try { etat = r && r.etat ? JSON.parse(r.etat) : null; } catch (e) {} res.json({ etat }); });
+  app.post("/api/univers", auth, moi, express.text({ type: "text/plain", limit: "1mb" }), (req, res) => { let e; try { e = JSON.parse(req.body); } catch (x) {} if (!e || !Number.isFinite(e.graine) || !Number.isFinite(e.ph)) return res.status(400).json({ error: "État illisible" });
+    // un seul univers, et il ne revient jamais en arrière
+    const r = db.prepare("SELECT etat FROM univers WHERE user_id = ?").get(req.user.id); let a = null; try { a = r && JSON.parse(r.etat); } catch (x) {} if (a && (a.graine !== e.graine || a.ph > e.ph)) return res.status(409).json({ error: "Un autre moment de cet univers est déjà gardé" });
+    db.prepare("INSERT INTO univers (user_id, etat, maj) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET etat = excluded.etat, maj = excluded.maj").run(req.user.id, JSON.stringify(e), Date.now()); res.json({ ok: true }); });
+};
