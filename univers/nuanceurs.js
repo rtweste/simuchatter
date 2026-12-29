@@ -6,7 +6,7 @@ export const VOLUME = `#version 300 es
 ${T3}in vec2 v;layout(location=0) out vec4 oC;layout(location=1) out vec4 oP;
 uniform sampler3D tN,tA,tB;uniform mat3 uM;uniform vec2 uF,uJ;uniform vec3 uCam;uniform float uK,uT,uIm;
 uniform float uFeu,uEch,uCon,uTv;uniform vec3 uCol,uFond;uniform float uToile,uNear;
-uniform vec4 uL[8];uniform vec4 uLc[8];uniform int uNL;
+uniform vec4 uL[8];uniform vec4 uLc[8];uniform int uNL,uPas;
 uniform vec4 uN;uniform vec4 uP,uQ;uniform vec3 uG,uEt;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec2 B(vec3 p){return textureLod(tN,p,0.).rg;}
@@ -39,8 +39,8 @@ void nuage(vec3 ro,vec3 rd,float ji,out vec4 res,out float tm){res=vec4(0.,0.,0.
  res=vec4(L,dot(T,vec3(.3,.5,.2)));tm=sm>.001?wm/sm:(t0+t1)*.5;}
 void main(){vec2 u=(v*2.-1.+uJ)*uF;vec3 rd=normalize(uM*vec3(u,-1.));float ji=fract(ign(gl_FragCoord.xy)+uIm*.61803);vec3 C=vec3(0.);float T=1.,D=1.,sd=0.,sw=0.;
  vec4 nb=vec4(0.,0.,0.,1.);float tn=-1.,tm=0.;if(uN.w>0.){nuage(-uN.xyz/uN.w,rd,ji,nb,tm);tn=length(uN.xyz);tm*=uN.w;}bool fait=false;
- if(uToile>0.){const int N=46;float a=uNear,z=.95;float t=a;float k=pow(z/a,1./float(N));t*=pow(k,ji);
-  for(int i=0;i<N;i++){float dt=t*(k-1.);vec3 p=uCam+rd*t;if(!fait&&tn>0.&&t>tn){C+=T*nb.rgb;T*=nb.a;fait=true;}
+ if(uToile>0.){const int N=46;float a=uNear,z=.95;float t=a;float k=pow(z/a,1./float(uPas));t*=pow(k,ji);
+  for(int i=0;i<uPas;i++){float dt=t*(k-1.);vec3 p=uCam+rd*t;if(!fait&&tn>0.&&t>tn){C+=T*nb.rgb;T*=nb.a;fait=true;}
    float l=toile(p);if(l>.35){vec2 n=B(p*5.3+uG*.0),m=B(p*17.);l+=((n.r-.5)*1.5+(n.g-.6)*1.1+(m.g-.6)*.7)*smoothstep(.5,2.2,l);}float rh=max(0.,exp2(l)-1.);float fd=exp(-t*2.6);
    float x=min(rh,220.);x*=smoothstep(.9,4.5,rh);vec3 e=(vec3(.022,.045,.115)*pow(x,.75)*.16+vec3(.46,.17,.05)*pow(x*.045,1.25))*uToile;
    for(int j=0;j<uNL;j++){vec3 q=p-uL[j].xyz;float r2=dot(q,q),R=uL[j].w;if(R>0.){float r=sqrt(r2);float bu=smoothstep(R*1.05,R*.82,r+(textureLod(tN,p*9.,0.).r-.5)*R*.7);e+=vec3(1.,.27,.36)*bu*pow(x,.85)*uLc[j].w*.020+vec3(1.,.40,.40)*exp(-pow((r-R*.93)/(R*.07),2.))*uLc[j].w*pow(x,.6)*.03;}e+=uLc[j].rgb*x/(r2*4200.+.22)*.0045;}
