@@ -84,3 +84,6 @@ export const VOUTE_V = `#version 300 es
 precision highp float;layout(location=0) in vec4 a;layout(location=1) in vec4 b;uniform mat3 uM;uniform vec2 uF;uniform float uPx,uE;out vec3 c;out float s;void main(){vec3 q=transpose(uM)*a.xyz;float z=-q.z;gl_Position=vec4(q.xy/uF,0.,z);if(z<=0.)gl_Position=vec4(9.,9.,0.,1.);s=a.w>20.?1.:clamp(a.w*uPx/900.,.8,3.2);gl_PointSize=a.w>20.?min(a.w*uPx/900.,500.):s*2.4;c=b.rgb*b.a*uE;}`;
 export const VOUTE_F = `#version 300 es
 precision highp float;in vec3 c;in float s;out vec4 o;void main(){vec2 p=(gl_PointCoord*2.-1.)*s*1.2;o=vec4(c*exp(-dot(p,p)*1.5)*smoothstep(1.44*s*s,.5*s*s,dot(p,p)),0.);}`;
+
+export const FOND2 = `#version 300 es
+precision highp float;in vec2 v;out vec4 o;uniform sampler2D tC,tB;uniform float uW,uE;void main(){vec4 a=texture(tC,v);vec3 b=texture(tB,v).rgb*uE;o=vec4(mix(a.rgb,b,uW),a.a*(1.-uW));}`;
