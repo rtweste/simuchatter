@@ -34,7 +34,7 @@ void nuage(vec3 ro,vec3 rd,float ji,out vec4 res,out float tm){res=vec4(0.,0.,0.
      float mu=dot(rd,-q/max(r,.001));float ph=.30+.9*pow(max(0.,-mu*-1.)*.5+.5,6.);e+=uEt*mix(vec3(1.),vec3(1.05,.80,.58),me)*d*exp(-ta*vec3(.85,1.1,1.45))*li*.022*ph;}
    if(uQ.y>0.){float z=smoothstep(uQ.x*.55,uQ.x,r);vec3 k=mix(vec3(.05,.62,.72),mix(vec3(1.,.16,.10),vec3(1.,.55,.14),smoothstep(.64,.78,cr)),smoothstep(.52,.68,cr+z*.08));e+=k*d*uQ.y*pow(cr,2.)*.16/(1.+uQ.x*2.);}
    if(uP.w>0.){float li=uP.w/(r2+.004);e+=vec3(1.,.34,.09)*d*exp(-ta*vec3(.8,1.5,2.6))*li*.0045;}
-   e+=vec3(.010,.015,.030)*d*.11*(.4+cr);
+   e+=mix(vec3(.10,.13,.34),vec3(.34,.13,.20),smoothstep(.45,.75,cr))*d*.030*(.25+cr*cr*1.6)*exp(-r*1.2);
    vec3 st=exp(-ab*d*dt);L+=T*e*(1.-st)/max(ab*d,vec3(1e-4))*d*4.;T*=st;float w=dot(T,vec3(.33));wm+=t*(1.-st.g)*w;sm+=(1.-st.g)*w;if(w<.012)break;}}
  res=vec4(L,dot(T,vec3(.3,.5,.2)));tm=sm>.001?wm/sm:(t0+t1)*.5;}
 void main(){vec2 u=(v*2.-1.+uJ)*uF;vec3 rd=normalize(uM*vec3(u,-1.));float ji=fract(ign(gl_FragCoord.xy)+uIm*.61803);vec3 C=vec3(0.);float T=1.,D=1.,sd=0.,sw=0.;
