@@ -471,7 +471,7 @@ function bindPn() { const on = (id, fn) => { const el = q("#" + id); if (el) el.
     } catch (e) { PN.busy = false; PN.up = null; draw(); toast(e.message, 1); loadSch(); } }); }
 function bindPub() { const nb = q("#pnew"); if (nb) nb.onclick = pnStart;
   qa("[data-sx]").forEach(b => b.onclick = async () => { if (!confirm("Annuler cette publication programmée ? Elle ne partira pas sur Twizz.")) return; try { await api(purl("/" + b.dataset.sx), { method: "DELETE" }); toast("Publication annulée"); loadSch(); } catch (e) { toast(e.message, 1); } });
-  qa("[data-pd]").forEach(b => b.onclick = async () => { const p = P.posts.find(x => x.id === b.dataset.pd), t = prompt(`Retirer cette publication du profil Twizz de ${P.name} ? C'est définitif.${p && p.text ? "\n« " + p.text.slice(0, 80) + " »" : ""}\nÉcris SUPPRIMER pour confirmer.`); if ((t || "").trim().toUpperCase() !== "SUPPRIMER") return;
+  qa("[data-pd]").forEach(b => b.onclick = async () => { const p = P.posts.find(x => x.id === b.dataset.pd), t = prompt(`Retirer cette publication du profil Twizz de ${P.name} ? C'est définitif. Attention : si la photo ou la vidéo vient du coffre, Twizz la supprime aussi du coffre.${p && p.text ? "\n« " + p.text.slice(0, 80) + " »" : ""}\nÉcris SUPPRIMER pour confirmer.`); if ((t || "").trim().toUpperCase() !== "SUPPRIMER") return;
     try { await api(`/api/twizz/profile/${encodeURIComponent(CUR)}/feed/${encodeURIComponent(b.dataset.pd)}?text=${encodeURIComponent((p && p.text || "").slice(0, 80))}`, { method: "DELETE" }); toast("Publication retirée de Twizz"); load(true); } catch (e) { toast(e.message, 1); } }); }
 let CN = null, EDIT = null;
 const curl = s => `/api/twizz/profile/${encodeURIComponent(CUR)}/collections${s || ""}`;

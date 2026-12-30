@@ -26,6 +26,7 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
       discover_id TEXT, error TEXT, via TEXT, created_by INTEGER, created_at INTEGER NOT NULL, sent_at INTEGER, sent_by INTEGER);`);
   if (!db.prepare("PRAGMA table_info(twizz_posts)").all().some(x => x.name === "cycles")) db.exec("ALTER TABLE twizz_posts ADD COLUMN cycles INTEGER NOT NULL DEFAULT 0");
   if (!db.prepare("PRAGMA table_info(twizz_posts)").all().some(x => x.name === "due_at")) db.exec("ALTER TABLE twizz_posts ADD COLUMN due_at INTEGER");
+  if (!db.prepare("PRAGMA table_info(twizz_posts)").all().some(x => x.name === "norec")) db.exec("ALTER TABLE twizz_posts ADD COLUMN norec INTEGER NOT NULL DEFAULT 0");   // 1 : média introuvable, sort de la banque qui tourne
   if (!db.prepare("PRAGMA table_info(twizz_pres)").all().some(x => x.name === "cycles")) db.exec("ALTER TABLE twizz_pres ADD COLUMN cycles INTEGER NOT NULL DEFAULT 0");
   if (!db.prepare("PRAGMA table_info(twizz_pres)").all().some(x => x.name === "rejected")) db.exec("ALTER TABLE twizz_pres ADD COLUMN rejected INTEGER NOT NULL DEFAULT 0");
   const PRES_DAYS = 5, PRES_MAX = 5;   // Twizz : 5 jours au moins entre deux vidéos, 5 vidéos au plus sur le profil
@@ -148,12 +149,34 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
   /* ---------- publier ---------- */
   const postRow = r => r && ({ ...r, file: (() => { try { return JSON.parse(r.file); } catch (e) { return {}; } })(), blurred: !!r.blurred });
   const busy = new Set();
+  // Supprimer un post du feed Twizz supprime AUSSI son média du coffre quand le post pointe vers le coffre (constaté le 30/12).
+  // On garde donc notre propre copie du média et on l'envoie comme un fichier : le coffre n'est plus jamais lié au post.
+  async function copyVault(p) {
+    const gone = m => Object.assign(fail(m), { gone: true });
+    if (!p.file.album) throw gone("Photo introuvable dans le coffre Twizz");
+    const d = dataOf(await call(p.creator_id, "GET", "/quick-files/album/" + encodeURIComponent(p.file.album)).catch(e => { throw /code 404|not found/i.test(e.message) ? gone("Catégorie du coffre introuvable sur Twizz") : e; }));
+    const L = Array.isArray(d) ? d : (d && (d.files || d.quickFiles || d.items)); if (!Array.isArray(L)) throw fail("Lecture du coffre impossible");
+    const raw = L.find(x => str(x._id || x.id || x.fileId) === str(p.file.id)); if (!raw) throw gone("Photo ou vidéo plus dans le coffre Twizz : ajoute-la de nouveau");
+    const url = [raw.originalUrl, raw.downloadUrl, raw.sourceUrl, raw.mp4Url, raw.url, raw.Location, raw.path, raw.absolutePath].map(str).find(u => /^https:\/\//i.test(u) && !/\.m3u8(\?|$)/i.test(u)); if (!url) throw gone("Twizz ne donne pas d'adresse pour ce fichier");
+    let x; try { x = await fetch(url, { headers: { Referer: "https://www.twizz.com/", Origin: "https://www.twizz.com", "User-Agent": UA }, signal: AbortSignal.timeout(120000) }); } catch (e) { throw fail("Copie du fichier interrompue : " + e.message); }
+    const type = str(x.headers.get("content-type")).split(";")[0], want = p.file.kind === "video" ? "video" : "image";
+    if (!x.ok) throw fail(`Copie du fichier refusée (code ${x.status})`);
+    const ext = (new URL(url).pathname.match(/\.(jpe?g|png|webp|heic|gif|mp4|mov|webm)$/i) || [])[1] || (want === "video" ? "mp4" : /png/.test(type) ? "png" : /webp/.test(type) ? "webp" : "jpg");
+    if (type && !type.startsWith(want + "/") && !/octet-stream/.test(type)) throw fail("Copie du fichier inattendue (" + type + ")");
+    if (+x.headers.get("content-length") > 120 * 1048576) throw fail("Vidéo trop lourde pour être copiée");
+    const buf = Buffer.from(await x.arrayBuffer()); if (buf.length < 1000) throw fail("Copie du fichier vide");
+    try { const st = fs.statfsSync(FEED_DIR); if (st.bavail * st.bsize < buf.length + 200 * 1048576) throw fail("Disque du site plein : libère de la place dans Réglages (sauvegardes)"); } catch (e) { if (e.twizz) throw e; }
+    const fn = crypto.randomUUID() + "." + ext.toLowerCase(); fs.writeFileSync(path.join(FEED_DIR, fn), buf);
+    const file = { ...p.file, local: fn, vault: str(p.file.id), type: type.startsWith(want + "/") ? type : want === "video" ? "video/mp4" : ext.toLowerCase() === "png" ? "image/png" : ext.toLowerCase() === "webp" ? "image/webp" : "image/jpeg", name: p.file.name || (want === "video" ? "video." : "photo.") + ext.toLowerCase(), size: buf.length, thumb: want === "image" ? `/api/pub/posts/${p.id}/file` : p.file.thumb };
+    db.prepare("UPDATE twizz_posts SET file = ? WHERE id = ?").run(JSON.stringify(file), p.id); p.file = file; return file;
+  }
   async function publish(id, by, via) {
     const p = postRow(db.prepare("SELECT * FROM twizz_posts WHERE id = ?").get(id)); if (!p) throw fail("Publication introuvable");
     if (p.status === "published") throw fail("Déjà publiée");
     if (busy.has(id) || p.status === "publishing") throw fail("Publication déjà en cours");
     busy.add(id); db.prepare("UPDATE twizz_posts SET status = 'publishing', error = NULL WHERE id = ?").run(id);
     try {
+      if (!p.file.local && p.file.kind !== "video") await copyVault(p);
       const f = new FormData(); f.set("isPrivate", p.blurred ? "true" : "false"); f.set("type", p.file.kind === "video" ? "video" : "photo"); f.set("text", p.text || "");
       // fichier envoyé depuis l'ordinateur : une photo part dans la requête, une vidéo passe d'abord par le stockage Twizz (comme sur le site de Twizz)
       if (p.file.local) { const fp = path.join(FEED_DIR, path.basename(p.file.local)); if (!fs.existsSync(fp)) throw fail("Fichier plus sur le serveur : ajoute-le de nouveau");
@@ -170,16 +193,19 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
       log(by || 0, "a", `Publication sur le feed de **${(creatorOf(p.creator_id) || {}).label || "?"}**${via === "auto" ? " (automatique)" : ""}`, (p.text || "").slice(0, 80));
       return { ok: true, feedId: fid };
     } catch (e) {
+      const media = e.gone || /MEDIA_FORBIDDEN/.test(e.message); if (!e.gone && media) e.message = "Twizz refuse cette photo : elle n'est plus dans le coffre, ajoute-la de nouveau";
       db.prepare("UPDATE twizz_posts SET status = 'failed', error = ? WHERE id = ?").run(str(e.message).slice(0, 300), id);
-      setStat(p.creator_id, { ok: false, error: str(e.message).slice(0, 300) }); throw e;
+      setStat(p.creator_id, media ? { ok: true, error: null } : { ok: false, error: str(e.message).slice(0, 300) }); throw e;   // média perdu : le compte, lui, marche
     } finally { busy.delete(id); }
   }
 
   // banque qui tourne : la plus ancienne publication est retirée de Twizz puis republiée (même média, même description)
   async function recycle(id, by, via) {
-    const p = db.prepare("SELECT * FROM twizz_posts WHERE id = ?").get(id); if (!p) throw fail("Publication introuvable");
+    const p = postRow(db.prepare("SELECT * FROM twizz_posts WHERE id = ?").get(id)); if (!p) throw fail("Publication introuvable");
     if (p.status !== "published") throw fail("Seule une publication déjà publiée peut être republiée");
-    if (p.feed_id) { try { await call(p.creator_id, "DELETE", `/feeds/creators/${encodeURIComponent(p.feed_id)}`); }
+    // post lié au coffre : on copie d'abord le média, et l'ancien post reste sur Twizz (le retirer effacerait la photo du coffre)
+    if (!p.file.local) { try { await copyVault(p); } catch (e) { db.prepare("UPDATE twizz_posts SET error = ?, norec = ? WHERE id = ?").run(str(e.message).slice(0, 300), e.gone ? 1 : 0, id); throw e; } }
+    else if (p.feed_id) { try { await call(p.creator_id, "DELETE", `/feeds/creators/${encodeURIComponent(p.feed_id)}`); }
       catch (e) { if (!/code 404|not found|introuvable/i.test(e.message)) { db.prepare("UPDATE twizz_posts SET error = ? WHERE id = ?").run(("Retrait de l'ancienne publication impossible : " + e.message).slice(0, 300), id); throw e; } } }
     db.prepare("UPDATE twizz_posts SET status = 'queued', feed_id = NULL, idem = ?, cycles = cycles + 1 WHERE id = ?").run(crypto.randomUUID(), id);
     return publish(id, by, via);
@@ -252,10 +278,11 @@ module.exports = function mount(app, db, auth, admin, { gest, notify, dataDir })
         if (t < at || t - at > 2 * 3600e3) continue;   // créneau passé depuis plus de 2 h (serveur arrêté) : on ne rattrape pas
         if (db.prepare("SELECT 1 FROM twizz_pub_slots WHERE creator_id = ? AND slot = ?").get(c.id, slot)) continue;
         const next = db.prepare("SELECT id FROM twizz_posts WHERE creator_id = ? AND status = 'queued' ORDER BY pos LIMIT 1").get(c.id);
-        const old = !next && R.recycle ? db.prepare("SELECT id FROM twizz_posts WHERE creator_id = ? AND status = 'published' ORDER BY published_at LIMIT 1").get(c.id) : null;
+        const old = !next && R.recycle ? db.prepare("SELECT id FROM twizz_posts WHERE creator_id = ? AND status = 'published' AND norec = 0 ORDER BY published_at LIMIT 1").get(c.id) : null;
         db.prepare("INSERT OR IGNORE INTO twizz_pub_slots (creator_id, slot, post_id, at) VALUES (?,?,?,?)").run(c.id, slot, next ? next.id : old ? old.id : null, t);
         if (next) await publish(next.id, null, "auto").catch(e => console.error("Publication automatique", c.label, e.message));
-        else if (old) await recycle(old.id, null, "auto").catch(e => console.error("Republication automatique", c.label, e.message));
+        else if (old) { let o = old; for (let k = 0; k < 6 && o; k++) { let gone = false; await recycle(o.id, null, "auto").catch(e => { gone = !!e.gone; console.error("Republication automatique", c.label, e.message); });
+          o = gone ? db.prepare("SELECT id FROM twizz_posts WHERE creator_id = ? AND status = 'published' AND norec = 0 ORDER BY published_at LIMIT 1").get(c.id) : null; } }   // média disparu : on passe au suivant
         else log(0, "a", `File de publications vide pour **${c.label}** : rien n'a été publié à ${hm}`, "");
       }
       if (presRuleOf(c.id).on && t >= presNext(c.id)) {
