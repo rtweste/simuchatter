@@ -121,11 +121,13 @@ window.VENTES = (() => {
 @media(max-width:760px){.vh{width:70px;right:14px;bottom:104px}.vh .bb,.vh .ti,.vh .cf{display:none!important}.vh .r1{inset:-5px}.vh .r2{inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px)}.vh .cr{top:-34px;width:40px;margin-left:-20px}}
 @media(prefers-reduced-motion:reduce){.vh,.vh .hb,.vh .sh,.vh .r2,.vh .cr,.vh .bb,.vh-band,.vh.rec .md,.vh.rec .gl{animation:none!important}.vh .cf{display:none}}
 @media(prefers-reduced-motion:reduce){.vt-dot,.vt-c,.vt-r,.vt-line,.vt-r.fresh::after{animation:none!important}.vt-line{stroke-dashoffset:0}}`;
-  let host = null, V = null, PER = "jour", CAT0 = "", MOD = null, Q = "", LIMIT = 60, SEEN = null, FRESH = new Set(), HI = null, models = [], qT = 0;
+  let OFF = false; try { OFF = localStorage.getItem("stelAnimOff") === "1"; } catch (e) {}   // animations masquées (réglage gardé sur ce navigateur)
+  let JOUR = null, SEQ = 0, host = null, V = null, PER = "jour", CAT0 = "", MOD = null, Q = "", LIMIT = 60, SEEN = null, FRESH = new Set(), HI = null, models = [], qT = 0;
   const q = s => host.querySelector(s);
-  async function load(per) {
-    if (per) PER = per; if (!host) return;
-    let d; try { d = await api(`/api/admin/ventes?per=${PER}${MOD ? "&model=" + MOD : ""}${Q ? "&q=" + encodeURIComponent(Q) : ""}`); } catch (e) { q(".vt-tot span").textContent = "Les ventes ne se chargent pas : " + (e.message || "erreur"); return; }
+  async function load(per, jour) {
+    if (per) PER = per; if (jour !== undefined && jour !== JOUR) { JOUR = jour; SEEN = null; LIMIT = 60; } if (!host) return; const n0 = ++SEQ;
+    let d; try { d = await api(`/api/admin/ventes?per=${PER}${JOUR ? "&jour=" + JOUR : ""}${MOD ? "&model=" + MOD : ""}${Q ? "&q=" + encodeURIComponent(Q) : ""}`); } catch (e) { q(".vt-tot span").textContent = "Les ventes ne se chargent pas : " + (e.message || "erreur"); return; }
+    if (n0 !== SEQ) return;
     // nouvelles ventes depuis le dernier passage : la comète part pour chacune
     const ids = new Set((d.fil || []).map(x => x.id)); let news = [];
     if (SEEN) news = (d.fil || []).filter(x => !SEEN.has(x.id) && Date.now() - x.at < 15 * 60e3).sort((a, b) => a.at - b.at);
@@ -134,16 +136,16 @@ window.VENTES = (() => {
   }
   function paint() {
     const d = V, C = d.cats, tot = Object.values(C).reduce((t, c) => t + c.v, 0) || 1;
-    q(".vt-tot").innerHTML = `<b>+ ${eur(d.total)}</b><span>${d.count} vente${d.count > 1 ? "s" : ""}${d.refunds ? ` · ${d.refunds} remboursée${d.refunds > 1 ? "s" : ""}` : ""} · ${PER === "jour" ? "depuis 1 h du matin" : PER === "quinzaine" ? "sur la quinzaine" : "sur le mois"}</span>`;
+    q(".vt-tot").innerHTML = `<b>+ ${eur(d.total)}</b><span>${d.count} vente${d.count > 1 ? "s" : ""}${d.refunds ? ` · ${d.refunds} remboursée${d.refunds > 1 ? "s" : ""}` : ""} · ${JOUR ? "ce jour-là" : PER === "jour" ? "depuis 1 h du matin" : PER === "quinzaine" ? "sur la quinzaine" : "sur le mois"}</span>`;
     q(".vt-ms").innerHTML = [[null, "Toutes"], ...models.map(m => [m.id, m.name])].map(([id, n]) => `<button class="vt-m ${MOD === id ? "on" : ""}" data-m="${id == null ? "" : id}" aria-pressed="${MOD === id}"><i>${id == null ? "∗" : esc(n[0])}</i>${esc(n)}</button>`).join("");
     host.querySelectorAll(".vt-m").forEach(b => b.onclick = () => { MOD = b.dataset.m ? +b.dataset.m : null; SEEN = null; load(); });
     // le fil de la journée
-    const F = [...(d.fil || [])].sort((a, b) => a.at - b.at), ft = F.reduce((t, x) => t + x.net, 0) || 1, mx = Math.max(1, ...F.map(x => x.net)), nowX = dayMin(Date.now()) / 1440 * 100;
+    const F = [...(d.fil || [])].sort((a, b) => a.at - b.at), ft = F.reduce((t, x) => t + x.net, 0) || 1, mx = Math.max(1, ...F.map(x => x.net)), nowX = JOUR ? 100 : dayMin(Date.now()) / 1440 * 100;
     let cum = 0, line = "M0 100"; F.forEach(x => { line += " H" + (dayMin(x.at) / 1440 * 100).toFixed(2); cum += x.net; line += " V" + (100 - cum / ft * 82).toFixed(2); }); line += " H" + nowX.toFixed(2);
     q(".vt-box").innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="vtCum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
       <path d="M0 25H100M0 50H100M0 75H100" stroke="#232323" stroke-width="1" stroke-dasharray="3 5" vector-effect="non-scaling-stroke" fill="none"/>${F.length ? `<path d="${line} V100 Z" fill="url(#vtCum)"/><path class="vt-line" d="${line}" fill="none" stroke="#f5f5f5" stroke-width="2" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 6px rgba(255,255,255,.45))"/>` : ""}</svg>
       ${F.map((x, i) => { const s = 8 + x.net / mx * 10, c = (CAT[x.cat] || CAT.push)[1]; return `<button class="vt-dot ${HI === x.id ? "hi" : ""}" data-id="${x.id}" aria-label="${fmtHM.format(new Date(x.at))}, ${esc(x.model)}, ${esc(x.fan)}, ${eur(x.net)}" style="left:${(dayMin(x.at) / 1440 * 100).toFixed(2)}%;height:${(24 + x.net / mx * 62).toFixed(1)}%;animation-delay:${(.3 + i * .05).toFixed(2)}s"><b style="width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;background:${c};box-shadow:0 0 12px rgba(255,255,255,.35)"></b><i style="background:linear-gradient(${c},transparent)"></i></button>`; }).join("")}
-      ${F.length ? "" : `<div class="vt-empty" style="position:absolute;inset:0;display:grid;place-items:center">Pas encore de vente depuis 1 h du matin.</div>`}`;
+      ${F.length ? "" : `<div class="vt-empty" style="position:absolute;inset:0;display:grid;place-items:center">${JOUR ? "Aucune vente ce jour-là." : "Pas encore de vente depuis 1 h du matin."}</div>`}`;
     const info = q(".vt-info"); info.textContent = F.length ? "Survole un point" : "";
     host.querySelectorAll(".vt-dot").forEach(b => { const x = F.find(y => y.id === b.dataset.id); b.onmouseenter = b.onfocus = () => { info.textContent = `${fmtHM.format(new Date(x.at))} · ${x.model} · ${x.fan} · ${eur(x.net)}`; }; });
     // d'où vient l'argent : une carte par type
@@ -178,7 +180,7 @@ window.VENTES = (() => {
   const fmtH = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" });
   function horseOn() { return !!(HZ.el && HZ.el.style.display !== "none"); }
   function horse(ch) {
-    if (!ch) return; HZ.d = ch; const t = ch.today, nap = t >= 500, on = t >= 250 && !nap, rec = ch.rec > 0 && t > ch.rec; dvd(ch);
+    if (!ch) return; HZ.d = ch; if (OFF) { if (HZ.el) HZ.el.style.display = "none"; if (DV.el) DV.el.style.display = "none"; DV.on = false; return; } const t = ch.today, nap = t >= 500, on = t >= 250 && !nap, rec = ch.rec > 0 && t > ch.rec; dvd(ch);
     if (nap && HZ.el && HZ.el.style.display !== "none" && !HZ.el.classList.contains("out")) { HZ.el.classList.add("out"); setTimeout(() => { if (HZ.el) { HZ.el.style.display = "none"; HZ.el.classList.remove("out"); } }, 760); return; }
     if (!HZ.el) { const e = document.createElement("div"); e.className = "vh"; e.setAttribute("aria-hidden", "true"); e.style.display = "none";
       const cf = Array.from({ length: 26 }, (_, i) => { const r = Math.sin(i * 12.9898) * 43758.5453, f = r - Math.floor(r); return `<i style="left:${(f * 100).toFixed(1)}%;width:${(5 + f * 6).toFixed(0)}px;height:${(9 + f * 8).toFixed(0)}px;background:${i % 3 ? "#f5f5f5" : "#8f8f8f"};animation-delay:${(-f * 3).toFixed(2)}s;animation-duration:${(2.2 + f * 1.8).toFixed(2)}s"></i>`; }).join("");
@@ -257,7 +259,11 @@ window.VENTES = (() => {
     document.body.appendChild(c); E.cv = c; E.g = c.getContext("2d"); E.img = new Image(); E.img.src = "/img/tete.png";
     const rs = () => { const d = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * d; c.height = innerHeight * d; E.g.setTransform(d, 0, 0, d, 0, 0); }; rs(); addEventListener("resize", rs);
   }
+  // masquer ou afficher les animations : cheval, dormeur, comète et bandeau de record
+  function anim(on) { if (on === undefined) return !OFF; OFF = !on; try { localStorage.setItem("stelAnimOff", OFF ? "1" : "0"); } catch (e) {}
+    if (OFF) { E.comets = []; E.parts = []; E.rings = []; E.flashes = []; document.querySelectorAll(".vd-ban,.vh-band").forEach(b => b.remove()); } if (HZ.d) horse(HZ.d); return !OFF; }
   function comet(n) {
+    if (OFF) return;
     const onD = DV.on && !!DV.el, onH = !onD && horseOn(), b = onD ? DV.el : onH ? HZ.el.querySelector(".md") : host && host.querySelector(`.vt-dot[data-id="${CSS.escape(n.id)}"]`); if (!b) return;
     const r = b.getBoundingClientRect(), dp = onD ? dvPos() : null, tx = onD ? dp.x : r.left + r.width / 2, ty = onD ? Math.max(0, Math.min(innerHeight, dp.y)) : onH ? r.top + r.height / 2 : r.top + 9;
     if (ty < -50 || ty > innerHeight + 50) return;   // le fil n'est pas à l'écran : pas de comète
@@ -332,5 +338,5 @@ window.VENTES = (() => {
     q(".vt-q input").oninput = e => { clearTimeout(qT); qT = setTimeout(() => { Q = e.target.value.trim(); LIMIT = 60; SEEN = null; load(); }, 300); };
     load(); setInterval(() => { if (!document.hidden) load(); }, 30000);
   }
-  return { mount, load, setModels: m => { models = (m || []).filter(x => x.id != null && !x.archived); if (V) paint(); }, _comet: comet, _dv: DV, _horse: horse };
+  return { mount, load, anim, setModels: m => { models = (m || []).filter(x => x.id != null && !x.archived); if (V) paint(); }, _comet: comet, _dv: DV, _horse: horse };
 })();

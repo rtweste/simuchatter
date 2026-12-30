@@ -20,6 +20,10 @@
 .pl-sub i{width:7px;height:7px;border-radius:50%;background:#f5f5f5;animation:plPing 2.4s ease-out infinite}
 @keyframes plPing{0%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}70%,100%{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
 .pl-rf{display:inline-flex;align-items:center;gap:8px;min-height:54px;padding:0 18px;border-radius:18px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f5;font:700 14px Inter;cursor:pointer;transition:border-color .25s}.pl-rf:hover{border-color:#555}.pl-rf[disabled]{opacity:.6;cursor:default}.pl-rf.go svg{animation:plSpin .9s linear infinite}@keyframes plSpin{to{transform:rotate(360deg)}}
+.pl-rf[aria-pressed=true]{color:#8f8f8f}
+.pl-nav{display:flex;align-items:center;gap:2px;box-sizing:border-box;min-height:54px;padding:4px;border-radius:18px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035)}.pl-nav.past{border-color:rgba(255,255,255,.4)}
+.pl-nav button{width:42px;height:44px;border:0;border-radius:13px;background:transparent;color:#f5f5f5;display:grid;place-items:center;cursor:pointer;transition:background .25s}.pl-nav button:hover:not(:disabled){background:rgba(255,255,255,.1)}.pl-nav button:disabled{opacity:.25;cursor:default}
+.pl-nav label{position:relative;margin:0!important;color:#f5f5f5;letter-spacing:0;text-transform:none;min-width:128px;height:44px;border-radius:13px;display:grid;place-items:center;padding:0 8px;font:700 14px Inter;white-space:nowrap;cursor:pointer}.pl-nav label:hover{background:rgba(255,255,255,.06)}.pl-nav input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;min-height:0;opacity:0;cursor:pointer;color-scheme:dark}.pl-nav label:focus-within{outline:2px solid #f5f5f5}
 .pl-seg{display:flex;gap:4px;padding:5px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
 .pl-seg button{min-height:44px;padding:0 20px;border:0;border-radius:13px;background:transparent;color:#a8a8a8;font:600 14.5px Inter;cursor:pointer;transition:background .3s,color .3s,box-shadow .3s}
 .pl-seg button:hover{color:#f5f5f5}.pl-seg button.on{background:linear-gradient(135deg,#fff,#d9d9d9);color:#0a0a0a;font-weight:800;box-shadow:0 8px 26px -8px rgba(255,255,255,.45)}
@@ -52,7 +56,10 @@
 @media(max-width:1250px){.pl-r2{grid-template-columns:repeat(3,minmax(0,1fr))}.pl-big{font-size:38px}}
 @media(max-width:980px){.plt{padding:20px 16px 90px}.pl-r1,.pl-r3{grid-template-columns:1fr}.pl-r2{grid-template-columns:repeat(2,minmax(0,1fr))}.pl-hd h1{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.pl-rise,.pl-sub i{animation:none}.pl-cd,.pl-md .bar i{transition:none}}`;
-  let D = null, DAYS = "jour", root = null;
+  let D = null, DAYS = "jour", JOUR = null, root = null, SEQ = 0;   // JOUR : journée passée affichée (AAAA-MM-JJ), null = aujourd'hui
+  const plus = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const jl = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { timeZone: "UTC", ...o });
+  function goto(d) { if (!D) return; if (d < D.debut) d = D.debut; JOUR = d >= D.auj ? null : d; DAYS = "jour"; load(); if (window.VENTES) VENTES.load("jour", JOUR); }
   const ago = t => { if (!t) return "aucune vente Twizz lue pour l'instant"; const m = Math.round((Date.now() - t) / 60e3); return "Dernière vente lue sur Twizz " + (m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : m < 1440 ? "il y a " + Math.round(m / 60) + " h" : "il y a " + Math.round(m / 1440) + " j"); };
   function count(el, to) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, from = +el.dataset.v || 0; el.dataset.v = to;
@@ -76,13 +83,18 @@
       [tip, dot, vl].forEach(el => el.style.opacity = 1); dot.style.left = vl.style.left = x + "%"; dot.style.top = y + "%";
       tip.style.left = x + "%"; tip.style.top = Math.max(0, y - 22) + "%"; tip.style.transform = `translate(${i > n - 3 ? "-100%" : i < 2 ? "0" : "-50%"},-100%)`;
       tip.querySelector("span").textContent = S[i].d.slice(8) + "/" + S[i].d.slice(5, 7); tip.querySelector("b").textContent = eur(S[i].v); };
+    box.onclick = e => { const b = box.getBoundingClientRect(); goto(S[Math.max(0, Math.min(n - 1, Math.round((e.clientX - b.left) / b.width * (n - 1))))].d); };   // clic sur la courbe : ouvre cette journée
     box.onmouseleave = () => [tip, dot, vl].forEach(el => el.style.opacity = 0);
     root.querySelector(".pl-ax").innerHTML = S.filter((x, i) => i % 2 === 0).map(x => `<span>${x.d.slice(8)}/${x.d.slice(5, 7)}</span>`).join("");
   }
   function paint() {
     const q = s => root.querySelector(s), S = D.sums;
     q(".pl-sub span").textContent = ago(D.last);
-    root.querySelectorAll(".pl-seg button").forEach(b => { const on = b.dataset.d === DAYS; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    root.querySelectorAll(".pl-seg button").forEach(b => { const on = b.dataset.d === DAYS && !JOUR; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const cur = JOUR || D.auj, y = plus(D.auj, -1), nv = q(".pl-nav"); nv.style.display = DAYS === "jour" ? "" : "none";
+    q("#plDay").textContent = cur === D.auj ? jl(cur, { weekday: "short", day: "numeric", month: "short" }) : (cur === y ? "Hier · " : "") + jl(cur, { weekday: "short", day: "numeric", month: "short" });
+    nv.classList.toggle("past", !!JOUR); q("#plPrev").disabled = cur <= D.debut; q("#plNext").disabled = !JOUR; const pk = q("#plPick"); pk.min = D.debut; pk.max = D.auj; pk.value = cur;
+    q("[data-n=net]").textContent = JOUR ? jl(JOUR, { weekday: "long", day: "numeric", month: "long" }) : "";
     count(q("[data-k=net]"), D.net); count(q("[data-k=today]"), D.today.net); count(q("[data-k=reste]"), D.reste);
     q("[data-n=today]").textContent = D.today.n ? D.today.n + " vente" + (D.today.n > 1 ? "s" : "") + " depuis 1 h du matin" : "pas encore de vente aujourd'hui";
     q("[data-n=reste]").textContent = "après les modèles (" + eur(D.part) + ") et l'agence (" + eur(D.commission) + ")";
@@ -94,16 +106,16 @@
     requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll(".pl-md .bar i").forEach(i => i.style.width = i.dataset.w)));
     chart();
   }
-  async function load() { try { D = await api("/api/admin/pilotage?per=" + DAYS); paint(); if (window.VENTES) VENTES.setModels(D.models); } catch (e) { root.querySelector(".pl-sub span").textContent = "Les chiffres ne se chargent pas : " + (e.message || "erreur"); } }
+  async function load() { const n = ++SEQ; try { const r = await api("/api/admin/pilotage?per=" + DAYS + (JOUR ? "&jour=" + JOUR : "")); if (n !== SEQ) return; D = r; paint(); if (window.VENTES) VENTES.setModels(D.models); } catch (e) { root.querySelector(".pl-sub span").textContent = "Les chiffres ne se chargent pas : " + (e.message || "erreur"); } }
   const card = (k, l, i, extra = "") => `<div class="pl-cd"><div class="pl-lb"><span>${l}</span>${svg(IC[i], 16)}</div><b data-k="${k}">–</b>${extra}</div>`;
   async function mount(host) {
     if (!document.getElementById("plCss")) { const st = document.createElement("style"); st.id = "plCss"; st.textContent = CSS; document.head.appendChild(st);
       const f = document.createElement("link"); f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap"; document.head.appendChild(f); }
     host.innerHTML = `<div class="plt">
       <div class="pl-hd pl-rise"><div><h1>Accueil</h1><div class="pl-sub"><i></i><span>Lecture de Twizz…</span></div></div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="pl-rf" id="plRf" aria-label="Rafraîchir les chiffres" title="Rafraîchir les chiffres"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.500-4.300L4 8.500M4 4v4.500h4.500M4 13a8 8 0 0 0 14.500 4.300L20 15.500M20 20v-4.500h-4.500"/></svg><span>Rafraîchir</span></button><div class="pl-seg" role="group" aria-label="Période"><button data-d="jour">Aujourd'hui</button><button data-d="quinzaine">Quinzaine</button><button data-d="mois">Mois</button></div></div></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="pl-rf" id="plRf" aria-label="Rafraîchir les chiffres" title="Rafraîchir les chiffres"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.500-4.300L4 8.500M4 4v4.500h4.500M4 13a8 8 0 0 0 14.500 4.300L20 15.500M20 20v-4.500h-4.500"/></svg><span>Rafraîchir</span></button><button class="pl-rf" id="plAn" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/><path class="ba" d="M4 4l16 16"/></svg><span></span></button><div class="pl-nav" role="group" aria-label="Journée affichée"><button id="plPrev" aria-label="Jour précédent" title="Jour précédent">${svg('<path d="m14 6-6 6 6 6"/>')}</button><label title="Choisir une date"><span id="plDay">–</span><input type="date" id="plPick" aria-label="Choisir une date"></label><button id="plNext" aria-label="Jour suivant" title="Jour suivant">${svg('<path d="m10 6 6 6-6 6"/>')}</button></div><div class="pl-seg" role="group" aria-label="Période"><button data-d="jour">Aujourd'hui</button><button data-d="quinzaine">Quinzaine</button><button data-d="mois">Mois</button></div></div></div>
       <div class="pl-r1 pl-rise" style="animation-delay:.08s">
-        <div class="pl-cd pl-hero"><div class="pl-lb"><span>Net encaissé</span>${svg(IC.euro)}</div><div class="pl-big" data-k="net">–</div>
+        <div class="pl-cd pl-hero"><div class="pl-lb"><span>Net encaissé</span>${svg(IC.euro)}</div><div class="pl-big" data-k="net">–</div><div class="pl-note" data-n="net"></div>
           <svg class="sp" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C12 30 18 26 28 27 S44 16 56 19 S74 8 84 11 S94 4 100 3" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
         <div class="pl-cd"><div class="pl-lb"><span>Aujourd'hui</span>${svg(IC.sun)}</div><div class="pl-big" data-k="today" data-pre="+ ">–</div><div class="pl-note" data-n="today"></div></div>
         <div class="pl-cd"><div class="pl-lb"><span>Il vous reste</span>${svg(IC.star)}</div><div class="pl-big" data-k="reste">–</div><div class="pl-note" data-n="reste"></div></div></div>
@@ -112,10 +124,14 @@
         <section class="pl-cd pl-sec"><h2>Tendance — net par jour</h2><div class="pl-ch"></div><div class="pl-ax"></div></section>
         <section class="pl-cd pl-sec"><h2>Modèles</h2><div class="pl-md"></div></section></div></div>`;
     host.style.maxWidth = "none"; host.style.padding = "0"; root = host.firstElementChild;
-    root.querySelectorAll(".pl-seg button").forEach(b => b.onclick = () => { DAYS = b.dataset.d; load(); if (window.VENTES) VENTES.load(DAYS); });
+    root.querySelectorAll(".pl-seg button").forEach(b => b.onclick = () => { DAYS = b.dataset.d; JOUR = null; load(); if (window.VENTES) VENTES.load(DAYS, null); });
+    root.querySelector("#plPrev").onclick = () => D && goto(plus(JOUR || D.auj, -1)); root.querySelector("#plNext").onclick = () => D && JOUR && goto(plus(JOUR, 1));
+    const pk = root.querySelector("#plPick"); pk.onclick = () => { try { pk.showPicker(); } catch (e) {} }; pk.onchange = () => { if (/^20\d\d-/.test(pk.value)) goto(pk.value); };
+    const an = root.querySelector("#plAn"), anim = () => { const off = !!window.VENTES && VENTES.anim() === false; an.setAttribute("aria-pressed", off); an.querySelector("span").textContent = off ? "Afficher l'animation" : "Masquer l'animation"; an.querySelector(".ba").style.display = off ? "none" : ""; };
+    an.onclick = () => { if (window.VENTES) VENTES.anim(!VENTES.anim()); anim(); }; anim();
     const rf = root.querySelector("#plRf"); rf.onclick = async () => { if (rf.disabled) return; rf.disabled = true; rf.classList.add("go"); const lab = rf.querySelector("span"); lab.textContent = "Lecture de Twizz…"; let ok = true;
       try { await api("/api/admin/twizz/sync", { body: {} }); } catch (e) { ok = false; }   // relit Twizz tout de suite, puis recharge les chiffres
-      await load(); if (window.VENTES) VENTES.load(DAYS); rf.classList.remove("go"); lab.textContent = ok ? "À jour" : "Twizz ne répond pas"; setTimeout(() => { lab.textContent = "Rafraîchir"; rf.disabled = false; }, ok ? 1800 : 3500); };
+      await load(); if (window.VENTES) VENTES.load(DAYS, JOUR); rf.classList.remove("go"); lab.textContent = ok ? "À jour" : "Twizz ne répond pas"; setTimeout(() => { lab.textContent = "Rafraîchir"; rf.disabled = false; }, ok ? 1800 : 3500); };
     if (window.VENTES) VENTES.mount(root, DAYS, []);
     addEventListener("mousemove", e => { document.documentElement.style.setProperty("--mx", e.clientX + "px"); document.documentElement.style.setProperty("--my", e.clientY + "px"); }, { passive: true });
     await load(); setInterval(() => { if (!document.hidden) load(); }, 60000);
