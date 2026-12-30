@@ -55,6 +55,7 @@
 .pl-empty{padding:30px 0;color:#8f8f8f;font-size:14px}
 @media(max-width:1250px){.pl-r2{grid-template-columns:repeat(3,minmax(0,1fr))}.pl-big{font-size:38px}}
 @media(max-width:980px){.plt{padding:20px 16px 90px}.pl-r1,.pl-r3{grid-template-columns:1fr}.pl-r2{grid-template-columns:repeat(2,minmax(0,1fr))}.pl-hd h1{font-size:30px}}
+@media(max-width:640px){.pl-hd>div:last-child{width:100%}.pl-nav,.pl-seg{width:100%;box-sizing:border-box}.pl-nav{order:-2;border-color:rgba(255,255,255,.2)}.pl-nav label{flex:1;font-size:16px}.pl-nav button{width:56px}.pl-seg{order:-1}.pl-seg button{flex:1}.pl-rf{flex:1;justify-content:center;padding-left:10px!important;padding-right:10px!important;white-space:nowrap;font-size:13.5px!important}}
 @media(prefers-reduced-motion:reduce){.pl-rise,.pl-sub i{animation:none}.pl-cd,.pl-md .bar i{transition:none}}`;
   let D = null, DAYS = "jour", JOUR = null, root = null, SEQ = 0;   // JOUR : journée passée affichée (AAAA-MM-JJ), null = aujourd'hui
   const plus = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -91,8 +92,7 @@
     const q = s => root.querySelector(s), S = D.sums;
     q(".pl-sub span").textContent = ago(D.last);
     root.querySelectorAll(".pl-seg button").forEach(b => { const on = b.dataset.d === DAYS && !JOUR; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
-    const cur = JOUR || D.auj, y = plus(D.auj, -1), nv = q(".pl-nav"); nv.style.display = DAYS === "jour" ? "" : "none";
-    q("#plDay").textContent = cur === D.auj ? jl(cur, { weekday: "short", day: "numeric", month: "short" }) : (cur === y ? "Hier · " : "") + jl(cur, { weekday: "short", day: "numeric", month: "short" });
+    const cur = JOUR || D.auj, y = plus(D.auj, -1), nv = q(".pl-nav"); q("#plDay").textContent = DAYS !== "jour" ? "Voir un jour" : cur === D.auj ? jl(cur, { weekday: "short", day: "numeric", month: "short" }) : (cur === y ? "Hier · " : "") + jl(cur, { weekday: "short", day: "numeric", month: "short" });
     nv.classList.toggle("past", !!JOUR); q("#plPrev").disabled = cur <= D.debut; q("#plNext").disabled = !JOUR; const pk = q("#plPick"); pk.min = D.debut; pk.max = D.auj; pk.value = cur;
     q("[data-n=net]").textContent = JOUR ? jl(JOUR, { weekday: "long", day: "numeric", month: "long" }) : "";
     count(q("[data-k=net]"), D.net); count(q("[data-k=today]"), D.today.net); count(q("[data-k=reste]"), D.reste);
